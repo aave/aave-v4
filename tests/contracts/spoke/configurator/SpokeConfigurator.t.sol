@@ -1518,6 +1518,32 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
     vm.stopPrank();
   }
 
+  function test_fuzz_pausedRecordFunctions_revertsWith_InvalidBulkLeverMask(uint8 mask) public {
+    vm.assume(mask != BulkLeversMap.SPOKE_MASK);
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.expectRevert(ISpokeConfigurator.InvalidBulkLeverMask.selector);
+    spokeConfigurator.holdPaused(spokeAddr, hubAddr, underlying, mask);
+    vm.expectRevert(ISpokeConfigurator.InvalidBulkLeverMask.selector);
+    spokeConfigurator.releasePaused(spokeAddr, hubAddr, underlying, mask);
+    vm.stopPrank();
+  }
+
+  function test_fuzz_frozenAndCollateralFactorRecordFunctions_revertsWith_InvalidBulkLeverMask(
+    uint8 mask
+  ) public {
+    vm.assume(mask != BulkLeversMap.ASSET_MASK && mask != BulkLeversMap.SPOKE_MASK);
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.expectRevert(ISpokeConfigurator.InvalidBulkLeverMask.selector);
+    spokeConfigurator.holdFrozen(spokeAddr, hubAddr, underlying, mask);
+    vm.expectRevert(ISpokeConfigurator.InvalidBulkLeverMask.selector);
+    spokeConfigurator.releaseFrozen(spokeAddr, hubAddr, underlying, mask);
+    vm.expectRevert(ISpokeConfigurator.InvalidBulkLeverMask.selector);
+    spokeConfigurator.holdZeroCollateralFactor(spokeAddr, hubAddr, underlying, mask);
+    vm.expectRevert(ISpokeConfigurator.InvalidBulkLeverMask.selector);
+    spokeConfigurator.releaseZeroCollateralFactor(spokeAddr, hubAddr, underlying, mask);
+    vm.stopPrank();
+  }
+
   function test_holdPaused_releasePaused() public {
     vm.expectEmit(address(spokeConfigurator));
     emit ISpokeConfigurator.ReservePausedUpdated(

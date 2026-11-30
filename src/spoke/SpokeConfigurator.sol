@@ -461,7 +461,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address underlying,
     uint8 mask
   ) external restricted {
-    require(mask != 0, InvalidBulkLeverMask());
+    require(mask == BulkLeversMap.SPOKE_MASK, InvalidBulkLeverMask());
     _holdPaused(_resolveReserveKey(spoke, hub, underlying), mask);
   }
 
@@ -472,7 +472,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address underlying,
     uint8 mask
   ) external restricted {
-    require(mask != 0, InvalidBulkLeverMask());
+    require(mask == BulkLeversMap.SPOKE_MASK, InvalidBulkLeverMask());
     _releasePaused(_resolveReserveKey(spoke, hub, underlying), mask);
   }
 
@@ -483,7 +483,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address underlying,
     uint8 mask
   ) external restricted {
-    require(mask != 0, InvalidBulkLeverMask());
+    _validateAssetOrSpokeMask(mask);
     _holdFrozen(_resolveReserveKey(spoke, hub, underlying), mask);
   }
 
@@ -494,7 +494,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address underlying,
     uint8 mask
   ) external restricted {
-    require(mask != 0, InvalidBulkLeverMask());
+    _validateAssetOrSpokeMask(mask);
     _releaseFrozen(_resolveReserveKey(spoke, hub, underlying), mask);
   }
 
@@ -505,7 +505,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address underlying,
     uint8 mask
   ) external restricted {
-    require(mask != 0, InvalidBulkLeverMask());
+    _validateAssetOrSpokeMask(mask);
     _zeroCollateralFactor(_resolveReserveKey(spoke, hub, underlying), mask);
   }
 
@@ -516,7 +516,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address underlying,
     uint8 mask
   ) external restricted {
-    require(mask != 0, InvalidBulkLeverMask());
+    _validateAssetOrSpokeMask(mask);
     _releaseZeroCollateralFactor(_resolveReserveKey(spoke, hub, underlying), mask);
   }
 
@@ -920,6 +920,13 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
         underlying: underlying,
         reserveId: ISpoke(spoke).getReserveId(hub, IHubBase(hub).getAssetId(underlying))
       });
+  }
+
+  function _validateAssetOrSpokeMask(uint8 mask) internal pure {
+    require(
+      mask == BulkLeversMap.ASSET_MASK || mask == BulkLeversMap.SPOKE_MASK,
+      InvalidBulkLeverMask()
+    );
   }
 
   function _copy(
