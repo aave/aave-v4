@@ -13,7 +13,15 @@ interface IEmergencySteward {
   /// @param spoke The address of the Spoke.
   function pauseAllReserves(address spoke) external;
 
-  /// @notice Unpauses the reserves that `pauseAllReserves` paused on a Spoke.
+  /// @notice Pauses all reserves of a Spoke and zeroes their collateral factors.
+  /// @dev Existing positions keep their collateral factor until refreshed. Records the reserves it pauses so
+  /// `unpauseAllReserves` unpauses only those, and the collateral factors it zeroes so
+  /// `restoreSpokeCollateralFactor` restores only those, once the reserves are unpaused.
+  /// @param spoke The address of the Spoke.
+  function pauseAllReservesAndZeroCF(address spoke) external;
+
+  /// @notice Unpauses the reserves that `pauseAllReserves` or `pauseAllReservesAndZeroCF` paused on a Spoke.
+  /// @dev Does not restore collateral factors; see `restoreSpokeCollateralFactor`.
   /// @param spoke The address of the Spoke.
   function unpauseAllReserves(address spoke) external;
 
@@ -29,7 +37,7 @@ interface IEmergencySteward {
   /// @param spoke The address of the Spoke.
   function unfreezeSpoke(address spoke) external;
 
-  /// @notice Restores the collateral factors that `freezeSpoke` zeroed on a Spoke.
+  /// @notice Restores the collateral factors that `freezeSpoke` or `pauseAllReservesAndZeroCF` zeroed on a Spoke.
   /// @dev Collateral factors also zeroed by another lever stay at zero. Skips reserves that are paused or still
   /// frozen by a bulk lever; call again once they are released.
   /// @param spoke The address of the Spoke.

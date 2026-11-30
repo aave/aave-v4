@@ -210,18 +210,19 @@ library Roles {
 
   /// @notice Returns the function selectors associated with the EmergencySteward Domain Admin role.
   function getEmergencyStewardDomainAdminRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](11);
+    bytes4[] memory selectors = new bytes4[](12);
     selectors[0] = IEmergencySteward.pauseAllReserves.selector;
-    selectors[1] = IEmergencySteward.unpauseAllReserves.selector;
-    selectors[2] = IEmergencySteward.freezeSpoke.selector;
-    selectors[3] = IEmergencySteward.unfreezeSpoke.selector;
-    selectors[4] = IEmergencySteward.restoreSpokeCollateralFactor.selector;
-    selectors[5] = IEmergencySteward.freezeAsset.selector;
-    selectors[6] = IEmergencySteward.unfreezeAsset.selector;
-    selectors[7] = IEmergencySteward.zeroAssetCollateralFactor.selector;
-    selectors[8] = IEmergencySteward.restoreAssetCollateralFactor.selector;
-    selectors[9] = IEmergencySteward.disableAssetBorrowing.selector;
-    selectors[10] = IEmergencySteward.deactivatePositionManager.selector;
+    selectors[1] = IEmergencySteward.pauseAllReservesAndZeroCF.selector;
+    selectors[2] = IEmergencySteward.unpauseAllReserves.selector;
+    selectors[3] = IEmergencySteward.freezeSpoke.selector;
+    selectors[4] = IEmergencySteward.unfreezeSpoke.selector;
+    selectors[5] = IEmergencySteward.restoreSpokeCollateralFactor.selector;
+    selectors[6] = IEmergencySteward.freezeAsset.selector;
+    selectors[7] = IEmergencySteward.unfreezeAsset.selector;
+    selectors[8] = IEmergencySteward.zeroAssetCollateralFactor.selector;
+    selectors[9] = IEmergencySteward.restoreAssetCollateralFactor.selector;
+    selectors[10] = IEmergencySteward.disableAssetBorrowing.selector;
+    selectors[11] = IEmergencySteward.deactivatePositionManager.selector;
     return selectors;
   }
 }

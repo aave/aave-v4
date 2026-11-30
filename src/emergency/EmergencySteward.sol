@@ -40,6 +40,26 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
   }
 
   /// @inheritdoc IEmergencySteward
+  function pauseAllReservesAndZeroCF(address spoke) external restricted {
+    uint256 reserveCount = ISpoke(spoke).getReserveCount();
+    for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
+      (address hub, address underlying) = _getReserveAddresses(ISpoke(spoke), reserveId);
+      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdPaused(
+        spoke,
+        hub,
+        underlying,
+        BulkLeversMap.SPOKE_MASK
+      );
+      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdZeroCollateralFactor(
+        spoke,
+        hub,
+        underlying,
+        BulkLeversMap.SPOKE_MASK
+      );
+    }
+  }
+
+  /// @inheritdoc IEmergencySteward
   function unpauseAllReserves(address spoke) external restricted {
     uint256 reserveCount = ISpoke(spoke).getReserveCount();
     for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {

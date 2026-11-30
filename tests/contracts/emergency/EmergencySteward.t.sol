@@ -32,6 +32,8 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.expectRevert(expectedRevert);
     emergencySteward.pauseAllReserves(spokeAddr);
     vm.expectRevert(expectedRevert);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    vm.expectRevert(expectedRevert);
     emergencySteward.unpauseAllReserves(spokeAddr);
     vm.expectRevert(expectedRevert);
     emergencySteward.freezeSpoke(spokeAddr);
@@ -428,6 +430,142 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     emergencySteward.unpauseAllReserves(spokeAddr);
     _assertPausedByBulkLevers(daiId, false);
     vm.stopPrank();
+  }
+
+  function test_pauseAllReservesAndZeroCF_revertsWith_AccessManagedUnauthorized() public {
+    vm.expectRevert(
+      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
+    );
+    vm.prank(alice);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+  }
+
+  function test_pauseAllReservesAndZeroCF() public {
+    uint256 reserveCount = spoke.getReserveCount();
+    uint32[] memory oldKeys = new uint32[](reserveCount);
+
+    vm.recordLogs();
+    for (uint256 id; id < reserveCount; ++id) {
+      oldKeys[id] = _latestKey(spoke, id);
+      ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, id);
+      ISpoke.DynamicReserveConfig memory newConfig = _getLatestDynamicReserveConfig(spoke, id);
+      newConfig.collateralFactor = 0;
+
+      _expectReservePausedUpdated(spoke, id, false, true);
+      _expectDynamicConfigUpdated(spoke, id, oldKeys[id], oldKeys[id] + 1, oldConfig, newConfig);
+      _expectSavedDynamicConfigKeyUpdated(spoke, id, 0, oldKeys[id]);
+    }
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+
+    assertEq(_configuratorLogCount(), reserveCount * 5);
+    for (uint256 id; id < reserveCount; ++id) {
+      assertTrue(spoke.getReserveConfig(id).paused);
+      assertFalse(spoke.getReserveConfig(id).frozen);
+      assertEq(_latestKey(spoke, id), oldKeys[id] + 1);
+      assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
+      _assertPausedByBulkLevers(id, true);
+      _assertSavedCollateralFactor(spoke, id, oldKeys[id], false, true, false);
+    }
+  }
+
+  function test_pauseAllReservesAndZeroCF_repeatedCall_doesNothing() public {
+    uint256 reserveCount = spoke.getReserveCount();
+    uint32[] memory oldKeys = new uint32[](reserveCount);
+    for (uint256 id; id < reserveCount; ++id) {
+      oldKeys[id] = _latestKey(spoke, id);
+    }
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    vm.recordLogs();
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    vm.stopPrank();
+
+    assertEq(_configuratorLogCount(), 0);
+    for (uint256 id; id < reserveCount; ++id) {
+      _assertPausedByBulkLevers(id, true);
+      _assertSavedCollateralFactor(spoke, id, oldKeys[id], false, true, false);
+    }
+  }
+
+  function test_pauseAllReservesAndZeroCF_alreadyPausedReserve_zeroesCollateralFactorOnly() public {
+    uint256 daiId = _daiReserveId(spoke);
+    uint32 oldDaiKey = _latestKey(spoke, daiId);
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.pauseReserve(spokeAddr, hubAddr, address(tokenList.dai));
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    vm.stopPrank();
+
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertPausedByBulkLevers(daiId, false);
+    _assertSavedCollateralFactor(spoke, daiId, oldDaiKey, false, true, false);
+
+    // the direct pause outlives the bulk release, so the restore skips the reserve
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    vm.stopPrank();
+
+    _assertOnlyReservePaused(daiId);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+  }
+
+  function test_restoreSpokeCollateralFactor_afterPauseAllReservesAndZeroCF_skipsUntilUnpaused()
+    public
+  {
+    uint256 reserveCount = spoke.getReserveCount();
+    ISpoke.DynamicReserveConfig[] memory oldConfigs = new ISpoke.DynamicReserveConfig[](
+      reserveCount
+    );
+    for (uint256 id; id < reserveCount; ++id) {
+      oldConfigs[id] = _getLatestDynamicReserveConfig(spoke, id);
+    }
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    vm.stopPrank();
+
+    for (uint256 id; id < reserveCount; ++id) {
+      assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
+    }
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    vm.stopPrank();
+
+    _assertOnlyReservePaused(type(uint256).max);
+    for (uint256 id; id < reserveCount; ++id) {
+      assertEq(_getLatestDynamicReserveConfig(spoke, id), oldConfigs[id]);
+      _assertPausedByBulkLevers(id, false);
+      _assertSavedCollateralFactor(spoke, id, 0, false, false, false);
+    }
+  }
+
+  function test_restoreSpokeCollateralFactor_afterPauseAllReservesAndZeroCF_skipsWhileFrozenBySpoke()
+    public
+  {
+    uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, daiId);
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    emergencySteward.freezeSpoke(spokeAddr);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    vm.stopPrank();
+
+    assertTrue(spoke.getReserveConfig(daiId).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unfreezeSpoke(spokeAddr);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    vm.stopPrank();
+
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
 
   function test_freezeSpoke_revertsWith_AccessManagedUnauthorized() public {
