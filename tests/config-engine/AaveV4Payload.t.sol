@@ -16,7 +16,6 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
     vm.startPrank(ADMIN);
     accessManager.grantRole(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
     accessManager.grantRole(Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
-    accessManager.grantRole(Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE, address(payload), 0);
     accessManager.grantRole(Roles.ACCESS_MANAGER_ADMIN_ROLE, address(payload), 0);
     vm.stopPrank();
 
@@ -892,7 +891,6 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
     vm.startPrank(ADMIN);
     accessManager.grantRole(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
     accessManager.grantRole(Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
-    accessManager.grantRole(Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE, address(payload), 0);
     accessManager.grantRole(Roles.ACCESS_MANAGER_ADMIN_ROLE, address(payload), 0);
     vm.stopPrank();
 

@@ -609,6 +609,13 @@ interface ISpokeConfigurator {
   /// @param active The new active flag.
   function updatePositionManager(address spoke, address positionManager, bool active) external;
 
+  /// @notice Deactivates a position manager on each of the specified Spokes.
+  /// @dev Skips Spokes where it is already inactive. User approvals are kept, so re-activating it through
+  /// `updatePositionManager` restores its access.
+  /// @param spokes The addresses of the Spokes.
+  /// @param positionManager The address of the position manager.
+  function deactivatePositionManager(address[] calldata spokes, address positionManager) external;
+
   /// @notice Returns the dynamic config key saved when a lever zeroed the collateral factor of a reserve, and which
   /// levers hold it at zero.
   /// @param spoke The address of the Spoke.

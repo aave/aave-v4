@@ -159,7 +159,7 @@ library Roles {
 
   /// @notice Returns the function selectors associated with the SpokeConfigurator Domain Admin role.
   function getSpokeConfiguratorDomainAdminRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](25);
+    bytes4[] memory selectors = new bytes4[](27);
     selectors[0] = ISpokeConfigurator.updateReservePriceSource.selector;
     selectors[1] = ISpokeConfigurator.updateLiquidationTargetHealthFactor.selector;
     selectors[2] = ISpokeConfigurator.updateHealthFactorForMaxBonus.selector;
@@ -185,6 +185,8 @@ library Roles {
     selectors[22] = ISpokeConfigurator.unfreezeReserve.selector;
     selectors[23] = ISpokeConfigurator.zeroCollateralFactor.selector;
     selectors[24] = ISpokeConfigurator.restoreCollateralFactor.selector;
+    selectors[25] = ISpokeConfigurator.updatePositionManager.selector;
+    selectors[26] = ISpokeConfigurator.deactivatePositionManager.selector;
     return selectors;
   }
 
@@ -194,7 +196,7 @@ library Roles {
     pure
     returns (bytes4[] memory)
   {
-    bytes4[] memory selectors = new bytes4[](8);
+    bytes4[] memory selectors = new bytes4[](7);
     selectors[0] = ISpokeConfigurator.disableBorrowing.selector;
     selectors[1] = ISpokeConfigurator.holdPaused.selector;
     selectors[2] = ISpokeConfigurator.releasePaused.selector;
@@ -202,7 +204,6 @@ library Roles {
     selectors[4] = ISpokeConfigurator.releaseFrozen.selector;
     selectors[5] = ISpokeConfigurator.holdZeroCollateralFactor.selector;
     selectors[6] = ISpokeConfigurator.releaseZeroCollateralFactor.selector;
-    selectors[7] = ISpokeConfigurator.updatePositionManager.selector;
     return selectors;
   }
 
@@ -210,7 +211,7 @@ library Roles {
 
   /// @notice Returns the function selectors associated with the EmergencySteward Domain Admin role.
   function getEmergencyStewardDomainAdminRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](12);
+    bytes4[] memory selectors = new bytes4[](11);
     selectors[0] = IEmergencySteward.pauseAllReserves.selector;
     selectors[1] = IEmergencySteward.pauseAllReservesAndZeroCF.selector;
     selectors[2] = IEmergencySteward.unpauseAllReserves.selector;
@@ -222,7 +223,6 @@ library Roles {
     selectors[8] = IEmergencySteward.zeroAssetCollateralFactor.selector;
     selectors[9] = IEmergencySteward.restoreAssetCollateralFactor.selector;
     selectors[10] = IEmergencySteward.disableAssetBorrowing.selector;
-    selectors[11] = IEmergencySteward.deactivatePositionManager.selector;
     return selectors;
   }
 }

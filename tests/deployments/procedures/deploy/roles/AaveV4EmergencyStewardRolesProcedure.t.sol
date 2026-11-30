@@ -91,7 +91,7 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
 
   function test_getEmergencyStewardDomainAdminRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getEmergencyStewardDomainAdminRoleSelectors();
-    assertEq(selectors.length, 12);
+    assertEq(selectors.length, 11);
     assertEq(selectors[0], IEmergencySteward.pauseAllReserves.selector);
     assertEq(selectors[1], IEmergencySteward.pauseAllReservesAndZeroCF.selector);
     assertEq(selectors[2], IEmergencySteward.unpauseAllReserves.selector);
@@ -103,7 +103,6 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
     assertEq(selectors[8], IEmergencySteward.zeroAssetCollateralFactor.selector);
     assertEq(selectors[9], IEmergencySteward.restoreAssetCollateralFactor.selector);
     assertEq(selectors[10], IEmergencySteward.disableAssetBorrowing.selector);
-    assertEq(selectors[11], IEmergencySteward.deactivatePositionManager.selector);
   }
 
   function test_canCall_emergencyStewardAllRoles() public {

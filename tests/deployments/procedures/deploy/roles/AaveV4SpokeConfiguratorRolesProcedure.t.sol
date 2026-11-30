@@ -110,7 +110,7 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
 
   function test_getSpokeConfiguratorDomainAdminRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getSpokeConfiguratorDomainAdminRoleSelectors();
-    assertEq(selectors.length, 25);
+    assertEq(selectors.length, 27);
     assertEq(selectors[0], ISpokeConfigurator.updateReservePriceSource.selector);
     assertEq(selectors[1], ISpokeConfigurator.updateLiquidationTargetHealthFactor.selector);
     assertEq(selectors[2], ISpokeConfigurator.updateHealthFactorForMaxBonus.selector);
@@ -136,11 +136,13 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[22], ISpokeConfigurator.unfreezeReserve.selector);
     assertEq(selectors[23], ISpokeConfigurator.zeroCollateralFactor.selector);
     assertEq(selectors[24], ISpokeConfigurator.restoreCollateralFactor.selector);
+    assertEq(selectors[25], ISpokeConfigurator.updatePositionManager.selector);
+    assertEq(selectors[26], ISpokeConfigurator.deactivatePositionManager.selector);
   }
 
   function test_getSpokeConfiguratorEmergencyStewardRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getSpokeConfiguratorEmergencyStewardRoleSelectors();
-    assertEq(selectors.length, 8);
+    assertEq(selectors.length, 7);
     assertEq(selectors[0], ISpokeConfigurator.disableBorrowing.selector);
     assertEq(selectors[1], ISpokeConfigurator.holdPaused.selector);
     assertEq(selectors[2], ISpokeConfigurator.releasePaused.selector);
@@ -148,7 +150,6 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[4], ISpokeConfigurator.releaseFrozen.selector);
     assertEq(selectors[5], ISpokeConfigurator.holdZeroCollateralFactor.selector);
     assertEq(selectors[6], ISpokeConfigurator.releaseZeroCollateralFactor.selector);
-    assertEq(selectors[7], ISpokeConfigurator.updatePositionManager.selector);
   }
 
   function test_canCall_spokeConfiguratorAllRoles() public {

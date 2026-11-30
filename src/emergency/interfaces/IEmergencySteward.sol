@@ -81,12 +81,6 @@ interface IEmergencySteward {
   /// @param underlying The address of the underlying asset.
   function disableAssetBorrowing(address hub, address underlying) external;
 
-  /// @notice Deactivates a position manager on each of the specified Spokes.
-  /// @dev Re-activating is done through `SpokeConfigurator.updatePositionManager`.
-  /// @param spokes The addresses of the Spokes.
-  /// @param positionManager The address of the position manager.
-  function deactivatePositionManager(address[] calldata spokes, address positionManager) external;
-
   /// @notice Returns the address of the SpokeConfigurator.
   /// @return The address of the SpokeConfigurator.
   function SPOKE_CONFIGURATOR() external view returns (address);

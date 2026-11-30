@@ -92,9 +92,10 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
       LIQUIDATION_CONFIG_MANAGER_ROLE
     );
 
-    // Set up POSITION_MANAGER_ADMIN_ROLE permissions (1 function)
-    bytes4[] memory pmSelectors = new bytes4[](1);
+    // Set up POSITION_MANAGER_ADMIN_ROLE permissions (2 functions)
+    bytes4[] memory pmSelectors = new bytes4[](2);
     pmSelectors[0] = ISpokeConfigurator.updatePositionManager.selector;
+    pmSelectors[1] = ISpokeConfigurator.deactivatePositionManager.selector;
     manager.setTargetFunctionRole(
       address(spokeConfigurator),
       pmSelectors,
@@ -285,9 +286,14 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
 
   function _buildPositionManagerAdminCalldata() internal {
     address newPM = makeAddr('NEW_POSITION_MANAGER');
+    address[] memory spokes = new address[](1);
+    spokes[0] = spokeAddr;
 
     positionManagerAdminCalldata.push(
       abi.encodeCall(ISpokeConfigurator.updatePositionManager, (spokeAddr, newPM, true))
+    );
+    positionManagerAdminCalldata.push(
+      abi.encodeCall(ISpokeConfigurator.deactivatePositionManager, (spokes, newPM))
     );
   }
 
@@ -587,5 +593,17 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     });
 
     assertTrue(spoke.isPositionManagerActive(newPM));
+  }
+
+  function test_positionManagerAdmin_canCall_deactivatePositionManager() public {
+    address newPM = makeAddr('NEW_POSITION_MANAGER');
+    address[] memory spokes = new address[](1);
+    spokes[0] = spokeAddr;
+    vm.startPrank(POSITION_MANAGER_ADMIN);
+    spokeConfigurator.updatePositionManager(spokeAddr, newPM, true);
+    spokeConfigurator.deactivatePositionManager(spokes, newPM);
+    vm.stopPrank();
+
+    assertFalse(spoke.isPositionManagerActive(newPM));
   }
 }

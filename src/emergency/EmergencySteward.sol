@@ -200,22 +200,6 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     }
   }
 
-  /// @inheritdoc IEmergencySteward
-  function deactivatePositionManager(
-    address[] calldata spokes,
-    address positionManager
-  ) external restricted {
-    for (uint256 i = 0; i < spokes.length; ++i) {
-      if (ISpoke(spokes[i]).isPositionManagerActive(positionManager)) {
-        ISpokeConfigurator(SPOKE_CONFIGURATOR).updatePositionManager(
-          spokes[i],
-          positionManager,
-          false
-        );
-      }
-    }
-  }
-
   function _getReserveAddresses(
     ISpoke spoke,
     uint256 reserveId

@@ -585,6 +585,20 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   }
 
   /// @inheritdoc ISpokeConfigurator
+  function deactivatePositionManager(
+    address[] calldata spokes,
+    address positionManager
+  ) external restricted {
+    for (uint256 i = 0; i < spokes.length; ++i) {
+      ISpoke targetSpoke = ISpoke(spokes[i]);
+      if (targetSpoke.isPositionManagerActive(positionManager)) {
+        targetSpoke.updatePositionManager(positionManager, false);
+        emit PositionManagerUpdated(spokes[i], positionManager, true, false);
+      }
+    }
+  }
+
+  /// @inheritdoc ISpokeConfigurator
   function getSavedCollateralFactor(
     address spoke,
     address hub,
