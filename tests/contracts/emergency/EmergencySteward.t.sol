@@ -232,6 +232,49 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     _assertOnlyReservePaused(type(uint256).max);
   }
 
+  function test_unpauseAllReserves_afterPauseAllReservesAndZeroCF_restoresCollateralFactor()
+    public
+  {
+    uint256 reserveCount = spoke.getReserveCount();
+    ISpoke.DynamicReserveConfig[] memory oldConfigs = new ISpoke.DynamicReserveConfig[](
+      reserveCount
+    );
+    for (uint256 id; id < reserveCount; ++id) {
+      oldConfigs[id] = _getLatestDynamicReserveConfig(spoke, id);
+    }
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    vm.stopPrank();
+
+    _assertOnlyReservePaused(type(uint256).max);
+    for (uint256 id; id < reserveCount; ++id) {
+      assertEq(_getLatestDynamicReserveConfig(spoke, id), oldConfigs[id]);
+      _assertPausedByBulkLevers(id, false);
+      _assertSavedCollateralFactor(spoke, id, 0, false, false, false);
+    }
+  }
+
+  function test_unpauseAllReserves_keepsCollateralFactorZeroedByFreezeSpoke() public {
+    uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, daiId);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeSpoke(spokeAddr);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    vm.stopPrank();
+
+    _assertOnlyReservePaused(type(uint256).max);
+    assertTrue(spoke.getReserveConfig(daiId).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unfreezeSpoke(spokeAddr);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
+  }
+
   function test_getPausedByBulkLevers() public {
     uint256 daiId = _daiReserveId(spoke);
     _assertPausedByBulkLevers(daiId, false);
@@ -345,10 +388,8 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
       assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
     }
 
-    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unpauseAllReserves(spokeAddr);
-    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
-    vm.stopPrank();
 
     _assertOnlyReservePaused(type(uint256).max);
     for (uint256 id; id < reserveCount; ++id) {
@@ -356,6 +397,29 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
       _assertPausedByBulkLevers(id, false);
       _assertSavedCollateralFactor(spoke, id, 0, false, false, false);
     }
+  }
+
+  function test_restoreSpokeCollateralFactor_keepsHoldOfPauseAllReservesAndZeroCFWhilePaused()
+    public
+  {
+    address dai = address(tokenList.dai);
+    uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, daiId);
+    _grantAssetSpokesRole(daiAssetId);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
+    vm.stopPrank();
+
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertSavedCollateralFactor(spoke, daiId, _savedKey(spoke, daiId), false, true, false);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
 
   function test_restoreSpokeCollateralFactor_afterPauseAllReservesAndZeroCF_skipsWhileFrozenBySpoke()
@@ -373,10 +437,8 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     assertTrue(spoke.getReserveConfig(daiId).frozen);
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
 
-    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeSpoke(spokeAddr);
-    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
-    vm.stopPrank();
 
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
@@ -545,28 +607,44 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
   }
 
   function test_unfreezeSpoke() public {
+    uint256 reserveCount = spoke.getReserveCount();
+    ISpoke.DynamicReserveConfig[] memory oldConfigs = new ISpoke.DynamicReserveConfig[](
+      reserveCount
+    );
+    for (uint256 id; id < reserveCount; ++id) {
+      oldConfigs[id] = _getLatestDynamicReserveConfig(spoke, id);
+    }
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.freezeSpoke(spokeAddr);
 
-    uint256 reserveCount = spoke.getReserveCount();
     vm.recordLogs();
     for (uint256 id; id < reserveCount; ++id) {
       ISpoke.ReserveConfig memory reserveConfig = spoke.getReserveConfig(id);
       reserveConfig.frozen = false;
+      uint32 zeroKey = _latestKey(spoke, id);
       vm.expectCall(spokeAddr, abi.encodeCall(ISpoke.updateReserveConfig, (id, reserveConfig)));
       vm.expectEmit(address(spoke));
       emit ISpoke.UpdateReserveConfig(id, reserveConfig);
       _expectReserveFrozenUpdated(spoke, id, true, false);
+      _expectDynamicConfigUpdated(
+        spoke,
+        id,
+        zeroKey,
+        zeroKey + 1,
+        _getLatestDynamicReserveConfig(spoke, id),
+        oldConfigs[id]
+      );
     }
 
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeSpoke(spokeAddr);
 
-    assertEq(_configuratorLogCount(), reserveCount);
+    assertEq(_configuratorLogCount(), reserveCount * 4);
     for (uint256 id; id < reserveCount; ++id) {
       assertEq(spoke.getReserveConfig(id).frozen, false);
-      assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
+      assertEq(_getLatestDynamicReserveConfig(spoke, id), oldConfigs[id]);
       _assertFrozenByBulkLevers(spoke, id, false, false);
+      _assertSavedCollateralFactor(spoke, id, 0, false, false, false);
     }
   }
 
@@ -651,6 +729,7 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
 
   function test_unfreezeSpoke_skipsReservesUnfrozenOnSpoke() public {
     uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldDaiConfig = _getLatestDynamicReserveConfig(spoke, daiId);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.freezeSpoke(spokeAddr);
     ISpoke.ReserveConfig memory reserveConfig = spoke.getReserveConfig(daiId);
@@ -663,23 +742,35 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeSpoke(spokeAddr);
 
-    assertEq(_configuratorLogCount(), spoke.getReserveCount() - 1);
+    // every reserve gets its collateral factor back; only dai skips the flag update
+    assertEq(_configuratorLogCount(), spoke.getReserveCount() * 4 - 1);
     _assertOnlyReserveFrozen(type(uint256).max);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldDaiConfig);
   }
 
   function test_unfreezeSpoke_mixedReserveStates() public {
     uint256 wethId = _wethReserveId(spoke);
     uint256 wbtcId = _wbtcReserveId(spoke);
     uint256 daiId = _daiReserveId(spoke);
+    uint256 usdxId = _usdxReserveId(spoke);
+    uint256 usdyId = _usdyReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldUsdxConfig = _getLatestDynamicReserveConfig(
+      spoke,
+      usdxId
+    );
+    ISpoke.DynamicReserveConfig memory oldUsdyConfig = _getLatestDynamicReserveConfig(
+      spoke,
+      usdyId
+    );
 
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
-    // weth: frozen before `freezeSpoke`, so it is not recorded and stays frozen
+    // weth: frozen before `freezeSpoke`, so it is not recorded and stays frozen with a zero collateral factor
     spokeConfigurator.freezeReserve(spokeAddr, hubAddr, address(tokenList.weth));
-    // wbtc: not frozen with a zero collateral factor before `freezeSpoke`
+    // wbtc: not frozen with a zero collateral factor before `freezeSpoke`, which stays zero
     spokeConfigurator.zeroCollateralFactor(spokeAddr, hubAddr, address(tokenList.wbtc));
-    // usdx, usdy: active collateral reserves before `freezeSpoke`
+    // usdx, usdy: active collateral reserves before `freezeSpoke`, which get their collateral factor back
     emergencySteward.freezeSpoke(spokeAddr);
-    // dai: frozen by `freezeSpoke`, then given a non-zero collateral factor
+    // dai: frozen by `freezeSpoke`, then given a non-zero collateral factor that stays
     spokeConfigurator.addCollateralFactor(spokeAddr, hubAddr, address(tokenList.dai), 60_00);
     vm.stopPrank();
 
@@ -698,16 +789,35 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
       if (id != wethId) {
         _expectReserveFrozenUpdated(spoke, id, true, false);
       }
+      if (id == usdxId || id == usdyId) {
+        _expectDynamicConfigUpdated(
+          spoke,
+          id,
+          beforeKeys[id],
+          beforeKeys[id] + 1,
+          before[id],
+          id == usdxId ? oldUsdxConfig : oldUsdyConfig
+        );
+      }
     }
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeSpoke(spokeAddr);
 
-    assertEq(_configuratorLogCount(), reserveCount - 1);
+    assertEq(_configuratorLogCount(), reserveCount - 1 + 2 * 3);
     for (uint256 id; id < reserveCount; ++id) {
       assertEq(spoke.getReserveConfig(id).frozen, id == wethId);
-      assertEq(_latestKey(spoke, id), beforeKeys[id]);
-      assertEq(_getLatestDynamicReserveConfig(spoke, id), before[id]);
-      assertEq(_savedKey(spoke, id), beforeSaved[id]);
+      if (id == usdxId || id == usdyId) {
+        assertEq(_latestKey(spoke, id), beforeKeys[id] + 1);
+        assertEq(
+          _getLatestDynamicReserveConfig(spoke, id),
+          id == usdxId ? oldUsdxConfig : oldUsdyConfig
+        );
+        assertEq(_savedKey(spoke, id), 0);
+      } else {
+        assertEq(_latestKey(spoke, id), beforeKeys[id]);
+        assertEq(_getLatestDynamicReserveConfig(spoke, id), before[id]);
+        assertEq(_savedKey(spoke, id), beforeSaved[id]);
+      }
     }
     assertEq(before[wethId].collateralFactor, 0);
     assertEq(before[daiId].collateralFactor, 60_00);
@@ -718,6 +828,30 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeSpoke(spokeAddr);
     assertEq(_configuratorLogCount(), 0);
+  }
+
+  function test_unfreezeSpoke_afterFreezeAsset_restoresCollateralFactorOnceBothReleased() public {
+    address dai = address(tokenList.dai);
+    uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, daiId);
+    _grantAssetSpokesRole(daiAssetId);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, dai);
+    emergencySteward.freezeSpoke(spokeAddr);
+    emergencySteward.unfreezeAsset(hubAddr, dai);
+    vm.stopPrank();
+
+    // `freezeSpoke` still holds both the frozen flag and the collateral factor
+    assertTrue(spoke.getReserveConfig(daiId).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertSavedCollateralFactor(spoke, daiId, _savedKey(spoke, daiId), false, true, false);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unfreezeSpoke(spokeAddr);
+
+    assertFalse(spoke.getReserveConfig(daiId).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
 
   function test_getFrozenByBulkLevers() public {
@@ -840,6 +974,7 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
   function test_unfreezeAsset() public {
     address dai = address(tokenList.dai);
     ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke.DynamicReserveConfig[] memory oldConfigs = _daiConfigs(daiSpokes);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.freezeAsset(hubAddr, dai);
 
@@ -848,23 +983,32 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
       uint256 id = daiSpokes[i].getReserveId(hubAddr, daiAssetId);
       ISpoke.ReserveConfig memory reserveConfig = daiSpokes[i].getReserveConfig(id);
       reserveConfig.frozen = false;
+      uint32 zeroKey = _latestKey(daiSpokes[i], id);
       vm.expectCall(
         address(daiSpokes[i]),
         abi.encodeCall(ISpoke.updateReserveConfig, (id, reserveConfig))
       );
       _expectReserveFrozenUpdated(daiSpokes[i], id, true, false);
+      _expectDynamicConfigUpdated(
+        daiSpokes[i],
+        id,
+        zeroKey,
+        zeroKey + 1,
+        _getLatestDynamicReserveConfig(daiSpokes[i], id),
+        oldConfigs[i]
+      );
     }
 
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeAsset(hubAddr, dai);
 
-    assertEq(_configuratorLogCount(), daiSpokes.length);
+    assertEq(_configuratorLogCount(), daiSpokes.length * 4);
     for (uint256 i; i < daiSpokes.length; ++i) {
       uint256 id = daiSpokes[i].getReserveId(hubAddr, daiAssetId);
       assertFalse(daiSpokes[i].getReserveConfig(id).frozen);
-      // only the flag is cleared; the collateral factor zeroed by the freeze stays zero
-      assertEq(_getLatestDynamicReserveConfig(daiSpokes[i], id).collateralFactor, 0);
+      assertEq(_getLatestDynamicReserveConfig(daiSpokes[i], id), oldConfigs[i]);
       _assertFrozenByBulkLevers(daiSpokes[i], id, false, false);
+      _assertSavedCollateralFactor(daiSpokes[i], id, 0, false, false, false);
     }
 
     // a second call finds no recorded reserves and does not revert
@@ -872,6 +1016,63 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeAsset(hubAddr, dai);
     assertEq(_configuratorLogCount(), 0);
+  }
+
+  function test_unfreezeAsset_keepsCollateralFactorZeroedWithoutFreeze() public {
+    address dai = address(tokenList.dai);
+    uint256 daiId = _daiReserveId(spoke);
+    _grantAssetSpokesRole(daiAssetId);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
+    uint32 savedKey = _savedKey(spoke, daiId);
+    vm.recordLogs();
+    emergencySteward.unfreezeAsset(hubAddr, dai);
+    vm.stopPrank();
+
+    assertEq(_configuratorLogCount(), 0);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertSavedCollateralFactor(spoke, daiId, savedKey, true, false, false);
+  }
+
+  function test_unfreezeAsset_keepsCollateralFactorZeroedByZeroAssetCollateralFactor() public {
+    address dai = address(tokenList.dai);
+    uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, daiId);
+    _grantAssetSpokesRole(daiAssetId);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
+    emergencySteward.freezeAsset(hubAddr, dai);
+    emergencySteward.unfreezeAsset(hubAddr, dai);
+    vm.stopPrank();
+
+    assertFalse(spoke.getReserveConfig(daiId).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertSavedCollateralFactor(spoke, daiId, _savedKey(spoke, daiId), true, false, false);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
+  }
+
+  function test_unfreezeSpoke_keepsCollateralFactorZeroedByPauseAllReservesAndZeroCF() public {
+    uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, daiId);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    emergencySteward.freezeSpoke(spokeAddr);
+    emergencySteward.unfreezeSpoke(spokeAddr);
+    vm.stopPrank();
+
+    assertFalse(spoke.getReserveConfig(daiId).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertSavedCollateralFactor(spoke, daiId, _savedKey(spoke, daiId), false, true, false);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
 
   function test_unfreezeAsset_afterRepeatedFreezeAsset() public {
@@ -1018,9 +1219,18 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
 
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.freezeSpoke(spokeAddr);
+    emergencySteward.pauseAllReserves(spokeAddr);
     emergencySteward.unfreezeSpoke(spokeAddr);
-    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    emergencySteward.unpauseAllReserves(spokeAddr);
     vm.stopPrank();
+
+    // unfreezing while paused keeps the holds, which the unpause does not release
+    for (uint256 id; id < reserveCount; ++id) {
+      assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
+    }
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
 
     for (uint256 id; id < reserveCount; ++id) {
       assertFalse(spoke.getReserveConfig(id).frozen);
@@ -1039,11 +1249,30 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
 
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
 
-    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeSpoke(spokeAddr);
+
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
+  }
+
+  function test_restoreSpokeCollateralFactor_keepsHoldOfFreezeSpokeWhileFrozen() public {
+    address dai = address(tokenList.dai);
+    uint256 daiId = _daiReserveId(spoke);
+    ISpoke.DynamicReserveConfig memory oldConfig = _getLatestDynamicReserveConfig(spoke, daiId);
+    _grantAssetSpokesRole(daiAssetId);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeSpoke(spokeAddr);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
     emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
     vm.stopPrank();
 
+    assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertSavedCollateralFactor(spoke, daiId, _savedKey(spoke, daiId), false, true, false);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unfreezeSpoke(spokeAddr);
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
 
@@ -1058,12 +1287,14 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     );
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.freezeSpoke(spokeAddr);
-    emergencySteward.unfreezeSpoke(spokeAddr);
     spokeConfigurator.pauseReserve(spokeAddr, hubAddr, dai);
+    emergencySteward.unfreezeSpoke(spokeAddr);
     emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
     vm.stopPrank();
 
+    // the unfreeze keeps the paused reserve's hold, and the restore skips it while paused
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId).collateralFactor, 0);
+    _assertSavedCollateralFactor(spoke, daiId, _savedKey(spoke, daiId), false, true, false);
     assertEq(_getLatestDynamicReserveConfig(spoke, wethId), oldWethConfig);
 
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
@@ -1179,9 +1410,23 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
 
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.freezeAsset(hubAddr, dai);
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      spokeConfigurator.pauseReserve(address(daiSpokes[i]), hubAddr, dai);
+    }
     emergencySteward.unfreezeAsset(hubAddr, dai);
-    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      spokeConfigurator.updatePaused(address(daiSpokes[i]), hubAddr, dai, false);
+    }
     vm.stopPrank();
+
+    // unfreezing while paused keeps the holds
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      uint256 id = _daiReserveId(daiSpokes[i]);
+      assertEq(_getLatestDynamicReserveConfig(daiSpokes[i], id).collateralFactor, 0);
+    }
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
 
     for (uint256 i; i < daiSpokes.length; ++i) {
       uint256 id = _daiReserveId(daiSpokes[i]);
@@ -1205,10 +1450,8 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
       assertEq(_getLatestDynamicReserveConfig(daiSpokes[i], id).collateralFactor, 0);
     }
 
-    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unfreezeAsset(hubAddr, dai);
-    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
-    vm.stopPrank();
 
     for (uint256 i; i < daiSpokes.length; ++i) {
       uint256 id = _daiReserveId(daiSpokes[i]);
@@ -1246,7 +1489,6 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.freezeSpoke(spokeAddr);
     emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
-    emergencySteward.unfreezeSpoke(spokeAddr);
     emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
     vm.stopPrank();
 
@@ -1254,7 +1496,7 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     _assertSavedCollateralFactor(spoke, daiId, _savedKey(spoke, daiId), false, true, false);
 
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    emergencySteward.unfreezeSpoke(spokeAddr);
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
 

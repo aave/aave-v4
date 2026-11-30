@@ -533,7 +533,15 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     uint8 mask
   ) external restricted {
     _validateAssetOrSpokeMask(mask);
-    _releaseZeroCollateralFactor(_resolveReserveKey(spoke, hub, underlying), mask);
+    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    uint8 releaseMask;
+    if (!BulkLeversMap.isHeld(_pausedByBulkLevers[spoke][key.reserveId], mask)) {
+      releaseMask = mask;
+    }
+    if (!BulkLeversMap.isHeld(_frozenByBulkLevers[spoke][key.reserveId], mask)) {
+      releaseMask |= BulkLeversMap.freezeMask(mask);
+    }
+    _releaseZeroCollateralFactor(key, releaseMask);
   }
 
   /// @inheritdoc ISpokeConfigurator
@@ -609,8 +617,14 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     ];
     return (
       saved.dynamicConfigKey,
-      BulkLeversMap.isHeld(saved.levers, BulkLeversMap.ASSET_MASK),
-      BulkLeversMap.isHeld(saved.levers, BulkLeversMap.SPOKE_MASK),
+      BulkLeversMap.isHeld(
+        saved.levers,
+        BulkLeversMap.ASSET_MASK | BulkLeversMap.freezeMask(BulkLeversMap.ASSET_MASK)
+      ),
+      BulkLeversMap.isHeld(
+        saved.levers,
+        BulkLeversMap.SPOKE_MASK | BulkLeversMap.freezeMask(BulkLeversMap.SPOKE_MASK)
+      ),
       BulkLeversMap.isHeld(saved.levers, BulkLeversMap.RESERVE_MASK)
     );
   }
@@ -661,7 +675,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
 
   /// @dev Freezes a reserve and records `mask` as holding the frozen flag per `BulkLeversMap.brake`.
   function _holdFrozen(ReserveKey memory key, uint8 mask) internal {
-    (bool frozenUpdated, ) = _freezeReserve(key, mask);
+    (bool frozenUpdated, ) = _freezeReserve(key, BulkLeversMap.freezeMask(mask));
     address spoke = address(key.spoke);
     _frozenByBulkLevers[spoke][key.reserveId] = BulkLeversMap.brake(
       _frozenByBulkLevers[spoke][key.reserveId],
@@ -670,17 +684,20 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     );
   }
 
-  /// @dev Clears the frozen flag once no bulk lever holds it.
+  /// @dev Clears the frozen flag once no bulk lever holds it, then releases the hold of `mask` on the zero
+  /// collateral factor. Does nothing if `mask` does not hold the frozen flag.
   function _releaseFrozen(ReserveKey memory key, uint8 mask) internal {
     address spoke = address(key.spoke);
-    (uint8 bulkLevers, bool released) = BulkLeversMap.release(
-      _frozenByBulkLevers[spoke][key.reserveId],
-      mask
-    );
+    uint8 frozenByBulkLevers = _frozenByBulkLevers[spoke][key.reserveId];
+    if (!BulkLeversMap.isHeld(frozenByBulkLevers, mask)) {
+      return;
+    }
+    (uint8 bulkLevers, bool released) = BulkLeversMap.release(frozenByBulkLevers, mask);
     _frozenByBulkLevers[spoke][key.reserveId] = bulkLevers;
     if (released) {
       _unfreezeReserve(key);
     }
+    _releaseZeroCollateralFactor(key, BulkLeversMap.freezeMask(mask));
   }
 
   /// @dev Returns false if the reserve is not frozen.
@@ -728,21 +745,20 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     return collateralFactorZeroed;
   }
 
-  /// @dev Re-adds the saved config once no lever holds the collateral factor at zero, if it is still zero. Does
-  /// nothing while the reserve is paused or a bulk lever holds it frozen.
+  /// @dev Clears the hold of `mask` and re-adds the saved config once no lever holds the collateral factor at zero,
+  /// if it is still zero. Keeps the last hold while the reserve is paused or a bulk lever holds it frozen.
   function _releaseZeroCollateralFactor(ReserveKey memory key, uint8 mask) internal {
     address spoke = address(key.spoke);
     SavedCollateralFactor memory saved = _savedCollateralFactor[spoke][key.reserveId];
-    if (
-      !BulkLeversMap.isHeld(saved.levers, mask) ||
-      _frozenByBulkLevers[spoke][key.reserveId] != 0 ||
-      key.spoke.getReserveConfig(key.reserveId).paused
-    ) {
-      return;
-    }
     (uint8 levers, bool released) = BulkLeversMap.release(saved.levers, mask);
     if (!released) {
       _savedCollateralFactor[spoke][key.reserveId].levers = levers;
+      return;
+    }
+    if (
+      _frozenByBulkLevers[spoke][key.reserveId] != 0 ||
+      key.spoke.getReserveConfig(key.reserveId).paused
+    ) {
       return;
     }
     delete _savedCollateralFactor[spoke][key.reserveId];
@@ -802,30 +818,32 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     );
   }
 
-  /// @dev Clears the paused flag once no bulk lever holds it.
+  /// @dev Clears the paused flag once no bulk lever holds it, then releases the hold of `mask` on the zero
+  /// collateral factor. Does nothing if `mask` does not hold the paused flag.
   function _releasePaused(ReserveKey memory key, uint8 mask) internal {
     address spoke = address(key.spoke);
-    (uint8 bulkLevers, bool released) = BulkLeversMap.release(
-      _pausedByBulkLevers[spoke][key.reserveId],
-      mask
-    );
-    _pausedByBulkLevers[spoke][key.reserveId] = bulkLevers;
-    if (!released) {
+    uint8 pausedByBulkLevers = _pausedByBulkLevers[spoke][key.reserveId];
+    if (!BulkLeversMap.isHeld(pausedByBulkLevers, mask)) {
       return;
     }
-    ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
-    if (reserveConfig.paused) {
-      reserveConfig.paused = false;
-      key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
-      emit ReservePausedUpdated(
-        address(key.spoke),
-        key.hub,
-        key.underlying,
-        key.reserveId,
-        true,
-        false
-      );
+    (uint8 bulkLevers, bool released) = BulkLeversMap.release(pausedByBulkLevers, mask);
+    _pausedByBulkLevers[spoke][key.reserveId] = bulkLevers;
+    if (released) {
+      ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
+      if (reserveConfig.paused) {
+        reserveConfig.paused = false;
+        key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
+        emit ReservePausedUpdated(
+          address(key.spoke),
+          key.hub,
+          key.underlying,
+          key.reserveId,
+          true,
+          false
+        );
+      }
     }
+    _releaseZeroCollateralFactor(key, mask);
   }
 
   function _updatePaused(ReserveKey memory key, bool paused) internal {

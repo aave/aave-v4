@@ -14,6 +14,8 @@ library BulkLeversMap {
   uint8 internal constant HUB_MASK = 0x04;
   /// @dev Mask for the single-reserve levers.
   uint8 internal constant RESERVE_MASK = 0x08;
+  /// @dev Shift from a bulk lever's mask to the mask of its freeze's hold on the zero collateral factor.
+  uint8 internal constant FREEZE_MASK_SHIFT = 4;
 
   /// @notice Returns the bulk levers holding a flag after a bulk brake.
   /// @dev A brake that sets the flag replaces the bitmap with its mask. A brake that finds the flag already set
@@ -41,6 +43,13 @@ library BulkLeversMap {
     }
     uint8 remaining = bulkLevers & ~mask;
     return (remaining, remaining == 0);
+  }
+
+  /// @notice Returns the mask that records a bulk freeze's hold on the zero collateral factor.
+  /// @param mask The mask of the bulk lever.
+  /// @return The mask of the freeze's hold.
+  function freezeMask(uint8 mask) internal pure returns (uint8) {
+    return mask << FREEZE_MASK_SHIFT;
   }
 
   /// @notice Returns whether a bulk lever holds a flag.
