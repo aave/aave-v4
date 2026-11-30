@@ -39,6 +39,24 @@ abstract contract SpokeConfiguratorBaseTest is Base {
     );
   }
 
+  function _expectReservePausedUpdated(
+    ISpoke targetSpoke,
+    uint256 targetReserveId,
+    bool oldPaused,
+    bool newPaused
+  ) internal {
+    ISpoke.Reserve memory reserve = targetSpoke.getReserve(targetReserveId);
+    vm.expectEmit(address(spokeConfigurator));
+    emit ISpokeConfigurator.ReservePausedUpdated(
+      address(targetSpoke),
+      address(reserve.hub),
+      reserve.underlying,
+      targetReserveId,
+      oldPaused,
+      newPaused
+    );
+  }
+
   function _expectDynamicConfigUpdated(
     ISpoke targetSpoke,
     uint256 targetReserveId,
@@ -1243,6 +1261,14 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
     assertTrue(spoke.getReserveConfig(reserveId).paused);
   }
 
+  function test_pauseReserveAndZeroCF_revertsWith_AccessManagedUnauthorized() public {
+    vm.expectRevert(
+      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
+    );
+    vm.prank(alice);
+    spokeConfigurator.pauseReserveAndZeroCF(spokeAddr, hubAddr, underlying);
+  }
+
   function test_freezeReserve_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1588,6 +1614,18 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
     assertTrue(spoke.getReserveConfig(reserveId).paused);
   }
 
+  function test_pauseReserveAndZeroCF_clearsBulkLeverRecord() public {
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.holdPaused(spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK);
+    spokeConfigurator.pauseReserveAndZeroCF(spokeAddr, hubAddr, underlying);
+    _assertPausedByBulkLevers(reserveId, false);
+
+    // the bulk release no longer holds the reserve, so the direct pause stays
+    spokeConfigurator.releasePaused(spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK);
+    vm.stopPrank();
+    assertTrue(spoke.getReserveConfig(reserveId).paused);
+  }
+
   function test_holdFrozen_releaseFrozen() public {
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     spokeConfigurator.holdFrozen(spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK);
@@ -1752,7 +1790,7 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
       liquidationFee: 5_00
     });
 
-    calls = new bytes[](26);
+    calls = new bytes[](27);
     calls[0] = abi.encodeCall(
       ISpokeConfigurator.updateReservePriceSource,
       (spokeAddr, hubAddr, targetUnderlying, newPriceSource)
@@ -1814,46 +1852,50 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
       (spokeAddr, hubAddr, targetUnderlying)
     );
     calls[15] = abi.encodeCall(
-      ISpokeConfigurator.freezeReserve,
+      ISpokeConfigurator.pauseReserveAndZeroCF,
       (spokeAddr, hubAddr, targetUnderlying)
     );
     calls[16] = abi.encodeCall(
-      ISpokeConfigurator.unfreezeReserve,
+      ISpokeConfigurator.freezeReserve,
       (spokeAddr, hubAddr, targetUnderlying)
     );
     calls[17] = abi.encodeCall(
-      ISpokeConfigurator.zeroCollateralFactor,
+      ISpokeConfigurator.unfreezeReserve,
       (spokeAddr, hubAddr, targetUnderlying)
     );
     calls[18] = abi.encodeCall(
-      ISpokeConfigurator.restoreCollateralFactor,
+      ISpokeConfigurator.zeroCollateralFactor,
       (spokeAddr, hubAddr, targetUnderlying)
     );
     calls[19] = abi.encodeCall(
+      ISpokeConfigurator.restoreCollateralFactor,
+      (spokeAddr, hubAddr, targetUnderlying)
+    );
+    calls[20] = abi.encodeCall(
       ISpokeConfigurator.holdPaused,
       (spokeAddr, hubAddr, targetUnderlying, BulkLeversMap.SPOKE_MASK)
     );
-    calls[20] = abi.encodeCall(
+    calls[21] = abi.encodeCall(
       ISpokeConfigurator.releasePaused,
       (spokeAddr, hubAddr, targetUnderlying, BulkLeversMap.SPOKE_MASK)
     );
-    calls[21] = abi.encodeCall(
+    calls[22] = abi.encodeCall(
       ISpokeConfigurator.holdFrozen,
       (spokeAddr, hubAddr, targetUnderlying, BulkLeversMap.SPOKE_MASK)
     );
-    calls[22] = abi.encodeCall(
+    calls[23] = abi.encodeCall(
       ISpokeConfigurator.releaseFrozen,
       (spokeAddr, hubAddr, targetUnderlying, BulkLeversMap.SPOKE_MASK)
     );
-    calls[23] = abi.encodeCall(
+    calls[24] = abi.encodeCall(
       ISpokeConfigurator.disableBorrowing,
       (spokeAddr, hubAddr, targetUnderlying)
     );
-    calls[24] = abi.encodeCall(
+    calls[25] = abi.encodeCall(
       ISpokeConfigurator.holdZeroCollateralFactor,
       (spokeAddr, hubAddr, targetUnderlying, BulkLeversMap.ASSET_MASK)
     );
-    calls[25] = abi.encodeCall(
+    calls[26] = abi.encodeCall(
       ISpokeConfigurator.releaseZeroCollateralFactor,
       (spokeAddr, hubAddr, targetUnderlying, BulkLeversMap.ASSET_MASK)
     );

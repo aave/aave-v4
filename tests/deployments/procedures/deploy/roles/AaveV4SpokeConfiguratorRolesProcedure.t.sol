@@ -110,7 +110,7 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
 
   function test_getSpokeConfiguratorDomainAdminRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getSpokeConfiguratorDomainAdminRoleSelectors();
-    assertEq(selectors.length, 24);
+    assertEq(selectors.length, 25);
     assertEq(selectors[0], ISpokeConfigurator.updateReservePriceSource.selector);
     assertEq(selectors[1], ISpokeConfigurator.updateLiquidationTargetHealthFactor.selector);
     assertEq(selectors[2], ISpokeConfigurator.updateHealthFactorForMaxBonus.selector);
@@ -131,10 +131,11 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[17], ISpokeConfigurator.addDynamicReserveConfig.selector);
     assertEq(selectors[18], ISpokeConfigurator.updateDynamicReserveConfig.selector);
     assertEq(selectors[19], ISpokeConfigurator.pauseReserve.selector);
-    assertEq(selectors[20], ISpokeConfigurator.freezeReserve.selector);
-    assertEq(selectors[21], ISpokeConfigurator.unfreezeReserve.selector);
-    assertEq(selectors[22], ISpokeConfigurator.zeroCollateralFactor.selector);
-    assertEq(selectors[23], ISpokeConfigurator.restoreCollateralFactor.selector);
+    assertEq(selectors[20], ISpokeConfigurator.pauseReserveAndZeroCF.selector);
+    assertEq(selectors[21], ISpokeConfigurator.freezeReserve.selector);
+    assertEq(selectors[22], ISpokeConfigurator.unfreezeReserve.selector);
+    assertEq(selectors[23], ISpokeConfigurator.zeroCollateralFactor.selector);
+    assertEq(selectors[24], ISpokeConfigurator.restoreCollateralFactor.selector);
   }
 
   function test_getSpokeConfiguratorEmergencyStewardRoleSelectors() public view {

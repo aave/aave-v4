@@ -233,6 +233,9 @@ interface ISpokeConfigurator {
   /// @notice Thrown when unfreezing a reserve that is not frozen.
   error ReserveNotFrozen();
 
+  /// @notice Thrown when pausing a reserve that is already paused with a zero collateral factor.
+  error ReserveAlreadyPaused();
+
   /// @notice Thrown when restoring the collateral factor of a frozen reserve.
   error CannotRestoreFrozenReserve();
 
@@ -485,6 +488,14 @@ interface ISpokeConfigurator {
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   function pauseReserve(address spoke, address hub, address underlying) external;
+
+  /// @notice Pauses a reserve and zeroes its collateral factor.
+  /// @dev Existing positions keep their collateral factor until refreshed. Clears the bulk lever records of the
+  /// paused flag. Undo with `updatePaused`, then `restoreCollateralFactor`.
+  /// @param spoke The address of the Spoke.
+  /// @param hub The address of the Hub.
+  /// @param underlying The address of the underlying asset.
+  function pauseReserveAndZeroCF(address spoke, address hub, address underlying) external;
 
   /// @notice Freezes a reserve and zeroes its collateral factor.
   /// @dev Existing positions keep their collateral factor until refreshed, such as through

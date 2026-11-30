@@ -426,6 +426,22 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   }
 
   /// @inheritdoc ISpokeConfigurator
+  function pauseReserveAndZeroCF(
+    address spoke,
+    address hub,
+    address underlying
+  ) external restricted {
+    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    delete _pausedByBulkLevers[spoke][key.reserveId];
+    bool pausedUpdated = !key.spoke.getReserveConfig(key.reserveId).paused;
+    if (pausedUpdated) {
+      _updatePaused(key, true);
+    }
+    bool collateralFactorZeroed = _zeroCollateralFactor(key, BulkLeversMap.RESERVE_MASK);
+    require(pausedUpdated || collateralFactorZeroed, ReserveAlreadyPaused());
+  }
+
+  /// @inheritdoc ISpokeConfigurator
   function freezeReserve(address spoke, address hub, address underlying) external restricted {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
     delete _frozenByBulkLevers[spoke][key.reserveId];

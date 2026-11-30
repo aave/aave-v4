@@ -44,8 +44,8 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     manager.grantRole(LIQUIDATION_CONFIG_MANAGER_ROLE, LIQUIDATION_CONFIG_MANAGER, 0);
     manager.grantRole(POSITION_MANAGER_ADMIN_ROLE, POSITION_MANAGER_ADMIN, 0);
 
-    // Set up RESERVE_MANAGER_ROLE permissions (27 functions)
-    bytes4[] memory reserveSelectors = new bytes4[](27);
+    // Set up RESERVE_MANAGER_ROLE permissions (28 functions)
+    bytes4[] memory reserveSelectors = new bytes4[](28);
     reserveSelectors[0] = ISpokeConfigurator.updateReservePriceSource.selector;
     reserveSelectors[1] = ISpokeConfigurator.addReserve.selector;
     reserveSelectors[2] = ISpokeConfigurator.updatePaused.selector;
@@ -73,6 +73,7 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     reserveSelectors[24] = ISpokeConfigurator.restoreCollateralFactor.selector;
     reserveSelectors[25] = ISpokeConfigurator.holdZeroCollateralFactor.selector;
     reserveSelectors[26] = ISpokeConfigurator.releaseZeroCollateralFactor.selector;
+    reserveSelectors[27] = ISpokeConfigurator.pauseReserveAndZeroCF.selector;
     manager.setTargetFunctionRole(
       address(spokeConfigurator),
       reserveSelectors,
@@ -249,6 +250,9 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
         ISpokeConfigurator.releaseZeroCollateralFactor,
         (spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK)
       )
+    );
+    reserveManagerCalldata.push(
+      abi.encodeCall(ISpokeConfigurator.pauseReserveAndZeroCF, (spokeAddr, hubAddr, underlying))
     );
   }
 
@@ -455,6 +459,14 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     spokeConfigurator.freezeReserve(spokeAddr, hubAddr, underlying);
 
     assertTrue(spoke.getReserveConfig(reserveId).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, 0);
+  }
+
+  function test_reserveManager_canCall_pauseReserveAndZeroCF() public {
+    vm.prank(RESERVE_MANAGER);
+    spokeConfigurator.pauseReserveAndZeroCF(spokeAddr, hubAddr, underlying);
+
+    assertTrue(spoke.getReserveConfig(reserveId).paused);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, 0);
   }
 

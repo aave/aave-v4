@@ -117,6 +117,93 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     spokeConfigurator.unfreezeReserve(spokeAddr, hubAddr, underlying);
   }
 
+  function test_pauseReserveAndZeroCF() public {
+    ISpoke.DynamicReserveConfig memory config = _config(70_00, 110_00, 5_00);
+    uint32 prevKey = _addDynamicConfig(reserveId, config);
+    ISpoke.DynamicReserveConfig memory zeroed = _withCollateralFactor(config, 0);
+
+    vm.recordLogs();
+    _expectReservePausedUpdated(spoke, reserveId, false, true);
+    _expectDynamicConfigUpdated(spoke, reserveId, prevKey, prevKey + 1, config, zeroed);
+    _expectSavedDynamicConfigKeyUpdated(spoke, reserveId, 0, prevKey);
+    _pauseReserveAndZeroCF(reserveId);
+
+    assertEq(_configuratorLogCount(), 5);
+    assertTrue(spoke.getReserveConfig(reserveId).paused);
+    assertFalse(spoke.getReserveConfig(reserveId).frozen);
+    assertEq(_latestKey(spoke, reserveId), prevKey + 1);
+    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), zeroed);
+    assertEq(spoke.getDynamicReserveConfig(reserveId, prevKey), config);
+    _assertSavedCollateralFactor(spoke, reserveId, prevKey, false, false, true);
+  }
+
+  function test_pauseReserveAndZeroCF_pausedWithNonZeroCollateralFactor_zeroesCollateralFactorOnly()
+    public
+  {
+    ISpoke.DynamicReserveConfig memory config = _config(70_00, 110_00, 5_00);
+    uint32 prevKey = _addDynamicConfig(reserveId, config);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.pauseReserve(spokeAddr, hubAddr, underlying);
+
+    vm.recordLogs();
+    _expectDynamicConfigUpdated(
+      spoke,
+      reserveId,
+      prevKey,
+      prevKey + 1,
+      config,
+      _withCollateralFactor(config, 0)
+    );
+    _expectSavedDynamicConfigKeyUpdated(spoke, reserveId, 0, prevKey);
+    _pauseReserveAndZeroCF(reserveId);
+
+    assertEq(_configuratorLogCount(), 4);
+    assertTrue(spoke.getReserveConfig(reserveId).paused);
+    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), _withCollateralFactor(config, 0));
+    _assertSavedCollateralFactor(spoke, reserveId, prevKey, false, false, true);
+  }
+
+  function test_pauseReserveAndZeroCF_unpausedWithZeroCollateralFactor_setsFlagOnly() public {
+    uint32 prevKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    _zeroCollateralFactor(reserveId);
+    uint32 latestKey = _latestKey(spoke, reserveId);
+
+    vm.recordLogs();
+    _expectReservePausedUpdated(spoke, reserveId, false, true);
+    _pauseReserveAndZeroCF(reserveId);
+
+    assertEq(_configuratorLogCount(), 1);
+    assertTrue(spoke.getReserveConfig(reserveId).paused);
+    assertEq(_latestKey(spoke, reserveId), latestKey);
+    _assertSavedCollateralFactor(spoke, reserveId, prevKey, false, false, true);
+  }
+
+  function test_pauseReserveAndZeroCF_revertsWith_ReserveAlreadyPaused() public {
+    _pauseReserveAndZeroCF(reserveId);
+
+    vm.expectRevert(ISpokeConfigurator.ReserveAlreadyPaused.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.pauseReserveAndZeroCF(spokeAddr, hubAddr, underlying);
+  }
+
+  function test_pauseReserveAndZeroCF_unpauseThenRestore_readdsSavedConfig() public {
+    ISpoke.DynamicReserveConfig memory config = _config(70_00, 110_00, 5_00);
+    _addDynamicConfig(reserveId, config);
+    _pauseReserveAndZeroCF(reserveId);
+
+    vm.expectRevert(ISpokeConfigurator.CannotRestorePausedReserve.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.restoreCollateralFactor(spokeAddr, hubAddr, underlying);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.updatePaused(spokeAddr, hubAddr, underlying, false);
+    _restoreCollateralFactor(reserveId);
+
+    assertFalse(spoke.getReserveConfig(reserveId).paused);
+    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), config);
+    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+  }
+
   function test_zeroCollateralFactor_unfrozen() public {
     test_fuzz_zeroCollateralFactor_unfrozen(70_00, 110_00, 5_00);
   }
@@ -1108,6 +1195,12 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     (address hub, address asset) = _reserveAddresses(id);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     spokeConfigurator.zeroCollateralFactor(spokeAddr, hub, asset);
+  }
+
+  function _pauseReserveAndZeroCF(uint256 id) internal {
+    (address hub, address asset) = _reserveAddresses(id);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.pauseReserveAndZeroCF(spokeAddr, hub, asset);
   }
 
   function _holdZeroCollateralFactor(uint256 id, uint8 mask) internal {
