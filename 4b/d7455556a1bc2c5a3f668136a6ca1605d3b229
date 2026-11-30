@@ -1,0 +1,24 @@
+src/spoke/SpokeConfigurator.sol
+  s_c4512153ee9094::t_0cdcb6af539f3f 464,475,486,497,508,519,925-929
+  s_c4512153ee9094::t_40c64884f85726 930-931
+tests/contracts/spoke/configurator/SpokeConfigurator.t.sol
+  s_c4512153ee9094::t_7badea8afbb4e1 1521-1546
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_c4512153ee9094::t_a29a080228c128 251,517,525,534,543,551,565
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4bd7455556a1bc2c5a3f668136a6ca1605d3b229",
+  "prompts": {},
+  "sessions": {
+    "s_c4512153ee9094": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1fb793a5-dc37-481c-b97a-ae23794b97a9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
