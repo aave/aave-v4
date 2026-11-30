@@ -6,14 +6,14 @@ import {AaveV4SpokeConfiguratorDeployProcedure} from 'src/deployments/procedures
 contract AaveV4SpokeConfiguratorDeployProcedureWrapper is AaveV4SpokeConfiguratorDeployProcedure {
   bool public IS_TEST = true;
 
-  function deployUpgradeableSpokeConfigurator(
+  function deployUpgradeableSpokeConfiguratorInstance(
     address proxyAdminOwner,
     address authority,
     bytes memory spokeConfiguratorBytecode,
     bytes32 salt
   ) external returns (address, address) {
     return
-      _deployUpgradeableSpokeConfigurator(
+      _deployUpgradeableSpokeConfiguratorInstance(
         proxyAdminOwner,
         authority,
         spokeConfiguratorBytecode,

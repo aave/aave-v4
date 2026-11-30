@@ -6,13 +6,18 @@ import {AaveV4HubConfiguratorDeployProcedure} from 'src/deployments/procedures/d
 contract AaveV4HubConfiguratorDeployProcedureWrapper is AaveV4HubConfiguratorDeployProcedure {
   bool public IS_TEST = true;
 
-  function deployUpgradeableHubConfigurator(
+  function deployUpgradeableHubConfiguratorInstance(
     address proxyAdminOwner,
     address authority,
     bytes memory hubConfiguratorBytecode,
     bytes32 salt
   ) external returns (address, address) {
     return
-      _deployUpgradeableHubConfigurator(proxyAdminOwner, authority, hubConfiguratorBytecode, salt);
+      _deployUpgradeableHubConfiguratorInstance(
+        proxyAdminOwner,
+        authority,
+        hubConfiguratorBytecode,
+        salt
+      );
   }
 }

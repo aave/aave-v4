@@ -16,7 +16,7 @@ contract AaveV4SpokeConfiguratorDeployProcedure is AaveV4DeployProcedureBase {
   /// @param salt The CREATE2 salt for deterministic deployment.
   /// @return spokeConfiguratorProxy The address of the deployed transparent proxy.
   /// @return spokeConfiguratorImplementation The address of the deployed SpokeConfigurator implementation contract.
-  function _deployUpgradeableSpokeConfigurator(
+  function _deployUpgradeableSpokeConfiguratorInstance(
     address proxyAdminOwner,
     address authority,
     bytes memory spokeConfiguratorBytecode,

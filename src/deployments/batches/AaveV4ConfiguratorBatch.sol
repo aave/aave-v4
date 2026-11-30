@@ -32,7 +32,7 @@ contract AaveV4ConfiguratorBatch is
     (
       address hubConfiguratorProxy,
       address hubConfiguratorImplementation
-    ) = _deployUpgradeableHubConfigurator({
+    ) = _deployUpgradeableHubConfiguratorInstance({
         proxyAdminOwner: proxyAdminOwner_,
         authority: hubConfiguratorAuthority_,
         hubConfiguratorBytecode: hubConfiguratorBytecode_,
@@ -41,7 +41,7 @@ contract AaveV4ConfiguratorBatch is
     (
       address spokeConfiguratorProxy,
       address spokeConfiguratorImplementation
-    ) = _deployUpgradeableSpokeConfigurator({
+    ) = _deployUpgradeableSpokeConfiguratorInstance({
         proxyAdminOwner: proxyAdminOwner_,
         authority: spokeConfiguratorAuthority_,
         spokeConfiguratorBytecode: spokeConfiguratorBytecode_,

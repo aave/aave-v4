@@ -14,7 +14,12 @@ contract AaveV4SpokeConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deploySpokeConfigurator() public {
     (address proxy, address implementation) = aaveV4SpokeConfiguratorDeployProcedureWrapper
-      .deployUpgradeableSpokeConfigurator(admin, accessManager, spokeConfiguratorBytecode, salt);
+      .deployUpgradeableSpokeConfiguratorInstance(
+        admin,
+        accessManager,
+        spokeConfiguratorBytecode,
+        salt
+      );
     assertNotEq(proxy, address(0));
     assertNotEq(implementation, address(0));
     assertNotEq(proxy, implementation);
@@ -27,7 +32,7 @@ contract AaveV4SpokeConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deploySpokeConfigurator_reverts_invalidAuthority() public {
     vm.expectRevert('invalid authority');
-    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfigurator({
+    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfiguratorInstance({
       proxyAdminOwner: admin,
       authority: address(0),
       spokeConfiguratorBytecode: spokeConfiguratorBytecode,
@@ -37,7 +42,7 @@ contract AaveV4SpokeConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deploySpokeConfigurator_reverts_hubConfiguratorBytecode() public {
     vm.expectRevert('invalid spoke configurator bytecode');
-    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfigurator({
+    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfiguratorInstance({
       proxyAdminOwner: admin,
       authority: accessManager,
       spokeConfiguratorBytecode: hubConfiguratorBytecode,
@@ -47,7 +52,7 @@ contract AaveV4SpokeConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deploySpokeConfigurator_reverts_hubBytecode() public {
     vm.expectRevert('invalid spoke configurator bytecode');
-    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfigurator({
+    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfiguratorInstance({
       proxyAdminOwner: admin,
       authority: accessManager,
       spokeConfiguratorBytecode: hubBytecode,
@@ -57,7 +62,7 @@ contract AaveV4SpokeConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deploySpokeConfigurator_reverts_invalidProxyAdminOwner() public {
     vm.expectRevert('invalid proxy admin owner');
-    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfigurator({
+    aaveV4SpokeConfiguratorDeployProcedureWrapper.deployUpgradeableSpokeConfiguratorInstance({
       proxyAdminOwner: address(0),
       authority: accessManager,
       spokeConfiguratorBytecode: spokeConfiguratorBytecode,

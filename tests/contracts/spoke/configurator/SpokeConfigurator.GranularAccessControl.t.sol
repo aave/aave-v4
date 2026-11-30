@@ -291,7 +291,7 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     vm.assume(caller != RESERVE_MANAGER);
     vm.assume(caller != ADMIN);
     vm.assume(caller != address(0));
-    vm.assume(caller != ProxyHelper.getProxyAdmin(address(spokeConfigurator)));
+    vm.assume(caller != _getProxyAdminAddress(address(spokeConfigurator)));
 
     for (uint256 i = 0; i < reserveManagerCalldata.length; ++i) {
       vm.prank(caller);
@@ -310,7 +310,7 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     vm.assume(caller != LIQUIDATION_CONFIG_MANAGER);
     vm.assume(caller != ADMIN);
     vm.assume(caller != address(0));
-    vm.assume(caller != ProxyHelper.getProxyAdmin(address(spokeConfigurator)));
+    vm.assume(caller != _getProxyAdminAddress(address(spokeConfigurator)));
 
     for (uint256 i = 0; i < liquidationConfigManagerCalldata.length; ++i) {
       vm.prank(caller);
@@ -329,7 +329,7 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     vm.assume(caller != POSITION_MANAGER_ADMIN);
     vm.assume(caller != ADMIN);
     vm.assume(caller != address(0));
-    vm.assume(caller != ProxyHelper.getProxyAdmin(address(spokeConfigurator)));
+    vm.assume(caller != _getProxyAdminAddress(address(spokeConfigurator)));
 
     for (uint256 i = 0; i < positionManagerAdminCalldata.length; ++i) {
       vm.prank(caller);

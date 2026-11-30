@@ -2421,7 +2421,7 @@ contract HubConfiguratorTest is Base {
     assertEq(IAssetInterestRateStrategy(newIrStrategy).getInterestRateData(_assetId), newIrData);
   }
 
-  function test_revertsWith_AssetNotListed() public {
+  function test_assetFunctions_revertsWith_AssetNotListed() public {
     address unlisted = makeAddr('unlistedUnderlying');
     assertFalse(hub1.isUnderlyingListed(unlisted));
     IHub.SpokeConfig memory spokeConfig;
@@ -2767,7 +2767,8 @@ contract HubConfiguratorTest is Base {
       caller != HUB_CONFIGURATOR_ADMIN &&
         caller != address(accessManager) &&
         caller != ADMIN &&
-        caller != HUB_ADMIN
+        caller != HUB_ADMIN &&
+        caller != _getProxyAdminAddress(address(hubConfigurator))
     );
   }
 

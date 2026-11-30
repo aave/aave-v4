@@ -13,7 +13,12 @@ contract AaveV4HubConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deployHubConfigurator() public {
     (address proxy, address implementation) = aaveV4HubConfiguratorDeployProcedureWrapper
-      .deployUpgradeableHubConfigurator(admin, accessManager, hubConfiguratorBytecode, salt);
+      .deployUpgradeableHubConfiguratorInstance(
+        admin,
+        accessManager,
+        hubConfiguratorBytecode,
+        salt
+      );
     assertNotEq(proxy, address(0));
     assertNotEq(implementation, address(0));
     assertNotEq(proxy, implementation);
@@ -26,7 +31,7 @@ contract AaveV4HubConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deployHubConfigurator_reverts_invalidAuthority() public {
     vm.expectRevert('invalid authority');
-    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfigurator({
+    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfiguratorInstance({
       proxyAdminOwner: admin,
       authority: address(0),
       hubConfiguratorBytecode: hubConfiguratorBytecode,
@@ -36,7 +41,7 @@ contract AaveV4HubConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deployHubConfigurator_reverts_spokeConfiguratorBytecode() public {
     vm.expectRevert('invalid hub configurator bytecode');
-    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfigurator({
+    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfiguratorInstance({
       proxyAdminOwner: admin,
       authority: accessManager,
       hubConfiguratorBytecode: spokeConfiguratorBytecode,
@@ -46,7 +51,7 @@ contract AaveV4HubConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deployHubConfigurator_reverts_hubBytecode() public {
     vm.expectRevert('invalid hub configurator bytecode');
-    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfigurator({
+    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfiguratorInstance({
       proxyAdminOwner: admin,
       authority: accessManager,
       hubConfiguratorBytecode: hubBytecode,
@@ -56,7 +61,7 @@ contract AaveV4HubConfiguratorDeployProcedureTest is ProceduresBase {
 
   function test_deployHubConfigurator_reverts_invalidProxyAdminOwner() public {
     vm.expectRevert('invalid proxy admin owner');
-    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfigurator({
+    aaveV4HubConfiguratorDeployProcedureWrapper.deployUpgradeableHubConfiguratorInstance({
       proxyAdminOwner: address(0),
       authority: accessManager,
       hubConfiguratorBytecode: hubConfiguratorBytecode,

@@ -16,7 +16,7 @@ contract AaveV4HubConfiguratorDeployProcedure is AaveV4DeployProcedureBase {
   /// @param salt The CREATE2 salt for deterministic deployment.
   /// @return hubConfiguratorProxy The address of the deployed transparent proxy.
   /// @return hubConfiguratorImplementation The address of the deployed HubConfigurator implementation contract.
-  function _deployUpgradeableHubConfigurator(
+  function _deployUpgradeableHubConfiguratorInstance(
     address proxyAdminOwner,
     address authority,
     bytes memory hubConfiguratorBytecode,
