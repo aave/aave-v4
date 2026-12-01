@@ -19,7 +19,7 @@ abstract contract PositionManagerBase is IPositionManagerBase, Ownable2Step, Res
   /// @dev Map of registered Spokes.
   mapping(address spoke => bool registered) internal _registeredSpokes;
 
-  /// @notice Modifier that checks if the specified Spoke is registered.
+  /// @notice Modifier that checks if the specified spoke is registered.
   modifier onlyRegisteredSpoke(address spoke) {
     require(_isSpokeRegistered(spoke), SpokeNotRegistered());
     _;
@@ -106,12 +106,12 @@ abstract contract PositionManagerBase is IPositionManagerBase, Ownable2Step, Res
     return _isSpokeRegistered(spoke);
   }
 
-  /// @dev Returns whether the specified Spoke is registered.
+  /// @dev Returns whether the specified spoke is registered.
   function _isSpokeRegistered(address spoke) internal view returns (bool) {
     return _registeredSpokes[spoke];
   }
 
-  /// @return The underlying asset for `reserveId` on the specified Spoke.
+  /// @return The underlying asset for `reserveId` on the specified spoke.
   function _getReserveUnderlying(address spoke, uint256 reserveId) internal view returns (address) {
     return ISpoke(spoke).getReserve(reserveId).underlying;
   }

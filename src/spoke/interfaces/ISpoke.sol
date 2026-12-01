@@ -742,7 +742,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   ) external view returns (UserPosition memory);
 
   /// @notice Returns the most up-to-date user account data information.
-  /// @dev Utilizes the user's current dynamic configuration of the user position.
+  /// @dev Utilizes the user's current dynamic configuration of the position.
   /// @param user The address of the user.
   /// @return The user account data struct.
   function getUserAccountData(address user) external view returns (UserAccountData memory);
