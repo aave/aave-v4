@@ -5,7 +5,7 @@ pragma solidity ^0.8.0;
 /// @author Aave Labs
 /// @notice Interface for Rescuable.
 interface IRescuable {
-  /// @notice Thrown when caller is not the rescue guardian.
+  /// @notice Thrown when the caller is not the rescue guardian.
   error OnlyRescueGuardian();
 
   /// @notice Recovers ERC20 tokens sent to this contract.

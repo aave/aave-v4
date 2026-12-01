@@ -39,7 +39,7 @@ interface IGiverPositionManager is IPositionManagerBase {
     uint256 repaidAmount
   );
 
-  /// @notice Error thrown when the repay amount is set to `type(uint256).max`, as it is not allowed.
+  /// @notice Thrown when the repay amount is `type(uint256).max`.
   error RepayOnBehalfMaxUintNotAllowed();
 
   /// @notice Executes a supply on behalf of a user.

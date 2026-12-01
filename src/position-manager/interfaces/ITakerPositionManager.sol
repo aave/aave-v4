@@ -106,9 +106,13 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   );
 
   /// @notice Thrown when the withdraw allowance is insufficient.
+  /// @param allowance The current withdraw allowance.
+  /// @param required The required withdraw allowance.
   error InsufficientWithdrawAllowance(uint256 allowance, uint256 required);
 
   /// @notice Thrown when the borrow allowance is insufficient.
+  /// @param allowance The current borrow allowance.
+  /// @param required The required borrow allowance.
   error InsufficientBorrowAllowance(uint256 allowance, uint256 required);
 
   /// @notice Approves a spender to withdraw assets from the specified reserve on behalf of the owner.

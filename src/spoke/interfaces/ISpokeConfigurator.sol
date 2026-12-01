@@ -49,7 +49,7 @@ interface ISpokeConfigurator {
   /// @param priceSource The address of the price source.
   /// @param config The configuration of the reserve.
   /// @param dynamicConfig The dynamic configuration of the reserve.
-  /// @return reserveId The identifier of the reserve.
+  /// @return The identifier of the reserve.
   function addReserve(
     address spoke,
     address hub,
@@ -97,7 +97,7 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param collateralFactor The new collateral factor.
-  /// @return The dynamicConfigKey of the added dynamic configuration.
+  /// @return The key of the added dynamic config.
   function addCollateralFactor(
     address spoke,
     uint256 reserveId,
@@ -120,7 +120,7 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param maxLiquidationBonus The new max liquidation bonus.
-  /// @return The dynamicConfigKey of the added dynamic configuration.
+  /// @return The key of the added dynamic config.
   function addMaxLiquidationBonus(
     address spoke,
     uint256 reserveId,
@@ -143,7 +143,7 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param liquidationFee The new liquidation fee.
-  /// @return The dynamicConfigKey of the added dynamic configuration.
+  /// @return The key of the added dynamic config.
   function addLiquidationFee(
     address spoke,
     uint256 reserveId,
@@ -166,7 +166,7 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param dynamicConfig The new dynamic config.
-  /// @return dynamicConfigKey The key of the added dynamic config.
+  /// @return The key of the added dynamic config.
   function addDynamicReserveConfig(
     address spoke,
     uint256 reserveId,

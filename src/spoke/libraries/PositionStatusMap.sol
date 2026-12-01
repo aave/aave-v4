@@ -4,7 +4,7 @@ pragma solidity ^0.8.20;
 import {LibBit} from 'src/dependencies/solady/LibBit.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 
-/// @title PositionStatusMap Library
+/// @title PositionStatusMap library
 /// @author Aave Labs
 /// @notice Implements the bitmap logic to handle the user configuration.
 library PositionStatusMap {

@@ -8,7 +8,7 @@ import {IAaveOracle, IPriceOracle} from 'src/spoke/interfaces/IAaveOracle.sol';
 /// @title AaveOracle
 /// @author Aave Labs
 /// @notice Provides reserve prices.
-/// @dev Oracles are spoke-specific, due to the usage of reserve id as index of the `_sources` mapping.
+/// @dev Oracles are Spoke-specific, due to the usage of reserve identifier as index of the `_sources` mapping.
 contract AaveOracle is IAaveOracle {
   /// @dev The number of decimals for the oracle.
   uint8 private immutable DECIMALS;
@@ -23,8 +23,8 @@ contract AaveOracle is IAaveOracle {
   mapping(uint256 reserveId => IPriceFeed) internal _sources;
 
   /// @dev Constructor.
-  /// @dev `decimals` must match the Spoke's decimals for compatibility.
-  /// @param decimals_ The number of decimals for the oracle.
+  /// @dev The oracle and Spoke denominations must match, based on their decimals.
+  /// @param decimals_ The number of decimals, as the denomination of the oracle.
   constructor(uint8 decimals_) {
     DEPLOYER = msg.sender;
     DECIMALS = decimals_;
@@ -76,7 +76,7 @@ contract AaveOracle is IAaveOracle {
     return address(_sources[reserveId]);
   }
 
-  /// @dev Price of zero will revert with `InvalidPrice`.
+  /// @dev Reverts if no source is set, or if the price is zero.
   function _getSourcePrice(uint256 reserveId) internal view returns (uint256) {
     IPriceFeed source = _sources[reserveId];
     require(address(source) != address(0), InvalidSource(reserveId));

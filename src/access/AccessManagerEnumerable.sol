@@ -348,7 +348,7 @@ contract AccessManagerEnumerable is AccessManager, IAccessManagerEnumerable {
   }
 
   /// @dev Tracks labels assigned to roles.
-  /// @dev To remove an existing label, pass an empty string as label.
+  /// @dev To remove an existing label, pass an empty string as the label.
   /// @dev To relabel a role, first remove the existing label, then set the new label.
   /// @dev Reverts if the label is already assigned to another role.
   function _trackRoleLabel(uint64 roleId, string calldata label) internal {
@@ -374,7 +374,7 @@ contract AccessManagerEnumerable is AccessManager, IAccessManagerEnumerable {
     _roleToLabel[roleId] = label;
   }
 
-  /// @dev Tracks all targets where a selector was assigned to a role and selectors.
+  /// @dev Tracks all targets and selectors assigned to a role.
   function _trackRoleTargetSelector(uint64 roleId, address target, bytes4 selector) internal {
     uint64 oldRoleId = _targetToSelectorToRole[target][selector];
     if (oldRoleId == roleId) {

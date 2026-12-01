@@ -7,9 +7,11 @@ import {IRescuable} from 'src/interfaces/IRescuable.sol';
 /// @title IPositionManagerBase
 /// @author Aave Labs
 /// @notice Base interface for position managers.
-/// @dev This base interface is not mandatory for position managers, it only provides optional convenience methods.
+/// @dev This base interface is not mandatory for position managers; it only provides optional convenience methods.
 interface IPositionManagerBase is IRescuable, IMulticall {
   /// @notice Emitted when the Spoke's registration status is updated.
+  /// @param spoke The address of the Spoke.
+  /// @param registered `true` if the Spoke is registered, `false` otherwise.
   event RegisterSpoke(address indexed spoke, bool registered);
 
   /// @notice Thrown when the specified address is invalid.
@@ -24,7 +26,7 @@ interface IPositionManagerBase is IRescuable, IMulticall {
   /// @notice Thrown when the specified Spoke is not registered.
   error SpokeNotRegistered();
 
-  /// @notice Facilitates setting this position manager as user position manager on the specified registered Spoke
+  /// @notice Facilitates setting this position manager as a user position manager on the specified registered Spoke
   /// with a typed signature from `onBehalfOf`.
   /// @dev The signature is consumed on the specified registered Spoke.
   /// @dev The given data is passed to the Spoke for the signature to be verified.
@@ -66,7 +68,7 @@ interface IPositionManagerBase is IRescuable, IMulticall {
     bytes32 permitS
   ) external;
 
-  /// @notice Allows contract to renounce its position manager role for the specified user.
+  /// @notice Allows this contract to renounce its position manager role for the specified user.
   /// @param spoke The address of the registered Spoke.
   /// @param user The address of the user to renounce the position manager role for.
   function renouncePositionManagerRole(address spoke, address user) external;

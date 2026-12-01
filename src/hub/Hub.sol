@@ -717,7 +717,6 @@ abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
     emit UpdateSpokeConfig(assetId, spoke, config);
   }
 
-  /// @dev Receiver `addCap` is validated in `_validateTransferShares`.
   function _transferShares(
     SpokeData storage sender,
     SpokeData storage receiver,
@@ -727,7 +726,7 @@ abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
     receiver.addedShares += shares.toUint120();
   }
 
-  /// @dev Applies premium deltas on asset & spoke premium owed.
+  /// @dev Applies premium deltas on asset and spoke premium owed.
   /// @dev Checks premium owed decreases by exactly `restoredPremiumRay`.
   /// @dev Checks updated risk premium is within allowed threshold.
   /// @dev Uses last stored index; asset accrual should have already occurred.

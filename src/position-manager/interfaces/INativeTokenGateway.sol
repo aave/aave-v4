@@ -6,7 +6,7 @@ import {IPositionManagerBase} from 'src/position-manager/interfaces/IPositionMan
 /// @title INativeTokenGateway
 /// @author Aave Labs
 /// @notice Abstracts actions to the protocol involving the native token.
-/// @dev Must be set as `PositionManager` on the Spoke for the user.
+/// @dev Must be set as an approved user position manager on the Spoke.
 interface INativeTokenGateway is IPositionManagerBase {
   /// @notice Thrown when the underlying asset is not the wrapped native asset.
   error NotNativeWrappedAsset();
@@ -81,6 +81,6 @@ interface INativeTokenGateway is IPositionManagerBase {
     uint256 amount
   ) external payable returns (uint256, uint256);
 
-  /// @notice Returns the address of the Native Wrapper.
+  /// @notice Returns the address of the native token wrapper.
   function NATIVE_TOKEN_WRAPPER() external view returns (address);
 }

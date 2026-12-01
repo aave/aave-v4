@@ -18,10 +18,10 @@ abstract contract IntentConsumer is IIntentConsumer, NoncesKeyed, EIP712 {
   }
 
   /// @dev Verifies the signature of an EIP712-typed intent and consumes its associated keyed-nonce.
-  /// @param signer The address of the user.
+  /// @param signer The expected signer of the intent.
   /// @param intentHash The hash of the intent struct.
   /// @param nonce The keyed-nonce for the intent.
-  /// @param deadline The deadline timestamp for the intent.
+  /// @param deadline The deadline timestamp for the intent (inclusive).
   /// @param signature The signature bytes.
   function _verifyAndConsumeIntent(
     address signer,

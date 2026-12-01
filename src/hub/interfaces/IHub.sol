@@ -147,13 +147,13 @@ interface IHub is IHubBase, IAccessManaged {
 
   /// @notice Emitted when liquidity is invested by the reinvestment controller.
   /// @param assetId The identifier of the asset.
-  /// @param reinvestmentController The active asset controller.
+  /// @param reinvestmentController The reinvestment controller of the asset.
   /// @param amount The amount invested.
   event Sweep(uint256 indexed assetId, address indexed reinvestmentController, uint256 amount);
 
   /// @notice Emitted when liquidity is reclaimed (from swept liquidity) by the reinvestment controller.
   /// @param assetId The identifier of the asset.
-  /// @param reinvestmentController The active asset controller.
+  /// @param reinvestmentController The reinvestment controller of the asset.
   /// @param amount The amount reclaimed.
   event Reclaim(uint256 indexed assetId, address indexed reinvestmentController, uint256 amount);
 
@@ -205,7 +205,7 @@ interface IHub is IHubBase, IAccessManaged {
   error InvalidPremiumChange();
 
   /// @notice Thrown when a surplus amount of drawn is reported as deficit.
-  /// @param maxAllowedDeficit The maximum allowed drawn to report as deficit.
+  /// @param maxAllowedDeficit The maximum allowed drawn amount to report as deficit.
   error SurplusDrawnDeficitReported(uint256 maxAllowedDeficit);
 
   /// @notice Thrown when a surplus amount of premium is reported as deficit.
@@ -298,7 +298,7 @@ interface IHub is IHubBase, IAccessManaged {
   function setInterestRateData(uint256 assetId, bytes calldata irData) external;
 
   /// @notice Mints shares to the fee receiver from accrued fees.
-  /// @dev No op when fees are worth less than one share.
+  /// @dev No-op when fees are worth less than one share.
   /// @param assetId The identifier of the asset.
   /// @return The amount of shares minted.
   function mintFeeShares(uint256 assetId) external returns (uint256);
@@ -330,7 +330,7 @@ interface IHub is IHubBase, IAccessManaged {
   function sweep(uint256 assetId, uint256 amount) external;
 
   /// @notice Reclaims an amount of liquidity of the corresponding asset from the configured reinvestment controller.
-  /// @dev The controller can only reclaim up to swept amount. All accrued interest is distributed offchain.
+  /// @dev The controller can only reclaim up to the swept amount. All accrued interest is distributed offchain.
   /// @dev Underlying assets must be transferred to the Hub before invocation.
   /// @dev Extra untracked underlying liquidity in the Hub can be skimmed into the Hub's liquidity accounting through this action.
   /// @param assetId The identifier of the asset.
@@ -391,13 +391,13 @@ interface IHub is IHubBase, IAccessManaged {
   /// @notice Returns the Spoke data struct.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
-  /// @return The spoke data struct.
+  /// @return The Spoke data struct.
   function getSpoke(uint256 assetId, address spoke) external view returns (SpokeData memory);
 
   /// @notice Returns the Spoke configuration struct.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
-  /// @return The spoke configuration struct.
+  /// @return The Spoke configuration struct.
   function getSpokeConfig(
     uint256 assetId,
     address spoke
