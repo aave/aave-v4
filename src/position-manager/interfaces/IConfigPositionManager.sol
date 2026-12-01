@@ -7,7 +7,7 @@ type ConfigPermissions is uint8;
 
 /// @title IConfigPositionManager
 /// @author Aave Labs
-/// @notice Interface for position manager handling user configuration actions on behalf of an user.
+/// @notice Interface for position manager facilitating user configuration actions on behalf of an user.
 interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Struct to hold the config permission values.
   /// @dev canSetUsingAsCollateral Whether the delegatee can set using as collateral on behalf of the user.
@@ -134,8 +134,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Thrown when the delegatee of a function was not given permission by the user.
   error DelegateeNotAllowed();
 
-  /// @notice Sets the global permission for a delegatee.
-  /// @dev Sets all config permissions to `status`; `false` also clears individually granted permissions.
+  /// @notice Sets the global permission for a delegatee, overriding individual permissions.
   /// @param spoke The address of the Spoke.
   /// @param delegatee The address of the delegatee.
   /// @param status The new permission status.
@@ -171,8 +170,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
     bool status
   ) external;
 
-  /// @notice Sets the global permission for a delegatee using an EIP712-typed intent.
-  /// @dev Sets all config permissions to `status`; `false` also clears individually granted permissions.
+  /// @notice Sets the global permission for a delegatee, overriding individual permissions, using an EIP712-typed intent.
   /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
   /// @param params The structured SetGlobalPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
@@ -208,7 +206,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
     bytes calldata signature
   ) external;
 
-  /// @notice Renounces all config permissions given by the delegator.
+  /// @notice Renounces all config permissions given by the delegator, setting each individual permission to `false`.
   /// @param spoke The address of the Spoke.
   /// @param delegator The address of the delegator.
   function renounceGlobalPermission(address spoke, address delegator) external;

@@ -317,7 +317,7 @@ interface IHub is IHubBase, IAccessManaged {
   ) external returns (uint256, uint256);
 
   /// @notice Allows a spoke to transfer its added shares of an asset to another spoke.
-  /// @dev Only callable by active and non-halted spokes. The receiver spoke must also be active, non-halted and within its add cap.
+  /// @dev Only callable by active and non-halted spokes. The recipient spoke must also be active, non-halted and within its add cap.
   /// @param assetId The identifier of the asset.
   /// @param shares The amount of shares to move.
   /// @param toSpoke The address of the recipient spoke.

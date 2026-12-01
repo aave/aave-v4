@@ -79,7 +79,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Liquidation configuration data.
   /// @dev targetHealthFactor The ideal health factor to restore a user position during liquidation, expressed in WAD.
   /// @dev healthFactorForMaxBonus The health factor under which liquidation bonus is maximum, expressed in WAD.
-  /// @dev liquidationBonusFactor The value multiplied by the bonus part of `maxLiquidationBonus` (`maxLiquidationBonus - PercentageMath.PERCENTAGE_FACTOR`) to compute the bonus part of the minimum liquidation bonus, expressed in BPS.
+  /// @dev liquidationBonusFactor The value multiplied by `maxLiquidationBonus` (excluding `PercentageMath.PERCENTAGE_FACTOR` as base) to compute the minimum liquidation bonus, expressed in BPS.
   struct LiquidationConfig {
     uint128 targetHealthFactor;
     uint64 healthFactorForMaxBonus;
@@ -310,7 +310,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @param reserveId The identifier of the reserve.
   event RefreshSingleUserDynamicConfig(address indexed user, uint256 reserveId);
 
-  /// @notice Emitted on setUserPositionManager, setUserPositionManagersWithSig or renouncePositionManagerRole action.
+  /// @notice Emitted when a position manager of a user is updated.
   /// @param user The address of the user on whose behalf position manager can act.
   /// @param positionManager The address of the position manager.
   /// @param approve True if position manager approval was granted, false if it was revoked.
@@ -390,7 +390,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Thrown when a collateral factor and max liquidation bonus are invalid.
   error InvalidCollateralFactorAndMaxLiquidationBonus();
 
-  /// @notice Thrown when trying to set zero collateralFactor on existing dynamic configuration keys.
+  /// @notice Thrown when trying to set zero collateral factor on existing dynamic configuration keys.
   error InvalidCollateralFactor();
 
   /// @notice Thrown when a self-liquidation is attempted.
@@ -624,7 +624,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   function getLiquidationConfig() external view returns (LiquidationConfig memory);
 
   /// @notice Returns the number of listed reserves on the Spoke.
-  /// @dev Count includes paused and frozen reserves.
+  /// @dev Count includes all registered reserves, regardless of their state.
   function getReserveCount() external view returns (uint256);
 
   /// @notice Returns the total amount of supplied assets of a given reserve.
@@ -765,12 +765,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     uint256 healthFactor
   ) external view returns (uint256);
 
-  /// @notice Returns whether positionManager is currently activated by governance.
+  /// @notice Returns whether the specified position manager address is globally active.
   /// @param positionManager The address of the position manager.
   /// @return True if positionManager is currently active.
   function isPositionManagerActive(address positionManager) external view returns (bool);
 
-  /// @notice Returns whether positionManager is active and approved by user.
+  /// @notice Returns whether the specified position manager address is both globally active and approved by user.
   /// @dev Returns true if `positionManager` is `user`.
   /// @param user The address of the user.
   /// @param positionManager The address of the position manager.
@@ -781,7 +781,6 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   function getLiquidationLogic() external pure returns (address);
 
   /// @notice Returns the type hash for the SetUserPositionManagers intent.
-  /// @return The EIP-712 type hash of the SetUserPositionManagers struct.
   function SET_USER_POSITION_MANAGERS_TYPEHASH() external view returns (bytes32);
 
   /// @notice Returns the address of the AaveOracle contract.

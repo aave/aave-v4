@@ -36,7 +36,7 @@ library AaveV4AccessManagerRolesProcedure {
   }
 
   /// @notice Replaces the default admin by granting the role to a new address and revoking it from the old one.
-  /// The caller must hold the default admin role; revoking from an address that does not hold it is a no-op.
+  /// Reverts if the caller does not hold the default admin role. Does not revert if `adminToRemove` does not hold it.
   /// @param accessManager The address of the AccessManager contract.
   /// @param adminToAdd The address to grant the default admin role to.
   /// @param adminToRemove The address to revoke the default admin role from.

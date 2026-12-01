@@ -10,7 +10,9 @@ import {PositionManagerIntentBase} from 'src/position-manager/PositionManagerInt
 
 /// @title TakerPositionManager
 /// @author Aave Labs
-/// @notice Position manager to handle withdraw and borrow actions on behalf of users.
+/// @notice Position manager to facilitate withdraw and borrow actions on behalf of users.
+/// @dev Allowances are consumed based on the impact on the owner's position (decrease in supplied assets for
+/// withdraw, increase in debt for borrow), not on the amount of assets received by the spender.
 contract TakerPositionManager is ITakerPositionManager, PositionManagerIntentBase {
   using SafeERC20 for IERC20;
   using MathUtils for uint256;

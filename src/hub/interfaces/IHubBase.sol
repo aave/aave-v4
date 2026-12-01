@@ -77,7 +77,7 @@ interface IHubBase {
     uint256 deficitAmountRay
   );
 
-  /// @notice Emitted on the `transferShares` action.
+  /// @notice Emitted when shares are transferred between spokes.
   /// @param assetId The identifier of the asset.
   /// @param sender The address of the sender.
   /// @param receiver The address of the receiver.
@@ -145,6 +145,7 @@ interface IHubBase {
   /// @notice Refreshes premium accounting.
   /// @dev Only callable by active spokes.
   /// @dev Asset and spoke premium must remain unchanged.
+  /// @dev Reverts if the spoke premium-to-drawn shares ratio exceeds its `riskPremiumThreshold`.
   /// @param assetId The identifier of the asset.
   /// @param premiumDelta The change in premium.
   function refreshPremium(uint256 assetId, PremiumDelta calldata premiumDelta) external;
@@ -280,14 +281,14 @@ interface IHubBase {
   function getAssetDeficitRay(uint256 assetId) external view returns (uint256);
 
   /// @notice Returns the total amount of the specified assets added to the Hub by the specified spoke.
-  /// @dev If spoke is `asset.feeReceiver`, excludes accrued fees that are not yet minted (see `getAssetAccruedFees`).
+  /// @dev If spoke is `asset.feeReceiver`, excludes accrued fees that are not yet minted as added shares (see `getAssetAccruedFees`).
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
   /// @return The amount of added assets.
   function getSpokeAddedAssets(uint256 assetId, address spoke) external view returns (uint256);
 
   /// @notice Returns the total amount of shares of the specified asset added to the Hub by the specified spoke.
-  /// @dev If spoke is `asset.feeReceiver`, excludes accrued fees that are not yet minted (see `getAssetAccruedFees`).
+  /// @dev If spoke is `asset.feeReceiver`, excludes accrued fees that are not yet minted as added shares (see `getAssetAccruedFees`).
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
   /// @return The amount of added shares.
