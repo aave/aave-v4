@@ -76,7 +76,7 @@ contract AaveOracle is IAaveOracle {
     return address(_sources[reserveId]);
   }
 
-  /// @dev Reverts if no source is set, or if the price is zero.
+  /// @dev Reverts if no source is set, or if the price is not positive.
   function _getSourcePrice(uint256 reserveId) internal view returns (uint256) {
     IPriceFeed source = _sources[reserveId];
     require(address(source) != address(0), InvalidSource(reserveId));
