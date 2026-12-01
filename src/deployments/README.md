@@ -176,6 +176,8 @@ The EmergencySteward holds 403 so `disableAssetBorrowing` can call `disableBorro
 
 `addDynamicReserveConfig` and `updateDynamicReserveConfig` (405) write the whole dynamic config: collateral factor, max liquidation bonus and liquidation fee. Grant 405 only to the DAO or to a contract that bounds every field, since it bypasses the field setters on 400, 409 and 410.
 
+The listing roles set every initial value of what they list: `addAsset` (201) the fees and interest rates, `addSpoke` / `addSpokeToAssets` (201) the caps, risk premium threshold and active and halted flags, and `addReserve` (407) the price source, reserve flags and dynamic config. Grant 201 and 407 only to accounts trusted with every role that later controls those values, i.e. the DAO.
+
 #### `EmergencySteward` Roles (on EmergencySteward contract)
 
 | ID  | Name                                | Granted To             | Functions                                                                                                    |
