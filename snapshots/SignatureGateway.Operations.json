@@ -3,8 +3,8 @@
   "repayWithSig": "192513",
   "setSelfAsUserPositionManagerWithSig": "75138",
   "setUsingAsCollateralWithSig": "85380",
-  "supplyWithSig": "155904",
-  "updateUserDynamicConfigWithSig": "63101",
-  "updateUserRiskPremiumWithSig": "62007",
-  "withdrawWithSig": "135124"
+  "supplyWithSig": "155895",
+  "updateUserDynamicConfigWithSig": "63113",
+  "updateUserRiskPremiumWithSig": "61995",
+  "withdrawWithSig": "135114"
 }

@@ -7,14 +7,6 @@ import {Roles} from 'src/deployments/utils/libraries/Roles.sol';
 contract AaveV4EmergencyStewardRolesProcedureWrapper {
   bool public IS_TEST = true;
 
-  function grantEmergencyStewardAllRoles(address accessManager, address admin) external {
-    AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardAllRoles(accessManager, admin);
-  }
-
-  function grantEmergencyStewardRole(address accessManager, uint64 role, address admin) external {
-    AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardRole(accessManager, role, admin);
-  }
-
   function setupEmergencyStewardRoles(address accessManager, address emergencySteward) external {
     AaveV4EmergencyStewardRolesProcedure.setupEmergencyStewardAllRoles(
       accessManager,

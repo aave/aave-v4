@@ -12,22 +12,6 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
     wrapper = new AaveV4EmergencyStewardRolesProcedureWrapper();
   }
 
-  function test_grantEmergencyStewardRole_reverts() public {
-    vm.expectRevert('invalid access manager');
-    wrapper.grantEmergencyStewardRole({
-      accessManager: address(0),
-      role: Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
-      admin: admin
-    });
-
-    vm.expectRevert('invalid admin');
-    wrapper.grantEmergencyStewardRole({
-      accessManager: accessManager,
-      role: Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
-      admin: address(0)
-    });
-  }
-
   function test_setupEmergencyStewardRoles_reverts() public {
     vm.expectRevert('invalid access manager');
     wrapper.setupEmergencyStewardRoles({
@@ -49,7 +33,7 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
     wrapper.setupEmergencyStewardRole({
       accessManager: address(0),
       emergencySteward: emergencySteward,
-      role: Roles.EMERGENCY_STEWARD_PAUSE_ROLE,
+      role: Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE,
       selectors: selectors
     });
 
@@ -57,20 +41,9 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
     wrapper.setupEmergencyStewardRole({
       accessManager: accessManager,
       emergencySteward: address(0),
-      role: Roles.EMERGENCY_STEWARD_PAUSE_ROLE,
+      role: Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE,
       selectors: selectors
     });
-  }
-
-  function test_grantEmergencyStewardAllRoles() public {
-    _grantAdminToWrapper(address(wrapper));
-    wrapper.grantEmergencyStewardAllRoles({accessManager: accessManager, admin: admin});
-
-    (uint64[] memory roles, ) = RoleSelectors.emergencyStewardRoles();
-    for (uint256 i; i < roles.length; i++) {
-      (bool hasRole, ) = IAccessManager(accessManager).hasRole(roles[i], admin);
-      assertTrue(hasRole);
-    }
   }
 
   function test_setupEmergencyStewardRoles() public {
@@ -119,14 +92,15 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
 
   function test_canCall_emergencyStewardAllRoles() public {
     _grantAdminToWrapper(address(wrapper));
-    wrapper.grantEmergencyStewardAllRoles({accessManager: accessManager, admin: admin});
     wrapper.setupEmergencyStewardRoles({
       accessManager: accessManager,
       emergencySteward: emergencySteward
     });
 
-    (, bytes4[][] memory selectors) = RoleSelectors.emergencyStewardRoles();
-    for (uint256 i; i < selectors.length; i++) {
+    (uint64[] memory roles, bytes4[][] memory selectors) = RoleSelectors.emergencyStewardRoles();
+    for (uint256 i; i < roles.length; i++) {
+      vm.prank(accessManagerAdmin);
+      IAccessManager(accessManager).grantRole(roles[i], admin, 0);
       _assertCanCall(emergencySteward, selectors[i]);
     }
   }

@@ -68,15 +68,13 @@ library RoleSelectors {
     pure
     returns (uint64[] memory roles, bytes4[][] memory selectors)
   {
-    roles = new uint64[](4);
-    selectors = new bytes4[][](4);
-    roles[0] = Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE;
-    selectors[0] = new bytes4[](0);
-    roles[1] = Roles.EMERGENCY_STEWARD_PAUSE_ROLE;
-    selectors[1] = Roles.getEmergencyStewardPauseRoleSelectors();
-    roles[2] = Roles.EMERGENCY_STEWARD_FREEZE_ROLE;
-    selectors[2] = Roles.getEmergencyStewardFreezeRoleSelectors();
-    roles[3] = Roles.EMERGENCY_STEWARD_RELEASE_ROLE;
-    selectors[3] = Roles.getEmergencyStewardReleaseRoleSelectors();
+    roles = new uint64[](3);
+    selectors = new bytes4[][](3);
+    roles[0] = Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE;
+    selectors[0] = Roles.getEmergencyStewardPauseRoleSelectors();
+    roles[1] = Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE;
+    selectors[1] = Roles.getEmergencyStewardFreezeRoleSelectors();
+    roles[2] = Roles.SPOKE_CONFIGURATOR_RELEASE_ROLE;
+    selectors[2] = Roles.getEmergencyStewardReleaseRoleSelectors();
   }
 }

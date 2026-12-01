@@ -63,12 +63,6 @@ library AaveV4AccessManagerRolesProcedure {
       'SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE'
     );
     am.labelRole(Roles.SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE, 'SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE');
-
-    // EmergencySteward roles
-    am.labelRole(Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE, 'EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE');
-    am.labelRole(Roles.EMERGENCY_STEWARD_PAUSE_ROLE, 'EMERGENCY_STEWARD_PAUSE_ROLE');
-    am.labelRole(Roles.EMERGENCY_STEWARD_FREEZE_ROLE, 'EMERGENCY_STEWARD_FREEZE_ROLE');
-    am.labelRole(Roles.EMERGENCY_STEWARD_RELEASE_ROLE, 'EMERGENCY_STEWARD_RELEASE_ROLE');
   }
 
   /// @notice Replaces the default admin by granting the role to a new address and revoking it from the old one.

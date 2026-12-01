@@ -108,13 +108,13 @@ Hub and spoke labels (provided via `FullDeployInputs.hubLabels` / `spokeLabels`)
 
 ### Roles (`Roles.sol`)
 
-Roles are namespaced by contract domain: Hub (100-199), HubConfigurator (200-299), Spoke (300-399), SpokeConfigurator (400-499), EmergencySteward (500-599).
+Roles are namespaced by contract domain: Hub (100-199), HubConfigurator (200-299), Spoke (300-399), SpokeConfigurator (400-499). The EmergencySteward's levers use the SpokeConfigurator roles.
 
-For configurators and the EmergencySteward, a Domain Admin role per domain (HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200, SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400, EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500) holds the target selectors that no granular role (201+ / 401+ / 501+) covers. As more granular roles are introduced, they should be added at the next available ID and the corresponding selectors reassigned from the Domain Admin role to the new granular role:
+For configurators, a Domain Admin role per domain (HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200, SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400) holds the target selectors that no granular role (201+ / 401+) covers. As more granular roles are introduced, they should be added at the next available ID and the corresponding selectors reassigned from the Domain Admin role to the new granular role:
 
 - Existing role IDs should never be overwritten or reused for a different purpose.
 - New roles are always appended with an incremented ID.
-- The Domain Admin role (200/400/500) only ever has its selector set shrink over time as selectors are divided into more granular roles.
+- The Domain Admin role (200/400) only ever has its selector set shrink over time as selectors are divided into more granular roles.
 - Addresses holding the Domain Admin role should be granted the new granular role being added to retain their existing access.
 
 See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All roles are labeled on the `AccessManagerEnumerable` during deployment via `AaveV4AccessManagerRolesProcedure.labelAllRoles()`. Each role is labeled with its `Roles.sol` constant name (e.g., role 101 is labeled `"HUB_CONFIGURATOR_ROLE"`). Labels are queryable on-chain via `getLabelOfRole()` and `getRoleOfLabel()`.
@@ -172,20 +172,21 @@ See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All
 | 410 | SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE      | spokeConfiguratorAdmin                            | addCollateralFactor, updateCollateralFactor                                                                               |
 | 411 | SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE             | spokeConfiguratorAdmin                            | updatePaused                                                                                                              |
 
-The EmergencySteward holds 403 so `disableAssetBorrowing` can call `disableBorrowing`.
+The EmergencySteward holds 403 so `disableAssetBorrowing` can call `disableBorrowing`. That also lets it call `freezeReserve`, `zeroCollateralFactor` and its own freeze levers, which its code never does.
 
 `addDynamicReserveConfig` and `updateDynamicReserveConfig` (405) write the whole dynamic config: collateral factor, max liquidation bonus and liquidation fee. Grant 405 only to the DAO or to a contract that bounds every field, since it bypasses the field setters on 400, 409 and 410.
 
 The listing roles set every initial value of what they list: `addAsset` (201) the fees and interest rates, `addSpoke` / `addSpokeToAssets` (201) the caps, risk premium threshold and active and halted flags, and `addReserve` (407) the price source, reserve flags and dynamic config. Grant 201 and 407 only to accounts trusted with every role that later controls those values, i.e. the DAO.
 
-#### `EmergencySteward` Roles (on EmergencySteward contract)
+#### `EmergencySteward` Selectors (on EmergencySteward contract)
 
-| ID  | Name                                | Granted To             | Functions                                                                                                    |
-| --- | ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| 500 | EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE | spokeConfiguratorAdmin | none                                                                                                         |
-| 501 | EMERGENCY_STEWARD_PAUSE_ROLE        | spokeConfiguratorAdmin | pauseAllReserves, pauseAllReservesAndZeroCF                                                                  |
-| 502 | EMERGENCY_STEWARD_FREEZE_ROLE       | spokeConfiguratorAdmin | freezeSpoke, freezeAsset, zeroAssetCollateralFactor, disableAssetBorrowing                                   |
-| 503 | EMERGENCY_STEWARD_RELEASE_ROLE      | spokeConfiguratorAdmin | unpauseAllReserves, unfreezeSpoke, restoreSpokeCollateralFactor, unfreezeAsset, restoreAssetCollateralFactor |
+The EmergencySteward's levers map to the matching SpokeConfigurator roles, so holders of a role can call both the single-reserve and the bulk lever. The exception is unpausing: `unpauseAllReserves` is on 404, while a single reserve is unpaused with `updatePaused` (411).
+
+| ID  | Name                            | Functions                                                                                                    |
+| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 402 | SPOKE_CONFIGURATOR_PAUSE_ROLE   | pauseAllReserves, pauseAllReservesAndZeroCF                                                                  |
+| 403 | SPOKE_CONFIGURATOR_FREEZE_ROLE  | freezeSpoke, freezeAsset, zeroAssetCollateralFactor, disableAssetBorrowing                                   |
+| 404 | SPOKE_CONFIGURATOR_RELEASE_ROLE | unpauseAllReserves, unfreezeSpoke, restoreSpokeCollateralFactor, unfreezeAsset, restoreAssetCollateralFactor |
 
 ## Data Flow
 
@@ -236,7 +237,7 @@ AaveV4DeployBatchBase.s.sol                         (Foundry script entry point)
     |     |
     |     +-- _setupEmergencyStewardRoles()
     |     |     AaveV4EmergencyStewardRolesProcedure.setupEmergencyStewardAllRoles()
-    |     |       AccessManager.setTargetFunctionRole()  (selector -> role mappings for EmergencySteward)
+    |     |       AccessManager.setTargetFunctionRole()  (EmergencySteward selectors -> roles 402-404)
     |     |
     |     +-- _deployTreasurySpokeBatch()
     |     |     AaveV4DeployBase.deployTreasurySpokeBatch()
@@ -292,8 +293,6 @@ AaveV4DeployBatchBase.s.sol                         (Foundry script entry point)
     |     |                                                          spokeConfiguratorAdmin gets roles 400-411
     |     |       AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorRole()
     |     |                                                          EmergencySteward gets roles 401 and 403
-    |     |       AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardAllRoles()
-    |     |                                                          spokeConfiguratorAdmin gets roles 500-503
     |     |     AaveV4AccessManagerRolesProcedure.replaceDefaultAdminRole()
     |     |       (if accessManagerAdmin != deployer)
     |     |       grant role 0 to accessManagerAdmin, revoke from deployer

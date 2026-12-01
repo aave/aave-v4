@@ -362,13 +362,6 @@ library AaveV4TestOrchestration {
       Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE,
       report.emergencySteward
     );
-
-    // grant EmergencySteward Admin roles (allows admin to call EmergencySteward functions)
-    AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardAllRoles(report.accessManager, admin);
-    AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardAllRoles(
-      report.accessManager,
-      spokeAdmin
-    );
   }
 
   function configureHubsAssets(

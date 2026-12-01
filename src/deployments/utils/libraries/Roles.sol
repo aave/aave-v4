@@ -16,8 +16,7 @@ import {IEmergencySteward} from 'src/emergency/interfaces/IEmergencySteward.sol'
 ///   - Hub:               100-199
 ///   - HubConfigurator:   200-299
 ///   - Spoke:             300-399
-///   - SpokeConfigurator: 400-499
-///   - EmergencySteward:  500-599
+///   - SpokeConfigurator: 400-499, which also cover the EmergencySteward's levers
 ///
 /// ## Role strategy
 ///
@@ -29,15 +28,14 @@ import {IEmergencySteward} from 'src/emergency/interfaces/IEmergencySteward.sol'
 /// HUB_FEE_MINTER_ROLE, HUB_DEFICIT_ELIMINATOR_ROLE each control a distinct set
 /// of selectors).
 ///
-/// HubConfigurator, SpokeConfigurator and EmergencySteward follow a different approach: a
-/// Domain Admin role per domain (HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200,
-/// SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400, EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500)
-/// holds the target selectors that no granular role (201+ / 401+ / 501+) covers.
+/// HubConfigurator and SpokeConfigurator follow a different approach: a Domain Admin role per
+/// domain (HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200, SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400)
+/// holds the target selectors that no granular role (201+ / 401+) covers.
 /// As more granular roles are introduced, they are added at the next available ID and the
 /// corresponding selectors are reassigned from the Domain Admin role to the new granular role:
 ///   - Existing role IDs should never be overwritten or reused for a different purpose.
 ///   - New roles are always appended with an incremented ID.
-///   - The Domain Admin role (200/400/500) only ever has its selector set shrink over
+///   - The Domain Admin role (200/400) only ever has its selector set shrink over
 ///     time as selectors are divided into more granular roles.
 ///   - Addresses holding the Domain Admin role should be granted the new
 ///     granular role to retain their existing access.
@@ -79,12 +77,6 @@ library Roles {
   uint64 public constant SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE = 409;
   uint64 public constant SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE = 410;
   uint64 public constant SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE = 411;
-
-  // EmergencySteward roles — granularize as needed with new roles appended
-  uint64 public constant EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500;
-  uint64 public constant EMERGENCY_STEWARD_PAUSE_ROLE = 501;
-  uint64 public constant EMERGENCY_STEWARD_FREEZE_ROLE = 502;
-  uint64 public constant EMERGENCY_STEWARD_RELEASE_ROLE = 503;
 
   // ─── Hub selector getters ───
 
@@ -342,7 +334,7 @@ library Roles {
 
   // ─── EmergencySteward selector getters ───
 
-  /// @notice Returns the function selectors associated with the EmergencySteward Pause role.
+  /// @notice Returns the EmergencySteward selectors associated with the SpokeConfigurator Pause role.
   function getEmergencyStewardPauseRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](2);
     selectors[0] = IEmergencySteward.pauseAllReserves.selector;
@@ -350,7 +342,7 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the EmergencySteward Freeze role.
+  /// @notice Returns the EmergencySteward selectors associated with the SpokeConfigurator Freeze role.
   function getEmergencyStewardFreezeRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](4);
     selectors[0] = IEmergencySteward.freezeSpoke.selector;
@@ -360,7 +352,7 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the EmergencySteward Release role.
+  /// @notice Returns the EmergencySteward selectors associated with the SpokeConfigurator Release role.
   function getEmergencyStewardReleaseRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](5);
     selectors[0] = IEmergencySteward.unpauseAllReserves.selector;

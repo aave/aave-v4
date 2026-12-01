@@ -544,12 +544,6 @@ library AaveV4DeployOrchestration {
       role: Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE,
       admin: report.emergencyStewardBatchReport.emergencySteward
     });
-
-    logger.logHeader1('granting EmergencySteward Admin roles to', spokeConfiguratorAdmin);
-    AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardAllRoles({
-      accessManager: accessManager,
-      admin: spokeConfiguratorAdmin
-    });
   }
 
   function _logHubReport(

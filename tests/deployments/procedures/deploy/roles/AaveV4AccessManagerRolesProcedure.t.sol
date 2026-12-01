@@ -266,30 +266,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
       'SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE'
     );
 
-    // EmergencySteward roles
-    _assertRoleLabel(
-      accessManager,
-      Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
-      'EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE'
-    );
-    _assertRoleLabel(
-      accessManager,
-      Roles.EMERGENCY_STEWARD_PAUSE_ROLE,
-      'EMERGENCY_STEWARD_PAUSE_ROLE'
-    );
-    _assertRoleLabel(
-      accessManager,
-      Roles.EMERGENCY_STEWARD_FREEZE_ROLE,
-      'EMERGENCY_STEWARD_FREEZE_ROLE'
-    );
-    _assertRoleLabel(
-      accessManager,
-      Roles.EMERGENCY_STEWARD_RELEASE_ROLE,
-      'EMERGENCY_STEWARD_RELEASE_ROLE'
-    );
-
     // Total label count
-    assertEq(accessManager.getRoleLabelCount(), 31, 'total label count');
+    assertEq(accessManager.getRoleLabelCount(), 27, 'total label count');
   }
 
   function test_labelAllRoles_reverts_zeroAddress() public {

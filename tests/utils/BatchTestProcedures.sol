@@ -495,7 +495,7 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
   }
 
   function _checkRoleLabels(IAccessManagerEnumerable accessManager) internal view {
-    assertEq(accessManager.getRoleLabelCount(), 31, 'role label count');
+    assertEq(accessManager.getRoleLabelCount(), 27, 'role label count');
 
     // Hub roles
     assertTrue(
@@ -606,24 +606,6 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
     assertEq(
       accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE),
       'SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE'
-    );
-
-    // EmergencySteward roles
-    assertEq(
-      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE),
-      'EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE'
-    );
-    assertEq(
-      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_PAUSE_ROLE),
-      'EMERGENCY_STEWARD_PAUSE_ROLE'
-    );
-    assertEq(
-      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_FREEZE_ROLE),
-      'EMERGENCY_STEWARD_FREEZE_ROLE'
-    );
-    assertEq(
-      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_RELEASE_ROLE),
-      'EMERGENCY_STEWARD_RELEASE_ROLE'
     );
   }
 

@@ -107,7 +107,6 @@ import {AaveV4HubRolesProcedure} from 'src/deployments/procedures/roles/AaveV4Hu
 import {AaveV4SpokeRolesProcedure} from 'src/deployments/procedures/roles/AaveV4SpokeRolesProcedure.sol';
 import {AaveV4HubConfiguratorRolesProcedure} from 'src/deployments/procedures/roles/AaveV4HubConfiguratorRolesProcedure.sol';
 import {AaveV4SpokeConfiguratorRolesProcedure} from 'src/deployments/procedures/roles/AaveV4SpokeConfiguratorRolesProcedure.sol';
-import {AaveV4EmergencyStewardRolesProcedure} from 'src/deployments/procedures/roles/AaveV4EmergencyStewardRolesProcedure.sol';
 import {EmergencySteward, IEmergencySteward} from 'src/emergency/EmergencySteward.sol';
 import {BulkLeversMap} from 'src/libraries/BulkLeversMap.sol';
 
@@ -240,12 +239,6 @@ abstract contract Base is BaseHelpers, BatchTestProcedures {
     // Grant SpokeConfigurator granular roles to SPOKE_CONFIGURATOR_ADMIN so it can call
     // SpokeConfigurator functions (addReserve, updateMaxReserves, freezeReserve, etc.)
     AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorAllRoles(
-      report.accessManager,
-      SPOKE_CONFIGURATOR_ADMIN
-    );
-
-    // Grant EmergencySteward roles to SPOKE_CONFIGURATOR_ADMIN so it can call the bulk levers
-    AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardAllRoles(
       report.accessManager,
       SPOKE_CONFIGURATOR_ADMIN
     );
