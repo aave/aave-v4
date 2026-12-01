@@ -186,6 +186,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
 
   /// @notice Executes a borrow on behalf of a user.
   /// @dev The caller must have sufficient borrow allowance from `onBehalfOf`.
+  /// @dev Using `type(uint256).max` as the amount is not supported, as borrow has no max-amount semantic and reverts.
   /// @dev The caller receives the borrowed assets.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
