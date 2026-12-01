@@ -14,8 +14,14 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
 
     // Grant same roles to payload (since delegatecall makes msg.sender = payload)
     vm.startPrank(ADMIN);
-    accessManager.grantRole(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
-    accessManager.grantRole(Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
+    AaveV4HubConfiguratorRolesProcedure.grantHubConfiguratorAllRoles(
+      address(accessManager),
+      address(payload)
+    );
+    AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorAllRoles(
+      address(accessManager),
+      address(payload)
+    );
     accessManager.grantRole(Roles.ACCESS_MANAGER_ADMIN_ROLE, address(payload), 0);
     vm.stopPrank();
 
@@ -601,7 +607,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
 
     payload = new AaveV4PayloadWrapper(IAaveV4ConfigEngine(address(engine)));
     vm.prank(ADMIN);
-    accessManager.grantRole(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
+    accessManager.grantRole(Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE, address(payload), 0);
 
     IAaveV4ConfigEngine.AssetDeactivation[]
       memory deactivations = new IAaveV4ConfigEngine.AssetDeactivation[](1);
@@ -889,8 +895,14 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
 
     payload = new AaveV4PayloadWrapper(IAaveV4ConfigEngine(address(engine)));
     vm.startPrank(ADMIN);
-    accessManager.grantRole(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
-    accessManager.grantRole(Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE, address(payload), 0);
+    AaveV4HubConfiguratorRolesProcedure.grantHubConfiguratorAllRoles(
+      address(accessManager),
+      address(payload)
+    );
+    AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorAllRoles(
+      address(accessManager),
+      address(payload)
+    );
     accessManager.grantRole(Roles.ACCESS_MANAGER_ADMIN_ROLE, address(payload), 0);
     vm.stopPrank();
 

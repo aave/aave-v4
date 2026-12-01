@@ -8,7 +8,7 @@ import {Roles} from 'src/deployments/utils/libraries/Roles.sol';
 /// @author Aave Labs
 /// @notice Procedures for granting and setting up SpokeConfigurator roles on the AccessManager.
 library AaveV4SpokeConfiguratorRolesProcedure {
-  /// @notice Grants the SpokeConfigurator domain admin role (400) and EmergencySteward role (401) to `admin`.
+  /// @notice Grants every SpokeConfigurator role to `admin`.
   /// @param accessManager The address of the AccessManager contract.
   /// @param admin The address to receive the SpokeConfigurator roles.
   function grantSpokeConfiguratorAllRoles(address accessManager, address admin) internal {
@@ -18,6 +18,24 @@ library AaveV4SpokeConfiguratorRolesProcedure {
       Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
       admin
     );
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE, admin);
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE, admin);
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE, admin);
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_COLLATERAL_ROLE, admin);
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_LIQUIDATION_ROLE, admin);
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_LISTING_ROLE, admin);
+    grantSpokeConfiguratorRole(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE,
+      admin
+    );
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE, admin);
+    grantSpokeConfiguratorRole(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE,
+      admin
+    );
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE, admin);
   }
 
   /// @notice Grants a specific SpokeConfigurator role to the given address.
@@ -30,7 +48,7 @@ library AaveV4SpokeConfiguratorRolesProcedure {
     IAccessManager(accessManager).grantRole({roleId: role, account: admin, executionDelay: 0});
   }
 
-  /// @notice Sets up the SpokeConfigurator domain admin and EmergencySteward roles with their target selectors.
+  /// @notice Sets up every SpokeConfigurator role with its target selectors.
   /// @param accessManager The address of the AccessManager contract.
   /// @param spokeConfigurator The address of the SpokeConfigurator contract.
   function setupSpokeConfiguratorAllRoles(
@@ -48,6 +66,66 @@ library AaveV4SpokeConfiguratorRolesProcedure {
       spokeConfigurator,
       Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
       Roles.getSpokeConfiguratorEmergencyStewardRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE,
+      Roles.getSpokeConfiguratorPauseRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE,
+      Roles.getSpokeConfiguratorFreezeRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE,
+      Roles.getSpokeConfiguratorFlagReleaseRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_COLLATERAL_ROLE,
+      Roles.getSpokeConfiguratorCollateralRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_LIQUIDATION_ROLE,
+      Roles.getSpokeConfiguratorLiquidationRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_LISTING_ROLE,
+      Roles.getSpokeConfiguratorListingRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE,
+      Roles.getSpokeConfiguratorPositionManagerRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE,
+      Roles.getSpokeConfiguratorReserveSettersRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE,
+      Roles.getSpokeConfiguratorCollateralFactorRoleSelectors()
+    );
+    setupSpokeConfiguratorRole(
+      accessManager,
+      spokeConfigurator,
+      Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE,
+      Roles.getSpokeConfiguratorPauseReleaseRoleSelectors()
     );
   }
 

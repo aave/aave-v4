@@ -68,16 +68,11 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     _grantAdminToWrapper(address(wrapper));
     wrapper.grantSpokeConfiguratorAllRoles({accessManager: accessManager, admin: admin});
 
-    (bool hasRole, ) = IAccessManager(accessManager).hasRole(
-      Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE,
-      admin
-    );
-    assertTrue(hasRole);
-    (hasRole, ) = IAccessManager(accessManager).hasRole(
-      Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
-      admin
-    );
-    assertTrue(hasRole);
+    (uint64[] memory roles, ) = RoleSelectors.spokeConfiguratorRoles();
+    for (uint256 i; i < roles.length; i++) {
+      (bool hasRole, ) = IAccessManager(accessManager).hasRole(roles[i], admin);
+      assertTrue(hasRole);
+    }
   }
 
   function test_setupSpokeConfiguratorRoles() public {
@@ -87,19 +82,14 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
       spokeConfigurator: spokeConfigurator
     });
 
-    bytes4[] memory selectors = wrapper.getSpokeConfiguratorDomainAdminRoleSelectors();
-    for (uint256 i; i < selectors.length; i++) {
-      assertEq(
-        IAccessManager(accessManager).getTargetFunctionRole(spokeConfigurator, selectors[i]),
-        Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE
-      );
-    }
-    selectors = wrapper.getSpokeConfiguratorEmergencyStewardRoleSelectors();
-    for (uint256 i; i < selectors.length; i++) {
-      assertEq(
-        IAccessManager(accessManager).getTargetFunctionRole(spokeConfigurator, selectors[i]),
-        Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE
-      );
+    (uint64[] memory roles, bytes4[][] memory selectors) = RoleSelectors.spokeConfiguratorRoles();
+    for (uint256 i; i < roles.length; i++) {
+      for (uint256 j; j < selectors[i].length; j++) {
+        assertEq(
+          IAccessManager(accessManager).getTargetFunctionRole(spokeConfigurator, selectors[i][j]),
+          roles[i]
+        );
+      }
     }
   }
 
@@ -110,46 +100,96 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
 
   function test_getSpokeConfiguratorDomainAdminRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getSpokeConfiguratorDomainAdminRoleSelectors();
-    assertEq(selectors.length, 27);
+    assertEq(selectors.length, 5);
     assertEq(selectors[0], ISpokeConfigurator.updateReservePriceSource.selector);
-    assertEq(selectors[1], ISpokeConfigurator.updateLiquidationTargetHealthFactor.selector);
-    assertEq(selectors[2], ISpokeConfigurator.updateHealthFactorForMaxBonus.selector);
-    assertEq(selectors[3], ISpokeConfigurator.updateLiquidationBonusFactor.selector);
-    assertEq(selectors[4], ISpokeConfigurator.updateLiquidationConfig.selector);
-    assertEq(selectors[5], ISpokeConfigurator.addReserve.selector);
-    assertEq(selectors[6], ISpokeConfigurator.updatePaused.selector);
-    assertEq(selectors[7], ISpokeConfigurator.updateFrozen.selector);
-    assertEq(selectors[8], ISpokeConfigurator.updateBorrowable.selector);
-    assertEq(selectors[9], ISpokeConfigurator.updateReceiveSharesEnabled.selector);
-    assertEq(selectors[10], ISpokeConfigurator.updateCollateralRisk.selector);
-    assertEq(selectors[11], ISpokeConfigurator.addCollateralFactor.selector);
-    assertEq(selectors[12], ISpokeConfigurator.updateCollateralFactor.selector);
-    assertEq(selectors[13], ISpokeConfigurator.addMaxLiquidationBonus.selector);
-    assertEq(selectors[14], ISpokeConfigurator.updateMaxLiquidationBonus.selector);
-    assertEq(selectors[15], ISpokeConfigurator.addLiquidationFee.selector);
-    assertEq(selectors[16], ISpokeConfigurator.updateLiquidationFee.selector);
-    assertEq(selectors[17], ISpokeConfigurator.addDynamicReserveConfig.selector);
-    assertEq(selectors[18], ISpokeConfigurator.updateDynamicReserveConfig.selector);
-    assertEq(selectors[19], ISpokeConfigurator.pauseReserve.selector);
-    assertEq(selectors[20], ISpokeConfigurator.pauseReserveAndZeroCF.selector);
-    assertEq(selectors[21], ISpokeConfigurator.freezeReserve.selector);
-    assertEq(selectors[22], ISpokeConfigurator.unfreezeReserve.selector);
-    assertEq(selectors[23], ISpokeConfigurator.zeroCollateralFactor.selector);
-    assertEq(selectors[24], ISpokeConfigurator.restoreCollateralFactor.selector);
-    assertEq(selectors[25], ISpokeConfigurator.updatePositionManager.selector);
-    assertEq(selectors[26], ISpokeConfigurator.deactivatePositionManager.selector);
+    assertEq(selectors[1], ISpokeConfigurator.updateReceiveSharesEnabled.selector);
+    assertEq(selectors[2], ISpokeConfigurator.addLiquidationFee.selector);
+    assertEq(selectors[3], ISpokeConfigurator.updateLiquidationFee.selector);
+    assertEq(selectors[4], ISpokeConfigurator.updatePositionManager.selector);
   }
 
   function test_getSpokeConfiguratorEmergencyStewardRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getSpokeConfiguratorEmergencyStewardRoleSelectors();
-    assertEq(selectors.length, 7);
-    assertEq(selectors[0], ISpokeConfigurator.disableBorrowing.selector);
-    assertEq(selectors[1], ISpokeConfigurator.holdPaused.selector);
-    assertEq(selectors[2], ISpokeConfigurator.releasePaused.selector);
-    assertEq(selectors[3], ISpokeConfigurator.holdFrozen.selector);
-    assertEq(selectors[4], ISpokeConfigurator.releaseFrozen.selector);
-    assertEq(selectors[5], ISpokeConfigurator.holdZeroCollateralFactor.selector);
-    assertEq(selectors[6], ISpokeConfigurator.releaseZeroCollateralFactor.selector);
+    assertEq(selectors.length, 6);
+    assertEq(selectors[0], ISpokeConfigurator.holdPaused.selector);
+    assertEq(selectors[1], ISpokeConfigurator.releasePaused.selector);
+    assertEq(selectors[2], ISpokeConfigurator.holdFrozen.selector);
+    assertEq(selectors[3], ISpokeConfigurator.releaseFrozen.selector);
+    assertEq(selectors[4], ISpokeConfigurator.holdZeroCollateralFactor.selector);
+    assertEq(selectors[5], ISpokeConfigurator.releaseZeroCollateralFactor.selector);
+  }
+
+  function test_getSpokeConfiguratorPauseRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorPauseRoleSelectors();
+    assertEq(selectors.length, 2);
+    assertEq(selectors[0], ISpokeConfigurator.pauseReserve.selector);
+    assertEq(selectors[1], ISpokeConfigurator.pauseReserveAndZeroCF.selector);
+  }
+
+  function test_getSpokeConfiguratorFreezeRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorFreezeRoleSelectors();
+    assertEq(selectors.length, 3);
+    assertEq(selectors[0], ISpokeConfigurator.freezeReserve.selector);
+    assertEq(selectors[1], ISpokeConfigurator.disableBorrowing.selector);
+    assertEq(selectors[2], ISpokeConfigurator.zeroCollateralFactor.selector);
+  }
+
+  function test_getSpokeConfiguratorFlagReleaseRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorFlagReleaseRoleSelectors();
+    assertEq(selectors.length, 2);
+    assertEq(selectors[0], ISpokeConfigurator.unfreezeReserve.selector);
+    assertEq(selectors[1], ISpokeConfigurator.restoreCollateralFactor.selector);
+  }
+
+  function test_getSpokeConfiguratorCollateralRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorCollateralRoleSelectors();
+    assertEq(selectors.length, 3);
+    assertEq(selectors[0], ISpokeConfigurator.updateCollateralRisk.selector);
+    assertEq(selectors[1], ISpokeConfigurator.addDynamicReserveConfig.selector);
+    assertEq(selectors[2], ISpokeConfigurator.updateDynamicReserveConfig.selector);
+  }
+
+  function test_getSpokeConfiguratorLiquidationRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorLiquidationRoleSelectors();
+    assertEq(selectors.length, 4);
+    assertEq(selectors[0], ISpokeConfigurator.updateLiquidationTargetHealthFactor.selector);
+    assertEq(selectors[1], ISpokeConfigurator.updateHealthFactorForMaxBonus.selector);
+    assertEq(selectors[2], ISpokeConfigurator.updateLiquidationBonusFactor.selector);
+    assertEq(selectors[3], ISpokeConfigurator.updateLiquidationConfig.selector);
+  }
+
+  function test_getSpokeConfiguratorListingRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorListingRoleSelectors();
+    assertEq(selectors.length, 1);
+    assertEq(selectors[0], ISpokeConfigurator.addReserve.selector);
+  }
+
+  function test_getSpokeConfiguratorPositionManagerRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorPositionManagerRoleSelectors();
+    assertEq(selectors.length, 1);
+    assertEq(selectors[0], ISpokeConfigurator.deactivatePositionManager.selector);
+  }
+
+  function test_getSpokeConfiguratorReserveSettersRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorReserveSettersRoleSelectors();
+    assertEq(selectors.length, 4);
+    assertEq(selectors[0], ISpokeConfigurator.updateFrozen.selector);
+    assertEq(selectors[1], ISpokeConfigurator.updateBorrowable.selector);
+    assertEq(selectors[2], ISpokeConfigurator.addMaxLiquidationBonus.selector);
+    assertEq(selectors[3], ISpokeConfigurator.updateMaxLiquidationBonus.selector);
+  }
+
+  function test_getSpokeConfiguratorCollateralFactorRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorCollateralFactorRoleSelectors();
+    assertEq(selectors.length, 2);
+    assertEq(selectors[0], ISpokeConfigurator.addCollateralFactor.selector);
+    assertEq(selectors[1], ISpokeConfigurator.updateCollateralFactor.selector);
+  }
+
+  function test_getSpokeConfiguratorPauseReleaseRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorPauseReleaseRoleSelectors();
+    assertEq(selectors.length, 1);
+    assertEq(selectors[0], ISpokeConfigurator.updatePaused.selector);
   }
 
   function test_canCall_spokeConfiguratorAllRoles() public {
@@ -160,7 +200,9 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
       spokeConfigurator: spokeConfigurator
     });
 
-    _assertCanCall(spokeConfigurator, wrapper.getSpokeConfiguratorDomainAdminRoleSelectors());
-    _assertCanCall(spokeConfigurator, wrapper.getSpokeConfiguratorEmergencyStewardRoleSelectors());
+    (, bytes4[][] memory selectors) = RoleSelectors.spokeConfiguratorRoles();
+    for (uint256 i; i < selectors.length; i++) {
+      _assertCanCall(spokeConfigurator, selectors[i]);
+    }
   }
 }

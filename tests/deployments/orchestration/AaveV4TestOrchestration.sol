@@ -351,10 +351,15 @@ library AaveV4TestOrchestration {
       spokeAdmin
     );
 
-    // grant SpokeConfigurator EmergencySteward role (allows EmergencySteward to call SpokeConfigurator functions)
+    // grant SpokeConfigurator EmergencySteward and Freeze roles (allows EmergencySteward to call SpokeConfigurator functions)
     AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorRole(
       report.accessManager,
       Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
+      report.emergencySteward
+    );
+    AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorRole(
+      report.accessManager,
+      Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE,
       report.emergencySteward
     );
 

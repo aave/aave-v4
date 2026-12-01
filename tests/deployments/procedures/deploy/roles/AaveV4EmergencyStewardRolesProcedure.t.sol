@@ -43,13 +43,13 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
   }
 
   function test_setupEmergencyStewardRole_reverts() public {
-    bytes4[] memory selectors = wrapper.getEmergencyStewardDomainAdminRoleSelectors();
+    bytes4[] memory selectors = wrapper.getEmergencyStewardPauseRoleSelectors();
 
     vm.expectRevert('invalid access manager');
     wrapper.setupEmergencyStewardRole({
       accessManager: address(0),
       emergencySteward: emergencySteward,
-      role: Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
+      role: Roles.EMERGENCY_STEWARD_PAUSE_ROLE,
       selectors: selectors
     });
 
@@ -57,7 +57,7 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
     wrapper.setupEmergencyStewardRole({
       accessManager: accessManager,
       emergencySteward: address(0),
-      role: Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
+      role: Roles.EMERGENCY_STEWARD_PAUSE_ROLE,
       selectors: selectors
     });
   }
@@ -66,11 +66,11 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
     _grantAdminToWrapper(address(wrapper));
     wrapper.grantEmergencyStewardAllRoles({accessManager: accessManager, admin: admin});
 
-    (bool hasRole, ) = IAccessManager(accessManager).hasRole(
-      Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
-      admin
-    );
-    assertTrue(hasRole);
+    (uint64[] memory roles, ) = RoleSelectors.emergencyStewardRoles();
+    for (uint256 i; i < roles.length; i++) {
+      (bool hasRole, ) = IAccessManager(accessManager).hasRole(roles[i], admin);
+      assertTrue(hasRole);
+    }
   }
 
   function test_setupEmergencyStewardRoles() public {
@@ -80,29 +80,41 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
       emergencySteward: emergencySteward
     });
 
-    bytes4[] memory selectors = wrapper.getEmergencyStewardDomainAdminRoleSelectors();
-    for (uint256 i; i < selectors.length; i++) {
-      assertEq(
-        IAccessManager(accessManager).getTargetFunctionRole(emergencySteward, selectors[i]),
-        Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE
-      );
+    (uint64[] memory roles, bytes4[][] memory selectors) = RoleSelectors.emergencyStewardRoles();
+    for (uint256 i; i < roles.length; i++) {
+      for (uint256 j; j < selectors[i].length; j++) {
+        assertEq(
+          IAccessManager(accessManager).getTargetFunctionRole(emergencySteward, selectors[i][j]),
+          roles[i]
+        );
+      }
     }
   }
 
-  function test_getEmergencyStewardDomainAdminRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getEmergencyStewardDomainAdminRoleSelectors();
-    assertEq(selectors.length, 11);
+  function test_getEmergencyStewardPauseRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getEmergencyStewardPauseRoleSelectors();
+    assertEq(selectors.length, 2);
     assertEq(selectors[0], IEmergencySteward.pauseAllReserves.selector);
     assertEq(selectors[1], IEmergencySteward.pauseAllReservesAndZeroCF.selector);
-    assertEq(selectors[2], IEmergencySteward.unpauseAllReserves.selector);
-    assertEq(selectors[3], IEmergencySteward.freezeSpoke.selector);
-    assertEq(selectors[4], IEmergencySteward.unfreezeSpoke.selector);
-    assertEq(selectors[5], IEmergencySteward.restoreSpokeCollateralFactor.selector);
-    assertEq(selectors[6], IEmergencySteward.freezeAsset.selector);
-    assertEq(selectors[7], IEmergencySteward.unfreezeAsset.selector);
-    assertEq(selectors[8], IEmergencySteward.zeroAssetCollateralFactor.selector);
-    assertEq(selectors[9], IEmergencySteward.restoreAssetCollateralFactor.selector);
-    assertEq(selectors[10], IEmergencySteward.disableAssetBorrowing.selector);
+  }
+
+  function test_getEmergencyStewardFreezeRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getEmergencyStewardFreezeRoleSelectors();
+    assertEq(selectors.length, 4);
+    assertEq(selectors[0], IEmergencySteward.freezeSpoke.selector);
+    assertEq(selectors[1], IEmergencySteward.freezeAsset.selector);
+    assertEq(selectors[2], IEmergencySteward.zeroAssetCollateralFactor.selector);
+    assertEq(selectors[3], IEmergencySteward.disableAssetBorrowing.selector);
+  }
+
+  function test_getEmergencyStewardReleaseRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getEmergencyStewardReleaseRoleSelectors();
+    assertEq(selectors.length, 5);
+    assertEq(selectors[0], IEmergencySteward.unpauseAllReserves.selector);
+    assertEq(selectors[1], IEmergencySteward.unfreezeSpoke.selector);
+    assertEq(selectors[2], IEmergencySteward.restoreSpokeCollateralFactor.selector);
+    assertEq(selectors[3], IEmergencySteward.unfreezeAsset.selector);
+    assertEq(selectors[4], IEmergencySteward.restoreAssetCollateralFactor.selector);
   }
 
   function test_canCall_emergencyStewardAllRoles() public {
@@ -113,7 +125,10 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
       emergencySteward: emergencySteward
     });
 
-    _assertCanCall(emergencySteward, wrapper.getEmergencyStewardDomainAdminRoleSelectors());
+    (, bytes4[][] memory selectors) = RoleSelectors.emergencyStewardRoles();
+    for (uint256 i; i < selectors.length; i++) {
+      _assertCanCall(emergencySteward, selectors[i]);
+    }
   }
 
   function _grantAdminToWrapper(address _wrapper) internal {

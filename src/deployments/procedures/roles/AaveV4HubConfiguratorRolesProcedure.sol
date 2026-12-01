@@ -8,11 +8,18 @@ import {Roles} from 'src/deployments/utils/libraries/Roles.sol';
 /// @author Aave Labs
 /// @notice Procedures for granting and setting up HubConfigurator roles on the AccessManager.
 library AaveV4HubConfiguratorRolesProcedure {
-  /// @notice Grants the HubConfigurator domain admin role (200) to `admin`.
+  /// @notice Grants every HubConfigurator role to `admin`.
   /// @param accessManager The address of the AccessManager contract.
-  /// @param admin The address to receive the HubConfigurator domain admin role.
+  /// @param admin The address to receive the HubConfigurator roles.
   function grantHubConfiguratorAllRoles(address accessManager, address admin) internal {
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_LISTING_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_HALT_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_RATES_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_CAPS_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE, admin);
   }
 
   /// @notice Grants a specific HubConfigurator role to the given address.
@@ -25,7 +32,7 @@ library AaveV4HubConfiguratorRolesProcedure {
     IAccessManager(accessManager).grantRole({roleId: role, account: admin, executionDelay: 0});
   }
 
-  /// @notice Sets up the HubConfigurator domain admin role with all target selectors.
+  /// @notice Sets up every HubConfigurator role with its target selectors.
   /// @param accessManager The address of the AccessManager contract.
   /// @param hubConfigurator The address of the HubConfigurator contract.
   function setupHubConfiguratorAllRoles(address accessManager, address hubConfigurator) internal {
@@ -34,6 +41,48 @@ library AaveV4HubConfiguratorRolesProcedure {
       hubConfigurator,
       Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE,
       Roles.getHubConfiguratorDomainAdminRoleSelectors()
+    );
+    setupHubConfiguratorRole(
+      accessManager,
+      hubConfigurator,
+      Roles.HUB_CONFIGURATOR_LISTING_ROLE,
+      Roles.getHubConfiguratorListingRoleSelectors()
+    );
+    setupHubConfiguratorRole(
+      accessManager,
+      hubConfigurator,
+      Roles.HUB_CONFIGURATOR_HALT_ROLE,
+      Roles.getHubConfiguratorHaltRoleSelectors()
+    );
+    setupHubConfiguratorRole(
+      accessManager,
+      hubConfigurator,
+      Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE,
+      Roles.getHubConfiguratorCapZeroRoleSelectors()
+    );
+    setupHubConfiguratorRole(
+      accessManager,
+      hubConfigurator,
+      Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE,
+      Roles.getHubConfiguratorHaltReleaseRoleSelectors()
+    );
+    setupHubConfiguratorRole(
+      accessManager,
+      hubConfigurator,
+      Roles.HUB_CONFIGURATOR_RATES_ROLE,
+      Roles.getHubConfiguratorRatesRoleSelectors()
+    );
+    setupHubConfiguratorRole(
+      accessManager,
+      hubConfigurator,
+      Roles.HUB_CONFIGURATOR_CAPS_ROLE,
+      Roles.getHubConfiguratorCapsRoleSelectors()
+    );
+    setupHubConfiguratorRole(
+      accessManager,
+      hubConfigurator,
+      Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE,
+      Roles.getHubConfiguratorDeactivateRoleSelectors()
     );
   }
 

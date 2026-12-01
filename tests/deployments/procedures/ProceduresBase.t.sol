@@ -46,6 +46,7 @@ import {IAccessManagerEnumerable} from 'src/access/interfaces/IAccessManagerEnum
 import {IAccessManager} from 'src/dependencies/openzeppelin/IAccessManager.sol';
 import {ITokenizationSpoke} from 'src/spoke/interfaces/ITokenizationSpoke.sol';
 import {Create2TestHelper} from 'tests/utils/Create2TestHelper.sol';
+import {RoleSelectors} from 'tests/utils/RoleSelectors.sol';
 
 contract ProceduresBase is Create2TestHelper {
   address public owner = makeAddr('owner');

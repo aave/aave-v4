@@ -39,4 +39,32 @@ contract AaveV4HubConfiguratorRolesProcedureWrapper {
   function getHubConfiguratorDomainAdminRoleSelectors() external pure returns (bytes4[] memory) {
     return Roles.getHubConfiguratorDomainAdminRoleSelectors();
   }
+
+  function getHubConfiguratorListingRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorListingRoleSelectors();
+  }
+
+  function getHubConfiguratorHaltRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorHaltRoleSelectors();
+  }
+
+  function getHubConfiguratorCapZeroRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorCapZeroRoleSelectors();
+  }
+
+  function getHubConfiguratorHaltReleaseRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorHaltReleaseRoleSelectors();
+  }
+
+  function getHubConfiguratorRatesRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorRatesRoleSelectors();
+  }
+
+  function getHubConfiguratorCapsRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorCapsRoleSelectors();
+  }
+
+  function getHubConfiguratorDeactivateRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorDeactivateRoleSelectors();
+  }
 }

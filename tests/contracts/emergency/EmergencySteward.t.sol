@@ -19,10 +19,10 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     new EmergencySteward(address(accessManager), address(0));
   }
 
-  function test_bulkLevers_revertsWith_AccessManagedUnauthorized_withoutSpokeConfiguratorRole()
+  function test_bulkLevers_revertsWith_AccessManagedUnauthorized_withoutSpokeConfiguratorEmergencyStewardRole()
     public
   {
-    _revokeSpokeConfiguratorEmergencyStewardRole();
+    _revokeSpokeConfiguratorRole(Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE);
     bytes memory expectedRevert = abi.encodeWithSelector(
       IAccessManaged.AccessManagedUnauthorized.selector,
       address(emergencySteward)
@@ -44,8 +44,6 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.expectRevert(expectedRevert);
     emergencySteward.unfreezeAsset(hubAddr, underlying);
     vm.expectRevert(expectedRevert);
-    emergencySteward.disableAssetBorrowing(hubAddr, underlying);
-    vm.expectRevert(expectedRevert);
     emergencySteward.zeroAssetCollateralFactor(hubAddr, underlying);
     vm.expectRevert(expectedRevert);
     emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
@@ -54,13 +52,25 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.stopPrank();
   }
 
-  function _revokeSpokeConfiguratorEmergencyStewardRole() internal {
+  function test_disableAssetBorrowing_revertsWith_AccessManagedUnauthorized_withoutSpokeConfiguratorFreezeRole()
+    public
+  {
+    _revokeSpokeConfiguratorRole(Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE);
+
+    vm.expectRevert(
+      abi.encodeWithSelector(
+        IAccessManaged.AccessManagedUnauthorized.selector,
+        address(emergencySteward)
+      )
+    );
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.disableAssetBorrowing(hubAddr, underlying);
+  }
+
+  function _revokeSpokeConfiguratorRole(uint64 role) internal {
     IAccessManager authority = IAccessManager(spoke.authority());
     vm.prank(ADMIN);
-    authority.revokeRole(
-      Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
-      address(emergencySteward)
-    );
+    authority.revokeRole(role, address(emergencySteward));
   }
 
   function test_pauseAllReserves_revertsWith_AccessManagedUnauthorized() public {

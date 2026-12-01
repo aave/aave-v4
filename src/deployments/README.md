@@ -110,7 +110,7 @@ Hub and spoke labels (provided via `FullDeployInputs.hubLabels` / `spokeLabels`)
 
 Roles are namespaced by contract domain: Hub (100-199), HubConfigurator (200-299), Spoke (300-399), SpokeConfigurator (400-499), EmergencySteward (500-599).
 
-For configurators and the EmergencySteward, initially a single Domain Admin role (HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200, SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400, EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500) holds all target selectors. As more granular roles are introduced, they should be added at the next available ID (201, 202, ... / 401, 402, ... / 501, 502, ...) and the corresponding selectors reassigned from the Domain Admin role to the new granular role:
+For configurators and the EmergencySteward, a Domain Admin role per domain (HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200, SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400, EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500) holds the target selectors that no granular role (201+ / 401+ / 501+) covers. As more granular roles are introduced, they should be added at the next available ID and the corresponding selectors reassigned from the Domain Admin role to the new granular role:
 
 - Existing role IDs should never be overwritten or reused for a different purpose.
 - New roles are always appended with an incremented ID.
@@ -136,11 +136,16 @@ See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All
 
 #### `HubConfigurator` Roles
 
-| ID  | Name                               | Granted To           | Functions                                        |
-| --- | ---------------------------------- | -------------------- | ------------------------------------------------ |
-| 200 | HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE | hubConfiguratorAdmin | All 23 HubConfigurator selectors (see Roles.sol) |
-
-Domain admin role holds all selectors initially. Granular roles (201+) are carved out as needed.
+| ID  | Name                               | Granted To           | Functions                                                                                                                                                                         |
+| --- | ---------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200 | HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE | hubConfiguratorAdmin | updateLiquidityFee, updateFeeReceiver, updateFeeConfig, updateInterestRateStrategy, updateReinvestmentController, resetAssetCaps, updateSpokeRiskPremiumThreshold, resetSpokeCaps |
+| 201 | HUB_CONFIGURATOR_LISTING_ROLE      | hubConfiguratorAdmin | addAsset, addAssetWithDecimals, addSpoke, addSpokeToAssets                                                                                                                        |
+| 202 | HUB_CONFIGURATOR_HALT_ROLE         | hubConfiguratorAdmin | haltAsset, haltSpoke, haltHub                                                                                                                                                     |
+| 203 | HUB_CONFIGURATOR_CAP_ZERO_ROLE     | hubConfiguratorAdmin | zeroAssetCaps, zeroSpokeCaps                                                                                                                                                      |
+| 204 | HUB_CONFIGURATOR_HALT_RELEASE_ROLE | hubConfiguratorAdmin | restoreAssetCaps, unhaltAsset, updateSpokeHalted, unhaltSpoke, restoreSpokeCaps, unhaltHub                                                                                        |
+| 205 | HUB_CONFIGURATOR_RATES_ROLE        | hubConfiguratorAdmin | updateInterestRateData                                                                                                                                                            |
+| 206 | HUB_CONFIGURATOR_CAPS_ROLE         | hubConfiguratorAdmin | updateSpokeAddCap, updateSpokeDrawCap, updateSpokeCaps                                                                                                                            |
+| 207 | HUB_CONFIGURATOR_DEACTIVATE_ROLE   | hubConfiguratorAdmin | deactivateAsset, updateSpokeActive, deactivateSpoke                                                                                                                               |
 
 #### `Spoke` Roles (on Spoke contract)
 
@@ -152,20 +157,31 @@ Domain admin role holds all selectors initially. Granular roles (201+) are carve
 
 #### `SpokeConfigurator` Roles (on SpokeConfigurator contract)
 
-| ID  | Name                                      | Granted To                                        | Functions                                                                                                                     |
-| --- | ----------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 400 | SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE      | spokeConfiguratorAdmin                            | The remaining 27 SpokeConfigurator selectors (see Roles.sol)                                                                  |
-| 401 | SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE | spokeConfiguratorAdmin, EmergencySteward contract | disableBorrowing, holdPaused, releasePaused, holdFrozen, releaseFrozen, holdZeroCollateralFactor, releaseZeroCollateralFactor |
+| ID  | Name                                      | Granted To                                        | Functions                                                                                                                 |
+| --- | ----------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 400 | SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE      | spokeConfiguratorAdmin                            | updateReservePriceSource, updateReceiveSharesEnabled, addLiquidationFee, updateLiquidationFee, updatePositionManager      |
+| 401 | SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE | spokeConfiguratorAdmin, EmergencySteward contract | holdPaused, releasePaused, holdFrozen, releaseFrozen, holdZeroCollateralFactor, releaseZeroCollateralFactor               |
+| 402 | SPOKE_CONFIGURATOR_PAUSE_ROLE             | spokeConfiguratorAdmin                            | pauseReserve, pauseReserveAndZeroCF                                                                                       |
+| 403 | SPOKE_CONFIGURATOR_FREEZE_ROLE            | spokeConfiguratorAdmin, EmergencySteward contract | freezeReserve, disableBorrowing, zeroCollateralFactor                                                                     |
+| 404 | SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE      | spokeConfiguratorAdmin                            | unfreezeReserve, restoreCollateralFactor                                                                                  |
+| 405 | SPOKE_CONFIGURATOR_COLLATERAL_ROLE        | spokeConfiguratorAdmin                            | updateCollateralRisk, addDynamicReserveConfig, updateDynamicReserveConfig                                                 |
+| 406 | SPOKE_CONFIGURATOR_LIQUIDATION_ROLE       | spokeConfiguratorAdmin                            | updateLiquidationTargetHealthFactor, updateHealthFactorForMaxBonus, updateLiquidationBonusFactor, updateLiquidationConfig |
+| 407 | SPOKE_CONFIGURATOR_LISTING_ROLE           | spokeConfiguratorAdmin                            | addReserve                                                                                                                |
+| 408 | SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE  | spokeConfiguratorAdmin                            | deactivatePositionManager                                                                                                 |
+| 409 | SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE   | spokeConfiguratorAdmin                            | updateFrozen, updateBorrowable, addMaxLiquidationBonus, updateMaxLiquidationBonus                                         |
+| 410 | SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE | spokeConfiguratorAdmin                            | addCollateralFactor, updateCollateralFactor                                                                               |
+| 411 | SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE     | spokeConfiguratorAdmin                            | updatePaused                                                                                                              |
 
-Domain admin role holds all selectors initially. Granular roles (401+) are carved out as needed.
+The EmergencySteward holds 403 so `disableAssetBorrowing` can call `disableBorrowing`.
 
 #### `EmergencySteward` Roles (on EmergencySteward contract)
 
-| ID  | Name                                | Granted To             | Functions                                                                                                                                                                                                                             |
-| --- | ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 500 | EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE | spokeConfiguratorAdmin | pauseAllReserves, pauseAllReservesAndZeroCF, unpauseAllReserves, freezeSpoke, unfreezeSpoke, restoreSpokeCollateralFactor, freezeAsset, unfreezeAsset, zeroAssetCollateralFactor, restoreAssetCollateralFactor, disableAssetBorrowing |
-
-Domain admin role holds all selectors initially. Granular roles (501+) are carved out as needed.
+| ID  | Name                                | Granted To             | Functions                                                                                                    |
+| --- | ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 500 | EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE | spokeConfiguratorAdmin | none                                                                                                         |
+| 501 | EMERGENCY_STEWARD_PAUSE_ROLE        | spokeConfiguratorAdmin | pauseAllReserves, pauseAllReservesAndZeroCF                                                                  |
+| 502 | EMERGENCY_STEWARD_FREEZE_ROLE       | spokeConfiguratorAdmin | freezeSpoke, freezeAsset, zeroAssetCollateralFactor, disableAssetBorrowing                                   |
+| 503 | EMERGENCY_STEWARD_RELEASE_ROLE      | spokeConfiguratorAdmin | unpauseAllReserves, unfreezeSpoke, restoreSpokeCollateralFactor, unfreezeAsset, restoreAssetCollateralFactor |
 
 ## Data Flow
 
@@ -212,7 +228,7 @@ AaveV4DeployBatchBase.s.sol                         (Foundry script entry point)
     |     |     AaveV4HubConfiguratorRolesProcedure.setupHubConfiguratorAllRoles()
     |     |       AccessManager.setTargetFunctionRole()  (selector -> role mappings for HubConfigurator)
     |     |     AaveV4SpokeConfiguratorRolesProcedure.setupSpokeConfiguratorAllRoles()
-    |     |       AccessManager.setTargetFunctionRole()  (selector -> role mappings for SpokeConfigurator, roles 400-401)
+    |     |       AccessManager.setTargetFunctionRole()  (selector -> role mappings for SpokeConfigurator, roles 400-411)
     |     |
     |     +-- _setupEmergencyStewardRoles()
     |     |     AaveV4EmergencyStewardRolesProcedure.setupEmergencyStewardAllRoles()
@@ -264,16 +280,16 @@ AaveV4DeployBatchBase.s.sol                         (Foundry script entry point)
     |     |       AaveV4HubRolesProcedure.grantHubAllRoles()         hubAdmin gets roles 101-103
     |     |       AaveV4HubRolesProcedure.grantHubRole()             HubConfigurator gets role 101
     |     |       AaveV4HubConfiguratorRolesProcedure.grantHubConfiguratorAllRoles()
-    |     |                                                          hubConfiguratorAdmin gets role 200
+    |     |                                                          hubConfiguratorAdmin gets roles 200-207
     |     |     _grantSpokeRoles()                  (if spokeLabels.length > 0)
     |     |       AaveV4SpokeRolesProcedure.grantSpokeAllRoles()     spokeAdmin gets roles 301-302
     |     |       AaveV4SpokeRolesProcedure.grantSpokeRole()         SpokeConfigurator gets role 301
     |     |       AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorAllRoles()
-    |     |                                                          spokeConfiguratorAdmin gets roles 400-401
+    |     |                                                          spokeConfiguratorAdmin gets roles 400-411
     |     |       AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorRole()
-    |     |                                                          EmergencySteward gets role 401
+    |     |                                                          EmergencySteward gets roles 401 and 403
     |     |       AaveV4EmergencyStewardRolesProcedure.grantEmergencyStewardAllRoles()
-    |     |                                                          spokeConfiguratorAdmin gets role 500
+    |     |                                                          spokeConfiguratorAdmin gets roles 500-503
     |     |     AaveV4AccessManagerRolesProcedure.replaceDefaultAdminRole()
     |     |       (if accessManagerAdmin != deployer)
     |     |       grant role 0 to accessManagerAdmin, revoke from deployer

@@ -530,12 +530,18 @@ library AaveV4DeployOrchestration {
     });
 
     logger.logHeader1(
-      'granting SpokeConfigurator EmergencySteward role to',
+      'granting SpokeConfigurator EmergencySteward and Freeze roles to',
       report.emergencyStewardBatchReport.emergencySteward
     );
     AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorRole({
       accessManager: accessManager,
       role: Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
+      admin: report.emergencyStewardBatchReport.emergencySteward
+    });
+    // disableAssetBorrowing calls disableBorrowing, which is on the Freeze role
+    AaveV4SpokeConfiguratorRolesProcedure.grantSpokeConfiguratorRole({
+      accessManager: accessManager,
+      role: Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE,
       admin: report.emergencyStewardBatchReport.emergencySteward
     });
 

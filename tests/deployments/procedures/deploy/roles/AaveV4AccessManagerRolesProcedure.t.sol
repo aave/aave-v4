@@ -131,17 +131,37 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     );
 
     // HubConfigurator roles
-    assertTrue(
-      accessManager.isRoleLabeled(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE),
-      'HUB_CONFIGURATOR_DOMAIN_ADMIN labeled'
-    );
-    assertEq(
-      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE),
+    _assertRoleLabel(
+      accessManager,
+      Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE,
       'HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE'
     );
-    assertEq(
-      accessManager.getRoleOfLabel('HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE'),
-      Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE
+    _assertRoleLabel(
+      accessManager,
+      Roles.HUB_CONFIGURATOR_LISTING_ROLE,
+      'HUB_CONFIGURATOR_LISTING_ROLE'
+    );
+    _assertRoleLabel(accessManager, Roles.HUB_CONFIGURATOR_HALT_ROLE, 'HUB_CONFIGURATOR_HALT_ROLE');
+    _assertRoleLabel(
+      accessManager,
+      Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE,
+      'HUB_CONFIGURATOR_CAP_ZERO_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE,
+      'HUB_CONFIGURATOR_HALT_RELEASE_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.HUB_CONFIGURATOR_RATES_ROLE,
+      'HUB_CONFIGURATOR_RATES_ROLE'
+    );
+    _assertRoleLabel(accessManager, Roles.HUB_CONFIGURATOR_CAPS_ROLE, 'HUB_CONFIGURATOR_CAPS_ROLE');
+    _assertRoleLabel(
+      accessManager,
+      Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE,
+      'HUB_CONFIGURATOR_DEACTIVATE_ROLE'
     );
 
     // Spoke roles
@@ -185,48 +205,91 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     );
 
     // SpokeConfigurator roles
-    assertTrue(
-      accessManager.isRoleLabeled(Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE),
-      'SPOKE_CONFIGURATOR_DOMAIN_ADMIN labeled'
-    );
-    assertEq(
-      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE),
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE,
       'SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE'
     );
-    assertEq(
-      accessManager.getRoleOfLabel('SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE'),
-      Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE
-    );
-
-    assertTrue(
-      accessManager.isRoleLabeled(Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE),
-      'SPOKE_CONFIGURATOR_EMERGENCY_STEWARD labeled'
-    );
-    assertEq(
-      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE),
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
       'SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE'
     );
-    assertEq(
-      accessManager.getRoleOfLabel('SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE'),
-      Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE,
+      'SPOKE_CONFIGURATOR_PAUSE_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE,
+      'SPOKE_CONFIGURATOR_FREEZE_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE,
+      'SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_COLLATERAL_ROLE,
+      'SPOKE_CONFIGURATOR_COLLATERAL_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_LIQUIDATION_ROLE,
+      'SPOKE_CONFIGURATOR_LIQUIDATION_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_LISTING_ROLE,
+      'SPOKE_CONFIGURATOR_LISTING_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE,
+      'SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE,
+      'SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE,
+      'SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE,
+      'SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE'
     );
 
     // EmergencySteward roles
-    assertTrue(
-      accessManager.isRoleLabeled(Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE),
-      'EMERGENCY_STEWARD_DOMAIN_ADMIN labeled'
-    );
-    assertEq(
-      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE),
+    _assertRoleLabel(
+      accessManager,
+      Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
       'EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE'
     );
-    assertEq(
-      accessManager.getRoleOfLabel('EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE'),
-      Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE
+    _assertRoleLabel(
+      accessManager,
+      Roles.EMERGENCY_STEWARD_PAUSE_ROLE,
+      'EMERGENCY_STEWARD_PAUSE_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.EMERGENCY_STEWARD_FREEZE_ROLE,
+      'EMERGENCY_STEWARD_FREEZE_ROLE'
+    );
+    _assertRoleLabel(
+      accessManager,
+      Roles.EMERGENCY_STEWARD_RELEASE_ROLE,
+      'EMERGENCY_STEWARD_RELEASE_ROLE'
     );
 
     // Total label count
-    assertEq(accessManager.getRoleLabelCount(), 11, 'total label count');
+    assertEq(accessManager.getRoleLabelCount(), 31, 'total label count');
   }
 
   function test_labelAllRoles_reverts_zeroAddress() public {
@@ -248,5 +311,15 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
       adminToRemove: address(aaveV4AccessManagerRolesProcedureWrapper)
     });
     vm.stopPrank();
+  }
+
+  function _assertRoleLabel(
+    IAccessManagerEnumerable am,
+    uint64 roleId,
+    string memory label
+  ) internal view {
+    assertTrue(am.isRoleLabeled(roleId), label);
+    assertEq(am.getLabelOfRole(roleId), label);
+    assertEq(am.getRoleOfLabel(label), roleId);
   }
 }

@@ -8,11 +8,14 @@ import {Roles} from 'src/deployments/utils/libraries/Roles.sol';
 /// @author Aave Labs
 /// @notice Procedures for granting and setting up EmergencySteward roles on the AccessManager.
 library AaveV4EmergencyStewardRolesProcedure {
-  /// @notice Grants the EmergencySteward domain admin role (500) to `admin`.
+  /// @notice Grants every EmergencySteward role to `admin`.
   /// @param accessManager The address of the AccessManager contract.
-  /// @param admin The address to receive the EmergencySteward domain admin role.
+  /// @param admin The address to receive the EmergencySteward roles.
   function grantEmergencyStewardAllRoles(address accessManager, address admin) internal {
     grantEmergencyStewardRole(accessManager, Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE, admin);
+    grantEmergencyStewardRole(accessManager, Roles.EMERGENCY_STEWARD_PAUSE_ROLE, admin);
+    grantEmergencyStewardRole(accessManager, Roles.EMERGENCY_STEWARD_FREEZE_ROLE, admin);
+    grantEmergencyStewardRole(accessManager, Roles.EMERGENCY_STEWARD_RELEASE_ROLE, admin);
   }
 
   /// @notice Grants a specific EmergencySteward role to the given address.
@@ -25,15 +28,27 @@ library AaveV4EmergencyStewardRolesProcedure {
     IAccessManager(accessManager).grantRole({roleId: role, account: admin, executionDelay: 0});
   }
 
-  /// @notice Sets up the EmergencySteward domain admin role with all target selectors.
+  /// @notice Sets up every EmergencySteward role with its target selectors.
   /// @param accessManager The address of the AccessManager contract.
   /// @param emergencySteward The address of the EmergencySteward contract.
   function setupEmergencyStewardAllRoles(address accessManager, address emergencySteward) internal {
     setupEmergencyStewardRole(
       accessManager,
       emergencySteward,
-      Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
-      Roles.getEmergencyStewardDomainAdminRoleSelectors()
+      Roles.EMERGENCY_STEWARD_PAUSE_ROLE,
+      Roles.getEmergencyStewardPauseRoleSelectors()
+    );
+    setupEmergencyStewardRole(
+      accessManager,
+      emergencySteward,
+      Roles.EMERGENCY_STEWARD_FREEZE_ROLE,
+      Roles.getEmergencyStewardFreezeRoleSelectors()
+    );
+    setupEmergencyStewardRole(
+      accessManager,
+      emergencySteward,
+      Roles.EMERGENCY_STEWARD_RELEASE_ROLE,
+      Roles.getEmergencyStewardReleaseRoleSelectors()
     );
   }
 

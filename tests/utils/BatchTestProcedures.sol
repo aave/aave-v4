@@ -23,6 +23,7 @@ import {DeployConstants} from 'src/deployments/utils/libraries/DeployConstants.s
 
 // libraries
 import {ProxyHelper} from 'tests/utils/ProxyHelper.sol';
+import {RoleSelectors} from 'tests/utils/RoleSelectors.sol';
 import {BytecodeHelper} from 'src/deployments/utils/libraries/BytecodeHelper.sol';
 
 // interfaces
@@ -494,7 +495,7 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
   }
 
   function _checkRoleLabels(IAccessManagerEnumerable accessManager) internal view {
-    assertEq(accessManager.getRoleLabelCount(), 11, 'role label count');
+    assertEq(accessManager.getRoleLabelCount(), 31, 'role label count');
 
     // Hub roles
     assertTrue(
@@ -513,6 +514,34 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
     assertEq(
       accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE),
       'HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_LISTING_ROLE),
+      'HUB_CONFIGURATOR_LISTING_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_HALT_ROLE),
+      'HUB_CONFIGURATOR_HALT_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE),
+      'HUB_CONFIGURATOR_CAP_ZERO_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE),
+      'HUB_CONFIGURATOR_HALT_RELEASE_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_RATES_ROLE),
+      'HUB_CONFIGURATOR_RATES_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_CAPS_ROLE),
+      'HUB_CONFIGURATOR_CAPS_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE),
+      'HUB_CONFIGURATOR_DEACTIVATE_ROLE'
     );
 
     // Spoke roles
@@ -538,11 +567,63 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE),
       'SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE'
     );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE),
+      'SPOKE_CONFIGURATOR_PAUSE_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE),
+      'SPOKE_CONFIGURATOR_FREEZE_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE),
+      'SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_COLLATERAL_ROLE),
+      'SPOKE_CONFIGURATOR_COLLATERAL_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_LIQUIDATION_ROLE),
+      'SPOKE_CONFIGURATOR_LIQUIDATION_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_LISTING_ROLE),
+      'SPOKE_CONFIGURATOR_LISTING_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE),
+      'SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE),
+      'SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE),
+      'SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE),
+      'SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE'
+    );
 
     // EmergencySteward roles
     assertEq(
       accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE),
       'EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_PAUSE_ROLE),
+      'EMERGENCY_STEWARD_PAUSE_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_FREEZE_ROLE),
+      'EMERGENCY_STEWARD_FREEZE_ROLE'
+    );
+    assertEq(
+      accessManager.getLabelOfRole(Roles.EMERGENCY_STEWARD_RELEASE_ROLE),
+      'EMERGENCY_STEWARD_RELEASE_ROLE'
     );
   }
 
@@ -844,24 +925,23 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
     InputUtils.FullDeployInputs memory inputs
   ) internal view {
     address hubConfigurator = report.configuratorBatchReport.hubConfigurator;
-    bytes4[] memory selectors = Roles.getHubConfiguratorDomainAdminRoleSelectors();
+    (uint64[] memory roles, bytes4[][] memory selectors) = RoleSelectors.hubConfiguratorRoles();
 
-    for (uint256 i; i < selectors.length; i++) {
-      assertEq(
-        accessManager.getTargetFunctionRole(hubConfigurator, selectors[i]),
-        Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE,
-        'HubConfigurator domain admin selector role mapping'
-      );
-    }
-
-    if (inputs.grantRoles && inputs.hubLabels.length > 0) {
-      for (uint256 i; i < selectors.length; i++) {
-        (bool allowed, ) = accessManager.canCall(
-          inputs.hubConfiguratorAdmin,
-          hubConfigurator,
-          selectors[i]
+    for (uint256 i; i < roles.length; i++) {
+      for (uint256 j; j < selectors[i].length; j++) {
+        assertEq(
+          accessManager.getTargetFunctionRole(hubConfigurator, selectors[i][j]),
+          roles[i],
+          'HubConfigurator selector role mapping'
         );
-        assertTrue(allowed, 'HubConfigurator admin canCall selector');
+        if (inputs.grantRoles && inputs.hubLabels.length > 0) {
+          (bool allowed, ) = accessManager.canCall(
+            inputs.hubConfiguratorAdmin,
+            hubConfigurator,
+            selectors[i][j]
+          );
+          assertTrue(allowed, 'HubConfigurator admin canCall selector');
+        }
       }
     }
   }
@@ -872,55 +952,38 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
     InputUtils.FullDeployInputs memory inputs
   ) internal view {
     address spokeConfigurator = report.configuratorBatchReport.spokeConfigurator;
-    bytes4[] memory selectors = Roles.getSpokeConfiguratorDomainAdminRoleSelectors();
-
-    for (uint256 i; i < selectors.length; i++) {
-      assertEq(
-        accessManager.getTargetFunctionRole(spokeConfigurator, selectors[i]),
-        Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE,
-        'SpokeConfigurator domain admin selector role mapping'
-      );
-    }
-
-    if (inputs.grantRoles && inputs.spokeLabels.length > 0) {
-      for (uint256 i; i < selectors.length; i++) {
-        (bool allowed, ) = accessManager.canCall(
-          inputs.spokeConfiguratorAdmin,
-          spokeConfigurator,
-          selectors[i]
-        );
-        assertTrue(allowed, 'SpokeConfigurator admin canCall selector');
-      }
-    }
-
     address emergencySteward = report.emergencyStewardBatchReport.emergencySteward;
-    selectors = Roles.getSpokeConfiguratorEmergencyStewardRoleSelectors();
-    for (uint256 i; i < selectors.length; i++) {
-      assertEq(
-        accessManager.getTargetFunctionRole(spokeConfigurator, selectors[i]),
-        Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
-        'SpokeConfigurator EmergencySteward selector role mapping'
-      );
-      (bool allowed, ) = accessManager.canCall(emergencySteward, spokeConfigurator, selectors[i]);
-      assertEq(
-        allowed,
-        inputs.grantRoles && inputs.spokeLabels.length > 0,
-        'EmergencySteward canCall SpokeConfigurator selector'
-      );
-      if (inputs.grantRoles && inputs.spokeLabels.length > 0) {
-        (allowed, ) = accessManager.canCall(
-          inputs.spokeConfiguratorAdmin,
-          spokeConfigurator,
-          selectors[i]
-        );
-        assertTrue(allowed, 'SpokeConfigurator admin canCall EmergencySteward selector');
-      }
-    }
+    bool granted = inputs.grantRoles && inputs.spokeLabels.length > 0;
+    (uint64[] memory roles, bytes4[][] memory selectors) = RoleSelectors.spokeConfiguratorRoles();
 
-    selectors = Roles.getSpokeConfiguratorDomainAdminRoleSelectors();
-    for (uint256 i; i < selectors.length; i++) {
-      (bool allowed, ) = accessManager.canCall(emergencySteward, spokeConfigurator, selectors[i]);
-      assertFalse(allowed, 'EmergencySteward cannot call SpokeConfigurator domain admin selector');
+    for (uint256 i; i < roles.length; i++) {
+      bool stewardRole = roles[i] == Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE ||
+        roles[i] == Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE;
+      for (uint256 j; j < selectors[i].length; j++) {
+        assertEq(
+          accessManager.getTargetFunctionRole(spokeConfigurator, selectors[i][j]),
+          roles[i],
+          'SpokeConfigurator selector role mapping'
+        );
+        if (granted) {
+          (bool allowed, ) = accessManager.canCall(
+            inputs.spokeConfiguratorAdmin,
+            spokeConfigurator,
+            selectors[i][j]
+          );
+          assertTrue(allowed, 'SpokeConfigurator admin canCall selector');
+        }
+        (bool stewardAllowed, ) = accessManager.canCall(
+          emergencySteward,
+          spokeConfigurator,
+          selectors[i][j]
+        );
+        assertEq(
+          stewardAllowed,
+          granted && stewardRole,
+          'EmergencySteward canCall SpokeConfigurator selector'
+        );
+      }
     }
   }
 
@@ -930,24 +993,23 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
     InputUtils.FullDeployInputs memory inputs
   ) internal view {
     address emergencySteward = report.emergencyStewardBatchReport.emergencySteward;
-    bytes4[] memory selectors = Roles.getEmergencyStewardDomainAdminRoleSelectors();
+    (uint64[] memory roles, bytes4[][] memory selectors) = RoleSelectors.emergencyStewardRoles();
 
-    for (uint256 i; i < selectors.length; i++) {
-      assertEq(
-        accessManager.getTargetFunctionRole(emergencySteward, selectors[i]),
-        Roles.EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE,
-        'EmergencySteward domain admin selector role mapping'
-      );
-    }
-
-    if (inputs.grantRoles && inputs.spokeLabels.length > 0) {
-      for (uint256 i; i < selectors.length; i++) {
-        (bool allowed, ) = accessManager.canCall(
-          inputs.spokeConfiguratorAdmin,
-          emergencySteward,
-          selectors[i]
+    for (uint256 i; i < roles.length; i++) {
+      for (uint256 j; j < selectors[i].length; j++) {
+        assertEq(
+          accessManager.getTargetFunctionRole(emergencySteward, selectors[i][j]),
+          roles[i],
+          'EmergencySteward selector role mapping'
         );
-        assertTrue(allowed, 'EmergencySteward admin canCall selector');
+        if (inputs.grantRoles && inputs.spokeLabels.length > 0) {
+          (bool allowed, ) = accessManager.canCall(
+            inputs.spokeConfiguratorAdmin,
+            emergencySteward,
+            selectors[i][j]
+          );
+          assertTrue(allowed, 'EmergencySteward admin canCall selector');
+        }
       }
     }
   }

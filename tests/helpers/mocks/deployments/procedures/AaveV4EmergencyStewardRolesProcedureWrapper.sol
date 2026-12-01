@@ -36,7 +36,15 @@ contract AaveV4EmergencyStewardRolesProcedureWrapper {
     );
   }
 
-  function getEmergencyStewardDomainAdminRoleSelectors() external pure returns (bytes4[] memory) {
-    return Roles.getEmergencyStewardDomainAdminRoleSelectors();
+  function getEmergencyStewardPauseRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getEmergencyStewardPauseRoleSelectors();
+  }
+
+  function getEmergencyStewardFreezeRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getEmergencyStewardFreezeRoleSelectors();
+  }
+
+  function getEmergencyStewardReleaseRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getEmergencyStewardReleaseRoleSelectors();
   }
 }
