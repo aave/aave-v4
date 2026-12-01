@@ -174,6 +174,8 @@ See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All
 
 The EmergencySteward holds 403 so `disableAssetBorrowing` can call `disableBorrowing`.
 
+`addDynamicReserveConfig` and `updateDynamicReserveConfig` (405) write the whole dynamic config: collateral factor, max liquidation bonus and liquidation fee. Grant 405 only to the DAO or to a contract that bounds every field, since it bypasses the field setters on 400, 409 and 410.
+
 #### `EmergencySteward` Roles (on EmergencySteward contract)
 
 | ID  | Name                                | Granted To             | Functions                                                                                                    |
