@@ -1,0 +1,50 @@
+tests/helpers/mocks/deployments/procedures/AaveV4HubConfiguratorRolesProcedureWrapper.sol
+  s_3f1f3b7597625f::t_b9331e6465e91d 51-52
+src/deployments/procedures/roles/AaveV4HubConfiguratorRolesProcedure.sol
+  s_3f1f3b7597625f::t_b9331e6465e91d 18,60-61
+tests/utils/RoleSelectors.sol
+  s_3f1f3b7597625f::t_b9331e6465e91d 21-22
+  s_3f1f3b7597625f::t_536c0e82755716 56-57
+tests/deployments/procedures/deploy/roles/AaveV4HubConfiguratorRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_b9331e6465e91d 131-132
+tests/deployments/procedures/deploy/roles/AaveV4AccessManagerRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_536c0e82755716 250-251
+  s_3f1f3b7597625f::t_b9331e6465e91d 147-148
+tests/utils/BatchTestProcedures.sol
+  s_3f1f3b7597625f::t_b9331e6465e91d 525-526
+  s_3f1f3b7597625f::t_536c0e82755716 593-594
+src/deployments/procedures/roles/AaveV4SpokeConfiguratorRolesProcedure.sol
+  s_3f1f3b7597625f::t_536c0e82755716 29,109-110
+src/deployments/procedures/roles/AaveV4AccessManagerRolesProcedure.sol
+  s_3f1f3b7597625f::t_b9331e6465e91d 27
+  s_3f1f3b7597625f::t_536c0e82755716 54-55
+tests/contracts/libraries/types/Roles.t.sol
+  s_3f1f3b7597625f::t_b9331e6465e91d 17
+  s_3f1f3b7597625f::t_536c0e82755716 33
+tests/deployments/procedures/deploy/roles/AaveV4SpokeConfiguratorRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_536c0e82755716 167-168
+tests/helpers/mocks/deployments/procedures/AaveV4SpokeConfiguratorRolesProcedureWrapper.sol
+  s_3f1f3b7597625f::t_536c0e82755716 75,80
+src/deployments/utils/libraries/Roles.sol
+  s_3f1f3b7597625f::t_536c0e82755716 78,299-300
+  s_3f1f3b7597625f::t_b9331e6465e91d 58,151-152
+src/deployments/README.md
+  s_3f1f3b7597625f::t_b9331e6465e91d 144
+  s_3f1f3b7597625f::t_536c0e82755716 160-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d78eb9d39e298950905e5e3534c709dd804339bd",
+  "prompts": {},
+  "sessions": {
+    "s_3f1f3b7597625f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9dde6a4b-e8c4-4ade-a5f6-c1abe81b43c4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
