@@ -56,13 +56,13 @@ interface IAaveOracle is IPriceOracle {
   /// @notice Returns the prices of multiple reserves.
   /// @dev Reverts if the price of one of the reserves is not greater than 0.
   /// @param reserveIds The identifiers of the reserves.
-  /// @return prices The prices of the reserves.
+  /// @return The prices of the reserves.
   function getReservesPrices(
     uint256[] calldata reserveIds
   ) external view returns (uint256[] memory);
 
   /// @notice Returns the price feed source of a reserve.
   /// @param reserveId The identifier of the reserve.
-  /// @return source The price feed source of the reserve.
+  /// @return The price feed source of the reserve.
   function getReserveSource(uint256 reserveId) external view returns (address);
 }

@@ -405,7 +405,7 @@ abstract contract AaveV4Payload {
   }
 
   /// @notice Executes all Position Manager configuration actions via delegatecall to the engine.
-  /// @dev PositionManager Role renouncements happen before Spoke registrations: renouncing requires the
+  /// @dev PositionManager role renouncements happen before Spoke registrations: renouncing requires the
   /// Spoke to still be registered on the position manager itself.
   function _executePositionManagerActions() internal {
     IAaveV4ConfigEngine.PositionManagerRoleRenouncement[]

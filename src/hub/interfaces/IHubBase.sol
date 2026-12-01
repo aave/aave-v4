@@ -144,7 +144,7 @@ interface IHubBase {
 
   /// @notice Refreshes premium accounting.
   /// @dev Only callable by active spokes.
-  /// @dev Asset and spoke premium must remain unchanged.
+  /// @dev Asset and spoke premium owed must remain unchanged (`restoredPremiumRay` must be zero).
   /// @dev Reverts if the spoke premium-to-drawn shares ratio exceeds its `riskPremiumThreshold`.
   /// @param assetId The identifier of the asset.
   /// @param premiumDelta The change in premium.
@@ -228,7 +228,7 @@ interface IHubBase {
   /// @return The decimals of the asset.
   function getAssetUnderlyingAndDecimals(uint256 assetId) external view returns (address, uint8);
 
-  /// @notice Calculates the current drawn index for the specified asset.
+  /// @notice Calculates the current drawn index of the specified asset.
   /// @param assetId The identifier of the asset.
   /// @return The current drawn index of the asset.
   function getAssetDrawnIndex(uint256 assetId) external view returns (uint256);
@@ -243,7 +243,7 @@ interface IHubBase {
   /// @return The amount of shares of the asset added.
   function getAddedShares(uint256 assetId) external view returns (uint256);
 
-  /// @notice Returns the amount of owed drawn and premium assets for the specified asset.
+  /// @notice Returns the amount of owed drawn and premium assets of the specified asset.
   /// @param assetId The identifier of the asset.
   /// @return The amount of owed drawn assets.
   /// @return The amount of owed premium assets.
@@ -254,7 +254,7 @@ interface IHubBase {
   /// @return The total amount of the assets owed.
   function getAssetTotalOwed(uint256 assetId) external view returns (uint256);
 
-  /// @notice Returns the amount of owed premium with full precision for specified asset.
+  /// @notice Returns the amount of owed premium with full precision of the specified asset.
   /// @param assetId The identifier of the asset.
   /// @return The amount of premium owed, expressed in asset units and scaled by RAY.
   function getAssetPremiumRay(uint256 assetId) external view returns (uint256);
@@ -270,7 +270,7 @@ interface IHubBase {
   /// @return The premium offset of the asset, expressed in asset units and scaled by RAY.
   function getAssetPremiumData(uint256 assetId) external view returns (uint256, int256);
 
-  /// @notice Returns the amount of available liquidity for the specified asset.
+  /// @notice Returns the amount of available liquidity of the specified asset.
   /// @param assetId The identifier of the asset.
   /// @return The amount of available liquidity.
   function getAssetLiquidity(uint256 assetId) external view returns (uint256);
@@ -294,7 +294,7 @@ interface IHubBase {
   /// @return The amount of added shares.
   function getSpokeAddedShares(uint256 assetId, address spoke) external view returns (uint256);
 
-  /// @notice Returns the amount of the specified assets owed to the Hub by the specified spoke.
+  /// @notice Returns the amount of the specified asset owed to the Hub by the specified spoke.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
   /// @return The amount of owed drawn assets.
@@ -307,7 +307,7 @@ interface IHubBase {
   /// @return The total amount of the asset owed.
   function getSpokeTotalOwed(uint256 assetId, address spoke) external view returns (uint256);
 
-  /// @notice Returns the amount of owed premium with full precision for specified asset and spoke.
+  /// @notice Returns the amount of owed premium with full precision of the specified asset by the specified Spoke.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
   /// @return The amount of owed premium assets, expressed in asset units and scaled by RAY.
@@ -319,7 +319,7 @@ interface IHubBase {
   /// @return The amount of drawn shares.
   function getSpokeDrawnShares(uint256 assetId, address spoke) external view returns (uint256);
 
-  /// @notice Returns the information regarding premium shares of the specified asset for the specified spoke.
+  /// @notice Returns the information regarding spoke's premium shares of the specified asset.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
   /// @return The amount of premium shares.
@@ -329,7 +329,7 @@ interface IHubBase {
     address spoke
   ) external view returns (uint256, int256);
 
-  /// @notice Returns the amount of a given spoke's deficit with full precision for the specified asset.
+  /// @notice Returns the amount of a given spoke's deficit with full precision of the specified asset.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
   /// @return The amount of deficit, expressed in asset units and scaled by RAY.

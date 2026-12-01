@@ -230,7 +230,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @dev The `msg.sender` must be the delegatee to perform this action on behalf of the user.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
-  /// @param reserveId The id of the reserve.
+  /// @param reserveId The identifier of the reserve.
   /// @param usingAsCollateral The new using as collateral status.
   /// @param onBehalfOf The address of the user.
   function setUsingAsCollateralOnBehalfOf(

@@ -55,7 +55,7 @@ interface IHubConfigurator {
   /// @notice Updates the liquidity fee of an asset on a specified Hub.
   /// @param hub The address of the Hub.
   /// @param assetId The identifier of the asset.
-  /// @param liquidityFee The new liquidity fee.
+  /// @param liquidityFee The new liquidity fee, expressed in BPS.
   function updateLiquidityFee(address hub, uint256 assetId, uint256 liquidityFee) external;
 
   /// @notice Updates the fee receiver of an asset on a specified Hub.
@@ -69,7 +69,7 @@ interface IHubConfigurator {
   /// @dev The fee receiver cannot be zero.
   /// @param hub The address of the Hub.
   /// @param assetId The identifier of the asset.
-  /// @param liquidityFee The new liquidity fee.
+  /// @param liquidityFee The new liquidity fee, expressed in BPS.
   /// @param feeReceiver The new fee receiver.
   function updateFeeConfig(
     address hub,

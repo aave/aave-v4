@@ -7,6 +7,7 @@ import {IIntentConsumer} from 'src/interfaces/IIntentConsumer.sol';
 
 /// @title ITokenizationSpoke
 /// @author Aave Labs
+/// @notice Interface for the TokenizationSpoke.
 interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
   /// @notice Intent data to deposit assets into the TokenizationSpoke.
   /// @param depositor The address of the user depositing assets.
@@ -70,7 +71,7 @@ interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
   event SetTokenizationSpokeImmutables(address indexed hub, uint256 indexed assetId);
 
   /// @notice Deposits assets into the TokenizationSpoke with a signature.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The parameters for the deposit.
   /// @param signature The EIP712-typed signed bytes for the deposit.
   /// @return The amount of shares minted.
@@ -80,7 +81,7 @@ interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
   ) external returns (uint256);
 
   /// @notice Mints shares of the TokenizationSpoke with a signature.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The parameters for the mint.
   /// @param signature The EIP712-typed signed bytes for the mint.
   /// @return The amount of assets deposited.
@@ -90,7 +91,7 @@ interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
   ) external returns (uint256);
 
   /// @notice Withdraws assets from the TokenizationSpoke with a signature.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The parameters for the withdraw.
   /// @param signature The EIP712-typed signed bytes for the withdraw.
   /// @return The amount of shares burnt.
@@ -100,7 +101,7 @@ interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
   ) external returns (uint256);
 
   /// @notice Redeems shares from the TokenizationSpoke with a signature.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The parameters for the redeem.
   /// @param signature The EIP712-typed signed bytes for the redeem.
   /// @return The amount of assets withdrawn.
@@ -147,7 +148,7 @@ interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
     bytes32 s
   ) external;
 
-  /// @notice Revokes the current nonce of caller at the `PERMIT_NONCE_NAMESPACE` key & increments the nonce at this key.
+  /// @notice Consumes the caller's current nonce in the `PERMIT_NONCE_NAMESPACE` key and increments it.
   /// @return The consumed keyed-nonce.
   function usePermitNonce() external returns (uint256);
 
@@ -166,7 +167,7 @@ interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
 
   /// @notice Returns the nonce namespace for share token EIP-2612 permit signatures.
   /// @dev Share token permits strictly use this dedicated namespace in the keyed-nonce system as the nonce key.
-  /// @dev Other vault intent operations can also use the this namespace as the nonce key.
+  /// @dev Other vault intent operations can also use this namespace as the nonce key.
   function PERMIT_NONCE_NAMESPACE() external pure returns (uint192);
 
   /// @notice Returns the type hash for the deposit intent.

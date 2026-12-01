@@ -5,7 +5,7 @@ import {IAccessManager} from 'src/dependencies/openzeppelin/IAccessManager.sol';
 
 /// @title IAccessManagerEnumerable
 /// @author Aave Labs
-/// @notice Interface for AccessManagerEnumerable extension.
+/// @notice Interface for the AccessManagerEnumerable extension.
 interface IAccessManagerEnumerable is IAccessManager {
   /// @notice Thrown when the role has not been labeled.
   error AccessManagerUnlabeledRole(uint64 roleId);

@@ -5,8 +5,8 @@ pragma solidity ^0.8.0;
 /// @author Aave Labs
 /// @notice Minimal interface for Multicall.
 interface IMulticall {
-  /// @notice Call multiple functions in the current contract and return the data from each if they all succeed.
+  /// @notice Calls multiple functions in the current contract and returns the data from each if they all succeed.
   /// @param data The encoded function data for each of the calls to make to this contract.
-  /// @return results The results from each of the calls passed in via data.
+  /// @return The results from each of the calls passed in via data.
   function multicall(bytes[] calldata data) external returns (bytes[] memory);
 }

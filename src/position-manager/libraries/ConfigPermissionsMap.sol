@@ -6,7 +6,7 @@ import {
   IConfigPositionManager
 } from 'src/position-manager/interfaces/IConfigPositionManager.sol';
 
-/// @title ConfigPermissions Library
+/// @title ConfigPermissionsMap library
 /// @author Aave Labs
 /// @notice Implements the bitmap logic to handle the ConfigPermissions configuration.
 library ConfigPermissionsMap {

@@ -152,7 +152,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   ) external returns (uint256, uint256);
 
   /// @notice Facilitates `repay` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
-  /// @dev Repay assets are pulled from `onBehalfOf`, prior approval to this gateway is required.
+  /// @dev Assets to repay are pulled from `onBehalfOf`; prior approval to this gateway is required.
   /// @dev Providing an amount greater than the user's current debt indicates a request to repay the maximum possible amount.
   /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
