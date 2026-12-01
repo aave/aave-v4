@@ -162,7 +162,7 @@ interface ITokenizationSpoke is IERC4626, IERC2612, IIntentConsumer {
   /// @notice Returns the identifier of the associated asset.
   function assetId() external view returns (uint256);
 
-  /// @notice Returns the maximum allowed spoke cap.
+  /// @notice Returns the maximum allowed Spoke cap.
   function MAX_ALLOWED_SPOKE_CAP() external view returns (uint40);
 
   /// @notice Returns the nonce namespace for share token EIP-2612 permit signatures.

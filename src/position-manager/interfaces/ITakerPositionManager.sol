@@ -190,7 +190,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
 
   /// @notice Executes a borrow on behalf of a user.
   /// @dev The caller must have sufficient borrow allowance from `onBehalfOf`.
-  /// @dev Using `type(uint256).max` as the amount is not supported, as borrow has no max-amount semantic and reverts.
+  /// @dev Using `type(uint256).max` is not supported as a sentinel value and the exact amount to borrow must be provided.
   /// @dev The caller receives the borrowed assets.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
@@ -211,7 +211,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @param reserveId The identifier of the reserve.
   /// @param owner The address of the owner.
   /// @param spender The address of the spender.
-  /// @return The amount of withdraw allowance.
+  /// @return The amount of withdraw allowance, or `type(uint256).max` if infinite.
   function withdrawAllowance(
     address spoke,
     uint256 reserveId,
@@ -224,7 +224,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @param reserveId The identifier of the reserve.
   /// @param owner The address of the owner.
   /// @param spender The address of the spender.
-  /// @return The amount of borrow allowance.
+  /// @return The amount of borrow allowance, or `type(uint256).max` if infinite.
   function borrowAllowance(
     address spoke,
     uint256 reserveId,

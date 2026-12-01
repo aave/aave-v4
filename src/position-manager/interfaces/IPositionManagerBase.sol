@@ -31,7 +31,7 @@ interface IPositionManagerBase is IRescuable, IMulticall {
   /// @dev The signature is consumed on the specified registered Spoke.
   /// @dev The given data is passed to the Spoke for the signature to be verified.
   /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
-  /// @param spoke The address of the registered spoke.
+  /// @param spoke The address of the registered Spoke.
   /// @param onBehalfOf The address of the user on whose behalf this position manager can act.
   /// @param approve True to approve the position manager, false to revoke approval.
   /// @param nonce The key-prefixed nonce for the signature.

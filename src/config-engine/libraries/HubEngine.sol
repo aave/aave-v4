@@ -11,7 +11,7 @@ import {IAaveV4ConfigEngine} from 'src/config-engine/interfaces/IAaveV4ConfigEng
 
 /// @title HubEngine
 /// @author Aave Labs
-/// @notice Library containing hub configurator logic for AaveV4ConfigEngine.
+/// @notice Library containing Hub configurator logic for AaveV4ConfigEngine.
 library HubEngine {
   using SafeCast for uint256;
 
@@ -347,7 +347,7 @@ library HubEngine {
     }
   }
 
-  /// @dev Updates spoke add/draw caps, calling the most specific configurator method
+  /// @dev Updates Spoke add/draw caps, calling the most specific configurator method
   /// depending on which caps changed (both, add-only, or draw-only).
   function _updateSpokeCaps(
     uint256 assetId,

@@ -17,22 +17,22 @@ interface ISpokeConfigurator {
   /// @param priceSource The new price source.
   function updateReservePriceSource(address spoke, uint256 reserveId, address priceSource) external;
 
-  /// @notice Updates the liquidation target health factor of a spoke.
+  /// @notice Updates the liquidation target health factor of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param targetHealthFactor The new liquidation target health factor.
   function updateLiquidationTargetHealthFactor(address spoke, uint256 targetHealthFactor) external;
 
-  /// @notice Updates the health factor for max liquidation bonus of a spoke.
+  /// @notice Updates the health factor for max liquidation bonus of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param healthFactorForMaxBonus The new health factor for max liquidation bonus.
   function updateHealthFactorForMaxBonus(address spoke, uint256 healthFactorForMaxBonus) external;
 
-  /// @notice Updates the liquidation bonus factor of a spoke.
+  /// @notice Updates the liquidation bonus factor of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param liquidationBonusFactor The new liquidation bonus factor.
   function updateLiquidationBonusFactor(address spoke, uint256 liquidationBonusFactor) external;
 
-  /// @notice Updates the liquidation config of a spoke.
+  /// @notice Updates the liquidation config of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param liquidationConfig The new liquidation config.
   function updateLiquidationConfig(
@@ -40,7 +40,7 @@ interface ISpokeConfigurator {
     ISpoke.LiquidationConfig calldata liquidationConfig
   ) external;
 
-  /// @notice Adds a new reserve to a spoke.
+  /// @notice Adds a new reserve to a Spoke.
   /// @dev The asset corresponding to the reserve must be already listed on the Hub.
   /// @dev The price source must implement IPriceFeed.
   /// @param spoke The address of the Spoke.
@@ -185,25 +185,25 @@ interface ISpokeConfigurator {
     ISpoke.DynamicReserveConfig calldata dynamicConfig
   ) external;
 
-  /// @notice Pauses all reserves of a spoke.
+  /// @notice Pauses all reserves of a Spoke.
   /// @param spoke The address of the Spoke.
   function pauseAllReserves(address spoke) external;
 
-  /// @notice Freezes all reserves of a spoke.
+  /// @notice Freezes all reserves of a Spoke.
   /// @param spoke The address of the Spoke.
   function freezeAllReserves(address spoke) external;
 
-  /// @notice Pauses a reserve of a spoke.
+  /// @notice Pauses a reserve of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   function pauseReserve(address spoke, uint256 reserveId) external;
 
-  /// @notice Freezes a reserve of a spoke.
+  /// @notice Freezes a reserve of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   function freezeReserve(address spoke, uint256 reserveId) external;
 
-  /// @notice Updates the active flag of a spoke's position manager.
+  /// @notice Updates the active flag of a Spoke's position manager.
   /// @param spoke The address of the Spoke.
   /// @param positionManager The address of the position manager.
   /// @param active The new active flag.

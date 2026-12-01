@@ -42,7 +42,7 @@ interface IAaveOracle is IPriceOracle {
 
   /// @notice Sets the address of the Spoke.
   /// @dev Can only be called once by the deployer.
-  /// @dev The spoke should be set before any other function is called.
+  /// @dev The Spoke should be set before any other function is called.
   /// @param spoke The address of the Spoke.
   function setSpoke(address spoke) external;
 
