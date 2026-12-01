@@ -56,8 +56,8 @@ contract AaveV4SpokeConfiguratorRolesProcedureWrapper {
     return Roles.getSpokeConfiguratorFreezeRoleSelectors();
   }
 
-  function getSpokeConfiguratorFlagReleaseRoleSelectors() external pure returns (bytes4[] memory) {
-    return Roles.getSpokeConfiguratorFlagReleaseRoleSelectors();
+  function getSpokeConfiguratorReleaseRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getSpokeConfiguratorReleaseRoleSelectors();
   }
 
   function getSpokeConfiguratorCollateralRoleSelectors() external pure returns (bytes4[] memory) {
@@ -96,7 +96,7 @@ contract AaveV4SpokeConfiguratorRolesProcedureWrapper {
     return Roles.getSpokeConfiguratorCollateralFactorRoleSelectors();
   }
 
-  function getSpokeConfiguratorPauseReleaseRoleSelectors() external pure returns (bytes4[] memory) {
-    return Roles.getSpokeConfiguratorPauseReleaseRoleSelectors();
+  function getSpokeConfiguratorPauseFlagRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getSpokeConfiguratorPauseFlagRoleSelectors();
   }
 }

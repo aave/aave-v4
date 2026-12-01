@@ -16,10 +16,10 @@ library AaveV4HubConfiguratorRolesProcedure {
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_LISTING_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_HALT_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE, admin);
-    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_RELEASE_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_RATES_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_CAPS_ROLE, admin);
-    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE, admin);
   }
 
   /// @notice Grants a specific HubConfigurator role to the given address.
@@ -63,8 +63,8 @@ library AaveV4HubConfiguratorRolesProcedure {
     setupHubConfiguratorRole(
       accessManager,
       hubConfigurator,
-      Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE,
-      Roles.getHubConfiguratorHaltReleaseRoleSelectors()
+      Roles.HUB_CONFIGURATOR_RELEASE_ROLE,
+      Roles.getHubConfiguratorReleaseRoleSelectors()
     );
     setupHubConfiguratorRole(
       accessManager,
@@ -81,8 +81,8 @@ library AaveV4HubConfiguratorRolesProcedure {
     setupHubConfiguratorRole(
       accessManager,
       hubConfigurator,
-      Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE,
-      Roles.getHubConfiguratorDeactivateRoleSelectors()
+      Roles.HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE,
+      Roles.getHubConfiguratorActiveFlagRoleSelectors()
     );
   }
 

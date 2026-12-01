@@ -142,10 +142,10 @@ See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All
 | 201 | HUB_CONFIGURATOR_LISTING_ROLE      | hubConfiguratorAdmin | addAsset, addAssetWithDecimals, addSpoke, addSpokeToAssets                                                                                                                        |
 | 202 | HUB_CONFIGURATOR_HALT_ROLE         | hubConfiguratorAdmin | haltAsset, haltSpoke, haltHub                                                                                                                                                     |
 | 203 | HUB_CONFIGURATOR_CAP_ZERO_ROLE     | hubConfiguratorAdmin | zeroAssetCaps, zeroSpokeCaps                                                                                                                                                      |
-| 204 | HUB_CONFIGURATOR_HALT_RELEASE_ROLE | hubConfiguratorAdmin | restoreAssetCaps, unhaltAsset, updateSpokeHalted, unhaltSpoke, restoreSpokeCaps, unhaltHub                                                                                        |
+| 204 | HUB_CONFIGURATOR_RELEASE_ROLE      | hubConfiguratorAdmin | restoreAssetCaps, unhaltAsset, updateSpokeHalted, unhaltSpoke, restoreSpokeCaps, unhaltHub                                                                                        |
 | 205 | HUB_CONFIGURATOR_RATES_ROLE        | hubConfiguratorAdmin | updateInterestRateData                                                                                                                                                            |
 | 206 | HUB_CONFIGURATOR_CAPS_ROLE         | hubConfiguratorAdmin | updateSpokeAddCap, updateSpokeDrawCap, updateSpokeCaps                                                                                                                            |
-| 207 | HUB_CONFIGURATOR_DEACTIVATE_ROLE   | hubConfiguratorAdmin | deactivateAsset, updateSpokeActive, deactivateSpoke                                                                                                                               |
+| 207 | HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE  | hubConfiguratorAdmin | deactivateAsset, updateSpokeActive, deactivateSpoke                                                                                                                               |
 
 #### `Spoke` Roles (on Spoke contract)
 
@@ -163,14 +163,14 @@ See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All
 | 401 | SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE | spokeConfiguratorAdmin, EmergencySteward contract | holdPaused, releasePaused, holdFrozen, releaseFrozen, holdZeroCollateralFactor, releaseZeroCollateralFactor               |
 | 402 | SPOKE_CONFIGURATOR_PAUSE_ROLE             | spokeConfiguratorAdmin                            | pauseReserve, pauseReserveAndZeroCF                                                                                       |
 | 403 | SPOKE_CONFIGURATOR_FREEZE_ROLE            | spokeConfiguratorAdmin, EmergencySteward contract | freezeReserve, disableBorrowing, zeroCollateralFactor                                                                     |
-| 404 | SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE      | spokeConfiguratorAdmin                            | unfreezeReserve, restoreCollateralFactor                                                                                  |
+| 404 | SPOKE_CONFIGURATOR_RELEASE_ROLE           | spokeConfiguratorAdmin                            | unfreezeReserve, restoreCollateralFactor                                                                                  |
 | 405 | SPOKE_CONFIGURATOR_COLLATERAL_ROLE        | spokeConfiguratorAdmin                            | updateCollateralRisk, addDynamicReserveConfig, updateDynamicReserveConfig                                                 |
 | 406 | SPOKE_CONFIGURATOR_LIQUIDATION_ROLE       | spokeConfiguratorAdmin                            | updateLiquidationTargetHealthFactor, updateHealthFactorForMaxBonus, updateLiquidationBonusFactor, updateLiquidationConfig |
 | 407 | SPOKE_CONFIGURATOR_LISTING_ROLE           | spokeConfiguratorAdmin                            | addReserve                                                                                                                |
 | 408 | SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE  | spokeConfiguratorAdmin                            | deactivatePositionManager                                                                                                 |
 | 409 | SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE   | spokeConfiguratorAdmin                            | updateFrozen, updateBorrowable, addMaxLiquidationBonus, updateMaxLiquidationBonus                                         |
 | 410 | SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE | spokeConfiguratorAdmin                            | addCollateralFactor, updateCollateralFactor                                                                               |
-| 411 | SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE     | spokeConfiguratorAdmin                            | updatePaused                                                                                                              |
+| 411 | SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE        | spokeConfiguratorAdmin                            | updatePaused                                                                                                              |
 
 The EmergencySteward holds 403 so `disableAssetBorrowing` can call `disableBorrowing`.
 

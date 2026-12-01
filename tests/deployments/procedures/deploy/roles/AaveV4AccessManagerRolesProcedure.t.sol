@@ -149,8 +149,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     );
     _assertRoleLabel(
       accessManager,
-      Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE,
-      'HUB_CONFIGURATOR_HALT_RELEASE_ROLE'
+      Roles.HUB_CONFIGURATOR_RELEASE_ROLE,
+      'HUB_CONFIGURATOR_RELEASE_ROLE'
     );
     _assertRoleLabel(
       accessManager,
@@ -160,8 +160,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     _assertRoleLabel(accessManager, Roles.HUB_CONFIGURATOR_CAPS_ROLE, 'HUB_CONFIGURATOR_CAPS_ROLE');
     _assertRoleLabel(
       accessManager,
-      Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE,
-      'HUB_CONFIGURATOR_DEACTIVATE_ROLE'
+      Roles.HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE,
+      'HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE'
     );
 
     // Spoke roles
@@ -227,8 +227,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     );
     _assertRoleLabel(
       accessManager,
-      Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE,
-      'SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE'
+      Roles.SPOKE_CONFIGURATOR_RELEASE_ROLE,
+      'SPOKE_CONFIGURATOR_RELEASE_ROLE'
     );
     _assertRoleLabel(
       accessManager,
@@ -262,8 +262,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     );
     _assertRoleLabel(
       accessManager,
-      Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE,
-      'SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE'
+      Roles.SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE,
+      'SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE'
     );
 
     // EmergencySteward roles

@@ -56,10 +56,10 @@ library Roles {
   uint64 public constant HUB_CONFIGURATOR_LISTING_ROLE = 201;
   uint64 public constant HUB_CONFIGURATOR_HALT_ROLE = 202;
   uint64 public constant HUB_CONFIGURATOR_CAP_ZERO_ROLE = 203;
-  uint64 public constant HUB_CONFIGURATOR_HALT_RELEASE_ROLE = 204;
+  uint64 public constant HUB_CONFIGURATOR_RELEASE_ROLE = 204;
   uint64 public constant HUB_CONFIGURATOR_RATES_ROLE = 205;
   uint64 public constant HUB_CONFIGURATOR_CAPS_ROLE = 206;
-  uint64 public constant HUB_CONFIGURATOR_DEACTIVATE_ROLE = 207;
+  uint64 public constant HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE = 207;
 
   // Spoke roles
   uint64 public constant SPOKE_DOMAIN_ADMIN_ROLE = 300;
@@ -71,14 +71,14 @@ library Roles {
   uint64 public constant SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE = 401;
   uint64 public constant SPOKE_CONFIGURATOR_PAUSE_ROLE = 402;
   uint64 public constant SPOKE_CONFIGURATOR_FREEZE_ROLE = 403;
-  uint64 public constant SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE = 404;
+  uint64 public constant SPOKE_CONFIGURATOR_RELEASE_ROLE = 404;
   uint64 public constant SPOKE_CONFIGURATOR_COLLATERAL_ROLE = 405;
   uint64 public constant SPOKE_CONFIGURATOR_LIQUIDATION_ROLE = 406;
   uint64 public constant SPOKE_CONFIGURATOR_LISTING_ROLE = 407;
   uint64 public constant SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE = 408;
   uint64 public constant SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE = 409;
   uint64 public constant SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE = 410;
-  uint64 public constant SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE = 411;
+  uint64 public constant SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE = 411;
 
   // EmergencySteward roles — granularize as needed with new roles appended
   uint64 public constant EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500;
@@ -156,8 +156,8 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the HubConfigurator Halt Release role.
-  function getHubConfiguratorHaltReleaseRoleSelectors() internal pure returns (bytes4[] memory) {
+  /// @notice Returns the function selectors associated with the HubConfigurator Release role.
+  function getHubConfiguratorReleaseRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](6);
     selectors[0] = IHubConfigurator.restoreAssetCaps.selector;
     selectors[1] = IHubConfigurator.unhaltAsset.selector;
@@ -184,8 +184,8 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the HubConfigurator Deactivate role.
-  function getHubConfiguratorDeactivateRoleSelectors() internal pure returns (bytes4[] memory) {
+  /// @notice Returns the function selectors associated with the HubConfigurator Active Flag role.
+  function getHubConfiguratorActiveFlagRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](3);
     selectors[0] = IHubConfigurator.deactivateAsset.selector;
     selectors[1] = IHubConfigurator.updateSpokeActive.selector;
@@ -262,8 +262,8 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the SpokeConfigurator Flag Release role.
-  function getSpokeConfiguratorFlagReleaseRoleSelectors() internal pure returns (bytes4[] memory) {
+  /// @notice Returns the function selectors associated with the SpokeConfigurator Release role.
+  function getSpokeConfiguratorReleaseRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](2);
     selectors[0] = ISpokeConfigurator.unfreezeReserve.selector;
     selectors[1] = ISpokeConfigurator.restoreCollateralFactor.selector;
@@ -333,8 +333,8 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the SpokeConfigurator Pause Release role.
-  function getSpokeConfiguratorPauseReleaseRoleSelectors() internal pure returns (bytes4[] memory) {
+  /// @notice Returns the function selectors associated with the SpokeConfigurator Pause Flag role.
+  function getSpokeConfiguratorPauseFlagRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](1);
     selectors[0] = ISpokeConfigurator.updatePaused.selector;
     return selectors;

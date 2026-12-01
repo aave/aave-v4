@@ -607,7 +607,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
 
     payload = new AaveV4PayloadWrapper(IAaveV4ConfigEngine(address(engine)));
     vm.prank(ADMIN);
-    accessManager.grantRole(Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE, address(payload), 0);
+    accessManager.grantRole(Roles.HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE, address(payload), 0);
 
     IAaveV4ConfigEngine.AssetDeactivation[]
       memory deactivations = new IAaveV4ConfigEngine.AssetDeactivation[](1);

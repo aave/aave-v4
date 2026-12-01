@@ -528,8 +528,8 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       'HUB_CONFIGURATOR_CAP_ZERO_ROLE'
     );
     assertEq(
-      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE),
-      'HUB_CONFIGURATOR_HALT_RELEASE_ROLE'
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_RELEASE_ROLE),
+      'HUB_CONFIGURATOR_RELEASE_ROLE'
     );
     assertEq(
       accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_RATES_ROLE),
@@ -540,8 +540,8 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       'HUB_CONFIGURATOR_CAPS_ROLE'
     );
     assertEq(
-      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE),
-      'HUB_CONFIGURATOR_DEACTIVATE_ROLE'
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE),
+      'HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE'
     );
 
     // Spoke roles
@@ -576,8 +576,8 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       'SPOKE_CONFIGURATOR_FREEZE_ROLE'
     );
     assertEq(
-      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE),
-      'SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE'
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_RELEASE_ROLE),
+      'SPOKE_CONFIGURATOR_RELEASE_ROLE'
     );
     assertEq(
       accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_COLLATERAL_ROLE),
@@ -604,8 +604,8 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       'SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE'
     );
     assertEq(
-      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE),
-      'SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE'
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE),
+      'SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE'
     );
 
     // EmergencySteward roles

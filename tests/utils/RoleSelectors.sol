@@ -20,14 +20,14 @@ library RoleSelectors {
     selectors[2] = Roles.getHubConfiguratorHaltRoleSelectors();
     roles[3] = Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE;
     selectors[3] = Roles.getHubConfiguratorCapZeroRoleSelectors();
-    roles[4] = Roles.HUB_CONFIGURATOR_HALT_RELEASE_ROLE;
-    selectors[4] = Roles.getHubConfiguratorHaltReleaseRoleSelectors();
+    roles[4] = Roles.HUB_CONFIGURATOR_RELEASE_ROLE;
+    selectors[4] = Roles.getHubConfiguratorReleaseRoleSelectors();
     roles[5] = Roles.HUB_CONFIGURATOR_RATES_ROLE;
     selectors[5] = Roles.getHubConfiguratorRatesRoleSelectors();
     roles[6] = Roles.HUB_CONFIGURATOR_CAPS_ROLE;
     selectors[6] = Roles.getHubConfiguratorCapsRoleSelectors();
-    roles[7] = Roles.HUB_CONFIGURATOR_DEACTIVATE_ROLE;
-    selectors[7] = Roles.getHubConfiguratorDeactivateRoleSelectors();
+    roles[7] = Roles.HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE;
+    selectors[7] = Roles.getHubConfiguratorActiveFlagRoleSelectors();
   }
 
   function spokeConfiguratorRoles()
@@ -45,8 +45,8 @@ library RoleSelectors {
     selectors[2] = Roles.getSpokeConfiguratorPauseRoleSelectors();
     roles[3] = Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE;
     selectors[3] = Roles.getSpokeConfiguratorFreezeRoleSelectors();
-    roles[4] = Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE;
-    selectors[4] = Roles.getSpokeConfiguratorFlagReleaseRoleSelectors();
+    roles[4] = Roles.SPOKE_CONFIGURATOR_RELEASE_ROLE;
+    selectors[4] = Roles.getSpokeConfiguratorReleaseRoleSelectors();
     roles[5] = Roles.SPOKE_CONFIGURATOR_COLLATERAL_ROLE;
     selectors[5] = Roles.getSpokeConfiguratorCollateralRoleSelectors();
     roles[6] = Roles.SPOKE_CONFIGURATOR_LIQUIDATION_ROLE;
@@ -59,8 +59,8 @@ library RoleSelectors {
     selectors[9] = Roles.getSpokeConfiguratorReserveSettersRoleSelectors();
     roles[10] = Roles.SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE;
     selectors[10] = Roles.getSpokeConfiguratorCollateralFactorRoleSelectors();
-    roles[11] = Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE;
-    selectors[11] = Roles.getSpokeConfiguratorPauseReleaseRoleSelectors();
+    roles[11] = Roles.SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE;
+    selectors[11] = Roles.getSpokeConfiguratorPauseFlagRoleSelectors();
   }
 
   function emergencyStewardRoles()

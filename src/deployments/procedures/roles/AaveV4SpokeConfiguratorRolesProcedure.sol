@@ -20,7 +20,7 @@ library AaveV4SpokeConfiguratorRolesProcedure {
     );
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_PAUSE_ROLE, admin);
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_FREEZE_ROLE, admin);
-    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE, admin);
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_RELEASE_ROLE, admin);
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_COLLATERAL_ROLE, admin);
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_LIQUIDATION_ROLE, admin);
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_LISTING_ROLE, admin);
@@ -35,7 +35,7 @@ library AaveV4SpokeConfiguratorRolesProcedure {
       Roles.SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE,
       admin
     );
-    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE, admin);
+    grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE, admin);
   }
 
   /// @notice Grants a specific SpokeConfigurator role to the given address.
@@ -82,8 +82,8 @@ library AaveV4SpokeConfiguratorRolesProcedure {
     setupSpokeConfiguratorRole(
       accessManager,
       spokeConfigurator,
-      Roles.SPOKE_CONFIGURATOR_FLAG_RELEASE_ROLE,
-      Roles.getSpokeConfiguratorFlagReleaseRoleSelectors()
+      Roles.SPOKE_CONFIGURATOR_RELEASE_ROLE,
+      Roles.getSpokeConfiguratorReleaseRoleSelectors()
     );
     setupSpokeConfiguratorRole(
       accessManager,
@@ -124,8 +124,8 @@ library AaveV4SpokeConfiguratorRolesProcedure {
     setupSpokeConfiguratorRole(
       accessManager,
       spokeConfigurator,
-      Roles.SPOKE_CONFIGURATOR_PAUSE_RELEASE_ROLE,
-      Roles.getSpokeConfiguratorPauseReleaseRoleSelectors()
+      Roles.SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE,
+      Roles.getSpokeConfiguratorPauseFlagRoleSelectors()
     );
   }
 

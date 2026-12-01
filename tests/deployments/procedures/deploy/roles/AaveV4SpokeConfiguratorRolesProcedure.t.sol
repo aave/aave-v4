@@ -134,8 +134,8 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[2], ISpokeConfigurator.zeroCollateralFactor.selector);
   }
 
-  function test_getSpokeConfiguratorFlagReleaseRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getSpokeConfiguratorFlagReleaseRoleSelectors();
+  function test_getSpokeConfiguratorReleaseRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorReleaseRoleSelectors();
     assertEq(selectors.length, 2);
     assertEq(selectors[0], ISpokeConfigurator.unfreezeReserve.selector);
     assertEq(selectors[1], ISpokeConfigurator.restoreCollateralFactor.selector);
@@ -186,8 +186,8 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[1], ISpokeConfigurator.updateCollateralFactor.selector);
   }
 
-  function test_getSpokeConfiguratorPauseReleaseRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getSpokeConfiguratorPauseReleaseRoleSelectors();
+  function test_getSpokeConfiguratorPauseFlagRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorPauseFlagRoleSelectors();
     assertEq(selectors.length, 1);
     assertEq(selectors[0], ISpokeConfigurator.updatePaused.selector);
   }

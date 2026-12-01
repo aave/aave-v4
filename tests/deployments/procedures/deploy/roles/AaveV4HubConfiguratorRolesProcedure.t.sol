@@ -135,8 +135,8 @@ contract AaveV4HubConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[1], IHubConfigurator.zeroSpokeCaps.selector);
   }
 
-  function test_getHubConfiguratorHaltReleaseRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getHubConfiguratorHaltReleaseRoleSelectors();
+  function test_getHubConfiguratorReleaseRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getHubConfiguratorReleaseRoleSelectors();
     assertEq(selectors.length, 6);
     assertEq(selectors[0], IHubConfigurator.restoreAssetCaps.selector);
     assertEq(selectors[1], IHubConfigurator.unhaltAsset.selector);
@@ -160,8 +160,8 @@ contract AaveV4HubConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[2], IHubConfigurator.updateSpokeCaps.selector);
   }
 
-  function test_getHubConfiguratorDeactivateRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getHubConfiguratorDeactivateRoleSelectors();
+  function test_getHubConfiguratorActiveFlagRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getHubConfiguratorActiveFlagRoleSelectors();
     assertEq(selectors.length, 3);
     assertEq(selectors[0], IHubConfigurator.deactivateAsset.selector);
     assertEq(selectors[1], IHubConfigurator.updateSpokeActive.selector);

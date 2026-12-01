@@ -52,8 +52,8 @@ contract AaveV4HubConfiguratorRolesProcedureWrapper {
     return Roles.getHubConfiguratorCapZeroRoleSelectors();
   }
 
-  function getHubConfiguratorHaltReleaseRoleSelectors() external pure returns (bytes4[] memory) {
-    return Roles.getHubConfiguratorHaltReleaseRoleSelectors();
+  function getHubConfiguratorReleaseRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorReleaseRoleSelectors();
   }
 
   function getHubConfiguratorRatesRoleSelectors() external pure returns (bytes4[] memory) {
@@ -64,7 +64,7 @@ contract AaveV4HubConfiguratorRolesProcedureWrapper {
     return Roles.getHubConfiguratorCapsRoleSelectors();
   }
 
-  function getHubConfiguratorDeactivateRoleSelectors() external pure returns (bytes4[] memory) {
-    return Roles.getHubConfiguratorDeactivateRoleSelectors();
+  function getHubConfiguratorActiveFlagRoleSelectors() external pure returns (bytes4[] memory) {
+    return Roles.getHubConfiguratorActiveFlagRoleSelectors();
   }
 }
