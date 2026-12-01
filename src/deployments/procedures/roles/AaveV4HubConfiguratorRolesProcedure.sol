@@ -15,7 +15,7 @@ library AaveV4HubConfiguratorRolesProcedure {
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_LISTING_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_HALT_ROLE, admin);
-    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE, admin);
+    grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_CAPS_BRAKE_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_RELEASE_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_RATES_ROLE, admin);
     grantHubConfiguratorRole(accessManager, Roles.HUB_CONFIGURATOR_CAPS_ROLE, admin);
@@ -57,8 +57,8 @@ library AaveV4HubConfiguratorRolesProcedure {
     setupHubConfiguratorRole(
       accessManager,
       hubConfigurator,
-      Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE,
-      Roles.getHubConfiguratorCapZeroRoleSelectors()
+      Roles.HUB_CONFIGURATOR_CAPS_BRAKE_ROLE,
+      Roles.getHubConfiguratorCapsBrakeRoleSelectors()
     );
     setupHubConfiguratorRole(
       accessManager,

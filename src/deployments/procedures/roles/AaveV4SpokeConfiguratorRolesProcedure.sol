@@ -26,7 +26,7 @@ library AaveV4SpokeConfiguratorRolesProcedure {
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_LISTING_ROLE, admin);
     grantSpokeConfiguratorRole(
       accessManager,
-      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE,
+      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE,
       admin
     );
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE, admin);
@@ -106,8 +106,8 @@ library AaveV4SpokeConfiguratorRolesProcedure {
     setupSpokeConfiguratorRole(
       accessManager,
       spokeConfigurator,
-      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE,
-      Roles.getSpokeConfiguratorPositionManagerRoleSelectors()
+      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE,
+      Roles.getSpokeConfiguratorPositionManagerBrakeRoleSelectors()
     );
     setupSpokeConfiguratorRole(
       accessManager,

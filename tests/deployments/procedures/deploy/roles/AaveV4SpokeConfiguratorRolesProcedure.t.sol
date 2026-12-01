@@ -164,8 +164,8 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[0], ISpokeConfigurator.addReserve.selector);
   }
 
-  function test_getSpokeConfiguratorPositionManagerRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getSpokeConfiguratorPositionManagerRoleSelectors();
+  function test_getSpokeConfiguratorPositionManagerBrakeRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getSpokeConfiguratorPositionManagerBrakeRoleSelectors();
     assertEq(selectors.length, 1);
     assertEq(selectors[0], ISpokeConfigurator.deactivatePositionManager.selector);
   }

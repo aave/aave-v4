@@ -144,8 +144,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     _assertRoleLabel(accessManager, Roles.HUB_CONFIGURATOR_HALT_ROLE, 'HUB_CONFIGURATOR_HALT_ROLE');
     _assertRoleLabel(
       accessManager,
-      Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE,
-      'HUB_CONFIGURATOR_CAP_ZERO_ROLE'
+      Roles.HUB_CONFIGURATOR_CAPS_BRAKE_ROLE,
+      'HUB_CONFIGURATOR_CAPS_BRAKE_ROLE'
     );
     _assertRoleLabel(
       accessManager,
@@ -247,8 +247,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     );
     _assertRoleLabel(
       accessManager,
-      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE,
-      'SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE'
+      Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE,
+      'SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE'
     );
     _assertRoleLabel(
       accessManager,

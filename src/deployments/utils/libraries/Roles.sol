@@ -55,7 +55,7 @@ library Roles {
   uint64 public constant HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200;
   uint64 public constant HUB_CONFIGURATOR_LISTING_ROLE = 201;
   uint64 public constant HUB_CONFIGURATOR_HALT_ROLE = 202;
-  uint64 public constant HUB_CONFIGURATOR_CAP_ZERO_ROLE = 203;
+  uint64 public constant HUB_CONFIGURATOR_CAPS_BRAKE_ROLE = 203;
   uint64 public constant HUB_CONFIGURATOR_RELEASE_ROLE = 204;
   uint64 public constant HUB_CONFIGURATOR_RATES_ROLE = 205;
   uint64 public constant HUB_CONFIGURATOR_CAPS_ROLE = 206;
@@ -75,7 +75,7 @@ library Roles {
   uint64 public constant SPOKE_CONFIGURATOR_COLLATERAL_ROLE = 405;
   uint64 public constant SPOKE_CONFIGURATOR_LIQUIDATION_ROLE = 406;
   uint64 public constant SPOKE_CONFIGURATOR_LISTING_ROLE = 407;
-  uint64 public constant SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE = 408;
+  uint64 public constant SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE = 408;
   uint64 public constant SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE = 409;
   uint64 public constant SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE = 410;
   uint64 public constant SPOKE_CONFIGURATOR_PAUSE_FLAG_ROLE = 411;
@@ -148,8 +148,8 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the HubConfigurator Cap Zero role.
-  function getHubConfiguratorCapZeroRoleSelectors() internal pure returns (bytes4[] memory) {
+  /// @notice Returns the function selectors associated with the HubConfigurator Caps Brake role.
+  function getHubConfiguratorCapsBrakeRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](2);
     selectors[0] = IHubConfigurator.zeroAssetCaps.selector;
     selectors[1] = IHubConfigurator.zeroSpokeCaps.selector;
@@ -296,8 +296,8 @@ library Roles {
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the SpokeConfigurator Position Manager role.
-  function getSpokeConfiguratorPositionManagerRoleSelectors()
+  /// @notice Returns the function selectors associated with the SpokeConfigurator Position Manager Brake role.
+  function getSpokeConfiguratorPositionManagerBrakeRoleSelectors()
     internal
     pure
     returns (bytes4[] memory)

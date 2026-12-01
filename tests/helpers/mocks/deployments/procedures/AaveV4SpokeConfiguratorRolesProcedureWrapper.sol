@@ -72,12 +72,12 @@ contract AaveV4SpokeConfiguratorRolesProcedureWrapper {
     return Roles.getSpokeConfiguratorListingRoleSelectors();
   }
 
-  function getSpokeConfiguratorPositionManagerRoleSelectors()
+  function getSpokeConfiguratorPositionManagerBrakeRoleSelectors()
     external
     pure
     returns (bytes4[] memory)
   {
-    return Roles.getSpokeConfiguratorPositionManagerRoleSelectors();
+    return Roles.getSpokeConfiguratorPositionManagerBrakeRoleSelectors();
   }
 
   function getSpokeConfiguratorReserveSettersRoleSelectors()

@@ -524,8 +524,8 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       'HUB_CONFIGURATOR_HALT_ROLE'
     );
     assertEq(
-      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE),
-      'HUB_CONFIGURATOR_CAP_ZERO_ROLE'
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_CAPS_BRAKE_ROLE),
+      'HUB_CONFIGURATOR_CAPS_BRAKE_ROLE'
     );
     assertEq(
       accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_RELEASE_ROLE),
@@ -592,8 +592,8 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       'SPOKE_CONFIGURATOR_LISTING_ROLE'
     );
     assertEq(
-      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE),
-      'SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE'
+      accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE),
+      'SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE'
     );
     assertEq(
       accessManager.getLabelOfRole(Roles.SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE),

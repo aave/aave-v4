@@ -18,8 +18,8 @@ library RoleSelectors {
     selectors[1] = Roles.getHubConfiguratorListingRoleSelectors();
     roles[2] = Roles.HUB_CONFIGURATOR_HALT_ROLE;
     selectors[2] = Roles.getHubConfiguratorHaltRoleSelectors();
-    roles[3] = Roles.HUB_CONFIGURATOR_CAP_ZERO_ROLE;
-    selectors[3] = Roles.getHubConfiguratorCapZeroRoleSelectors();
+    roles[3] = Roles.HUB_CONFIGURATOR_CAPS_BRAKE_ROLE;
+    selectors[3] = Roles.getHubConfiguratorCapsBrakeRoleSelectors();
     roles[4] = Roles.HUB_CONFIGURATOR_RELEASE_ROLE;
     selectors[4] = Roles.getHubConfiguratorReleaseRoleSelectors();
     roles[5] = Roles.HUB_CONFIGURATOR_RATES_ROLE;
@@ -53,8 +53,8 @@ library RoleSelectors {
     selectors[6] = Roles.getSpokeConfiguratorLiquidationRoleSelectors();
     roles[7] = Roles.SPOKE_CONFIGURATOR_LISTING_ROLE;
     selectors[7] = Roles.getSpokeConfiguratorListingRoleSelectors();
-    roles[8] = Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_ROLE;
-    selectors[8] = Roles.getSpokeConfiguratorPositionManagerRoleSelectors();
+    roles[8] = Roles.SPOKE_CONFIGURATOR_POSITION_MANAGER_BRAKE_ROLE;
+    selectors[8] = Roles.getSpokeConfiguratorPositionManagerBrakeRoleSelectors();
     roles[9] = Roles.SPOKE_CONFIGURATOR_RESERVE_SETTERS_ROLE;
     selectors[9] = Roles.getSpokeConfiguratorReserveSettersRoleSelectors();
     roles[10] = Roles.SPOKE_CONFIGURATOR_COLLATERAL_FACTOR_ROLE;

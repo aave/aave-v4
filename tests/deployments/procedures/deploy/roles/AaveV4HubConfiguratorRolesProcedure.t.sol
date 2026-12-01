@@ -128,8 +128,8 @@ contract AaveV4HubConfiguratorRolesProcedureTest is ProceduresBase {
     assertEq(selectors[2], IHubConfigurator.haltHub.selector);
   }
 
-  function test_getHubConfiguratorCapZeroRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getHubConfiguratorCapZeroRoleSelectors();
+  function test_getHubConfiguratorCapsBrakeRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getHubConfiguratorCapsBrakeRoleSelectors();
     assertEq(selectors.length, 2);
     assertEq(selectors[0], IHubConfigurator.zeroAssetCaps.selector);
     assertEq(selectors[1], IHubConfigurator.zeroSpokeCaps.selector);
