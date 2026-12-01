@@ -145,7 +145,7 @@ interface IHubBase {
   /// @notice Refreshes premium accounting.
   /// @dev Only callable by active Spokes.
   /// @dev Asset and Spoke premium owed must remain unchanged (`restoredPremiumRay` must be zero).
-  /// @dev Reverts if the Spoke premium-to-drawn shares ratio exceeds its `riskPremiumThreshold`.
+  /// @dev Reverts if the resulting Spoke premium-to-drawn shares ratio exceeds the limit set by its `riskPremiumThreshold` (see `SpokeConfig`).
   /// @param assetId The identifier of the asset.
   /// @param premiumDelta The change in premium.
   function refreshPremium(uint256 assetId, PremiumDelta calldata premiumDelta) external;
