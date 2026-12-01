@@ -571,12 +571,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
 
   /// @notice Allows updating the risk premium of a user position.
   /// @dev Caller must be `onBehalfOf`, an authorized position manager for `onBehalfOf`, or admin.
-  /// @param onBehalfOf The address of the user position being modified.
+  /// @param onBehalfOf The user's address of the position being modified.
   function updateUserRiskPremium(address onBehalfOf) external;
 
   /// @notice Allows updating the dynamic configuration for all collateral reserves of a user position.
   /// @dev Caller must be `onBehalfOf`, an authorized position manager for `onBehalfOf`, or admin.
-  /// @param onBehalfOf The address of the user position being modified.
+  /// @param onBehalfOf The user's address of the position being modified.
   function updateUserDynamicConfig(address onBehalfOf) external;
 
   /// @notice Enables a user to grant or revoke approval for a position manager.
