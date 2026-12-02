@@ -40,7 +40,7 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     manager.grantRole(SPOKE_MANAGER_ROLE, SPOKE_MANAGER, 0);
 
     // Set up ASSET_MANAGER_ROLE permissions
-    bytes4[] memory assetSelectors = new bytes4[](15);
+    bytes4[] memory assetSelectors = new bytes4[](13);
     assetSelectors[0] = IHubConfigurator.addAsset.selector;
     assetSelectors[1] = IHubConfigurator.addAssetWithDecimals.selector;
     assetSelectors[2] = IHubConfigurator.updateLiquidityFee.selector;
@@ -53,13 +53,11 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     assetSelectors[9] = IHubConfigurator.zeroAssetCaps.selector;
     assetSelectors[10] = IHubConfigurator.deactivateAsset.selector;
     assetSelectors[11] = IHubConfigurator.haltAsset.selector;
-    assetSelectors[12] = IHubConfigurator.unhaltAsset.selector;
-    assetSelectors[13] = IHubConfigurator.haltHub.selector;
-    assetSelectors[14] = IHubConfigurator.unhaltHub.selector;
+    assetSelectors[12] = IHubConfigurator.haltHub.selector;
     manager.setTargetFunctionRole(address(hubConfigurator), assetSelectors, ASSET_MANAGER_ROLE);
 
     // Set up SPOKE_MANAGER_ROLE permissions
-    bytes4[] memory spokeSelectors = new bytes4[](13);
+    bytes4[] memory spokeSelectors = new bytes4[](12);
     spokeSelectors[0] = IHubConfigurator.addSpoke.selector;
     spokeSelectors[1] = IHubConfigurator.addSpokeToAssets.selector;
     spokeSelectors[2] = IHubConfigurator.updateSpokeActive.selector;
@@ -70,9 +68,8 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     spokeSelectors[7] = IHubConfigurator.updateSpokeCaps.selector;
     spokeSelectors[8] = IHubConfigurator.deactivateSpoke.selector;
     spokeSelectors[9] = IHubConfigurator.haltSpoke.selector;
-    spokeSelectors[10] = IHubConfigurator.unhaltSpoke.selector;
-    spokeSelectors[11] = IHubConfigurator.resetSpokeCaps.selector;
-    spokeSelectors[12] = IHubConfigurator.zeroSpokeCaps.selector;
+    spokeSelectors[10] = IHubConfigurator.resetSpokeCaps.selector;
+    spokeSelectors[11] = IHubConfigurator.zeroSpokeCaps.selector;
     manager.setTargetFunctionRole(address(hubConfigurator), spokeSelectors, SPOKE_MANAGER_ROLE);
 
     vm.stopPrank();
@@ -146,11 +143,7 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     assetManagerCalldata.push(
       abi.encodeCall(IHubConfigurator.haltAsset, (address(hub1), underlying))
     );
-    assetManagerCalldata.push(
-      abi.encodeCall(IHubConfigurator.unhaltAsset, (address(hub1), underlying))
-    );
     assetManagerCalldata.push(abi.encodeCall(IHubConfigurator.haltHub, (address(hub1))));
-    assetManagerCalldata.push(abi.encodeCall(IHubConfigurator.unhaltHub, (address(hub1))));
   }
 
   function _buildSpokeManagerCalldata() internal {
@@ -218,9 +211,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     );
     spokeManagerCalldata.push(
       abi.encodeCall(IHubConfigurator.haltSpoke, (address(hub1), spokeAddr))
-    );
-    spokeManagerCalldata.push(
-      abi.encodeCall(IHubConfigurator.unhaltSpoke, (address(hub1), spokeAddr))
     );
     spokeManagerCalldata.push(
       abi.encodeCall(IHubConfigurator.resetSpokeCaps, (address(hub1), spokeAddr))
@@ -316,17 +306,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     assertTrue(config.halted);
   }
 
-  function test_assetManager_canCall_unhaltAsset() public {
-    vm.startPrank(ASSET_MANAGER);
-    hubConfigurator.haltAsset(address(hub1), underlying);
-    hubConfigurator.unhaltAsset(address(hub1), underlying);
-    vm.stopPrank();
-
-    for (uint256 i = 0; i < hub1.getSpokeCount(assetId); ++i) {
-      assertFalse(hub1.getSpokeConfig(assetId, hub1.getSpokeAddress(assetId, i)).halted);
-    }
-  }
-
   function test_assetManager_canCall_haltHub() public {
     vm.prank(ASSET_MANAGER);
     hubConfigurator.haltHub(address(hub1));
@@ -334,19 +313,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     for (uint256 id = 0; id < hub1.getAssetCount(); ++id) {
       for (uint256 i = 0; i < hub1.getSpokeCount(id); ++i) {
         assertTrue(hub1.getSpokeConfig(id, hub1.getSpokeAddress(id, i)).halted);
-      }
-    }
-  }
-
-  function test_assetManager_canCall_unhaltHub() public {
-    vm.startPrank(ASSET_MANAGER);
-    hubConfigurator.haltHub(address(hub1));
-    hubConfigurator.unhaltHub(address(hub1));
-    vm.stopPrank();
-
-    for (uint256 id = 0; id < hub1.getAssetCount(); ++id) {
-      for (uint256 i = 0; i < hub1.getSpokeCount(id); ++i) {
-        assertFalse(hub1.getSpokeConfig(id, hub1.getSpokeAddress(id, i)).halted);
       }
     }
   }
@@ -399,15 +365,13 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     assertEq(config.drawCap, 50);
   }
 
-  function test_spokeManager_canCall_unhaltSpoke() public {
-    vm.startPrank(SPOKE_MANAGER);
+  function test_spokeManager_canCall_haltSpoke() public {
+    vm.prank(SPOKE_MANAGER);
     hubConfigurator.haltSpoke(address(hub1), spokeAddr);
-    hubConfigurator.unhaltSpoke(address(hub1), spokeAddr);
-    vm.stopPrank();
 
     for (uint256 i = 0; i < hub1.getAssetCount(); ++i) {
       if (hub1.isSpokeListed(i, spokeAddr)) {
-        assertFalse(hub1.getSpokeConfig(i, spokeAddr).halted);
+        assertTrue(hub1.getSpokeConfig(i, spokeAddr).halted);
       }
     }
   }

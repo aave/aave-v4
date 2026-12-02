@@ -4,7 +4,6 @@ pragma solidity 0.8.28;
 import {IERC20Metadata} from 'src/dependencies/openzeppelin/IERC20Metadata.sol';
 import {AccessManagedUpgradeable} from 'src/dependencies/openzeppelin-upgradeable/AccessManagedUpgradeable.sol';
 import {SafeCast} from 'src/dependencies/openzeppelin/SafeCast.sol';
-import {BulkLeversMap} from 'src/libraries/BulkLeversMap.sol';
 import {IHub} from 'src/hub/interfaces/IHub.sol';
 import {IAssetInterestRateStrategy} from 'src/hub/interfaces/IAssetInterestRateStrategy.sol';
 import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
@@ -15,11 +14,6 @@ import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
 /// @dev Must be granted permission by the Hub.
 abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator {
   using SafeCast for uint256;
-
-  /// @dev Map of Hub addresses, asset identifiers and Spoke addresses to the bulk levers holding the halted flag,
-  /// as a `BulkLeversMap` bitmap.
-  mapping(address hub => mapping(uint256 assetId => mapping(address spoke => uint8 bulkLevers)))
-    internal _haltedByBulkLevers;
 
   /// @dev To be overridden by the inheriting HubConfigurator instance contract.
   function initialize(address authority) external virtual;
@@ -198,28 +192,12 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetId = targetHub.getAssetId(underlying);
     uint256 spokesCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokesCount; ++i) {
-      _holdHalted(
+      _updateSpokeHalted(
         targetHub,
         underlying,
         assetId,
         targetHub.getSpokeAddress(assetId, i),
-        BulkLeversMap.ASSET_MASK
-      );
-    }
-  }
-
-  /// @inheritdoc IHubConfigurator
-  function unhaltAsset(address hub, address underlying) external restricted {
-    IHub targetHub = IHub(hub);
-    uint256 assetId = targetHub.getAssetId(underlying);
-    uint256 spokesCount = targetHub.getSpokeCount(assetId);
-    for (uint256 i = 0; i < spokesCount; ++i) {
-      _releaseHalted(
-        targetHub,
-        underlying,
-        assetId,
-        targetHub.getSpokeAddress(assetId, i),
-        BulkLeversMap.ASSET_MASK
+        true
       );
     }
   }
@@ -268,13 +246,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     bool halted
   ) external restricted {
     IHub targetHub = IHub(hub);
-    uint256 assetId = targetHub.getAssetId(underlying);
-    delete _haltedByBulkLevers[hub][assetId][spoke];
-    IHub.SpokeConfig memory config = targetHub.getSpokeConfig(assetId, spoke);
-    bool oldHalted = config.halted;
-    config.halted = halted;
-    targetHub.updateSpokeConfig(assetId, spoke, config);
-    emit SpokeHaltedUpdated(hub, underlying, assetId, spoke, oldHalted, halted);
+    _updateSpokeHalted(targetHub, underlying, targetHub.getAssetId(underlying), spoke, halted);
   }
 
   /// @inheritdoc IHubConfigurator
@@ -368,30 +340,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetCount = targetHub.getAssetCount();
     for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
       if (targetHub.isSpokeListed(assetId, spoke)) {
-        _holdHalted(
-          targetHub,
-          _getUnderlying(targetHub, assetId),
-          assetId,
-          spoke,
-          BulkLeversMap.SPOKE_MASK
-        );
-      }
-    }
-  }
-
-  /// @inheritdoc IHubConfigurator
-  function unhaltSpoke(address hub, address spoke) external restricted {
-    IHub targetHub = IHub(hub);
-    uint256 assetCount = targetHub.getAssetCount();
-    for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
-      if (targetHub.isSpokeListed(assetId, spoke)) {
-        _releaseHalted(
-          targetHub,
-          _getUnderlying(targetHub, assetId),
-          assetId,
-          spoke,
-          BulkLeversMap.SPOKE_MASK
-        );
+        _updateSpokeHalted(targetHub, _getUnderlying(targetHub, assetId), assetId, spoke, true);
       }
     }
   }
@@ -449,48 +398,15 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
       address underlying = _getUnderlying(targetHub, assetId);
       uint256 spokesCount = targetHub.getSpokeCount(assetId);
       for (uint256 i = 0; i < spokesCount; ++i) {
-        _holdHalted(
+        _updateSpokeHalted(
           targetHub,
           underlying,
           assetId,
           targetHub.getSpokeAddress(assetId, i),
-          BulkLeversMap.HUB_MASK
+          true
         );
       }
     }
-  }
-
-  /// @inheritdoc IHubConfigurator
-  function unhaltHub(address hub) external restricted {
-    IHub targetHub = IHub(hub);
-    uint256 assetCount = targetHub.getAssetCount();
-    for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
-      address underlying = _getUnderlying(targetHub, assetId);
-      uint256 spokesCount = targetHub.getSpokeCount(assetId);
-      for (uint256 i = 0; i < spokesCount; ++i) {
-        _releaseHalted(
-          targetHub,
-          underlying,
-          assetId,
-          targetHub.getSpokeAddress(assetId, i),
-          BulkLeversMap.HUB_MASK
-        );
-      }
-    }
-  }
-
-  /// @inheritdoc IHubConfigurator
-  function getHaltedByBulkLevers(
-    address hub,
-    address underlying,
-    address spoke
-  ) external view returns (bool, bool, bool) {
-    uint8 bulkLevers = _haltedByBulkLevers[hub][IHub(hub).getAssetId(underlying)][spoke];
-    return (
-      BulkLeversMap.isHeld(bulkLevers, BulkLeversMap.ASSET_MASK),
-      BulkLeversMap.isHeld(bulkLevers, BulkLeversMap.SPOKE_MASK),
-      BulkLeversMap.isHeld(bulkLevers, BulkLeversMap.HUB_MASK)
-    );
   }
 
   function _addAsset(
@@ -603,50 +519,18 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     emit SpokeActiveUpdated(address(hub), underlying, assetId, spoke, oldActive, active);
   }
 
-  /// @dev Sets the halted flag if not set, and records `mask` as holding it per `BulkLeversMap.brake`.
-  function _holdHalted(
+  function _updateSpokeHalted(
     IHub hub,
     address underlying,
     uint256 assetId,
     address spoke,
-    uint8 mask
+    bool halted
   ) internal {
     IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
-    bool haltedUpdated = !config.halted;
-    if (haltedUpdated) {
-      config.halted = true;
-      hub.updateSpokeConfig(assetId, spoke, config);
-      emit SpokeHaltedUpdated(address(hub), underlying, assetId, spoke, false, true);
-    }
-    _haltedByBulkLevers[address(hub)][assetId][spoke] = BulkLeversMap.brake(
-      _haltedByBulkLevers[address(hub)][assetId][spoke],
-      mask,
-      haltedUpdated
-    );
-  }
-
-  /// @dev Clears the halted flag once no bulk lever holds it.
-  function _releaseHalted(
-    IHub hub,
-    address underlying,
-    uint256 assetId,
-    address spoke,
-    uint8 mask
-  ) internal {
-    (uint8 bulkLevers, bool released) = BulkLeversMap.release(
-      _haltedByBulkLevers[address(hub)][assetId][spoke],
-      mask
-    );
-    _haltedByBulkLevers[address(hub)][assetId][spoke] = bulkLevers;
-    if (!released) {
-      return;
-    }
-    IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
-    if (config.halted) {
-      config.halted = false;
-      hub.updateSpokeConfig(assetId, spoke, config);
-      emit SpokeHaltedUpdated(address(hub), underlying, assetId, spoke, true, false);
-    }
+    bool oldHalted = config.halted;
+    config.halted = halted;
+    hub.updateSpokeConfig(assetId, spoke, config);
+    emit SpokeHaltedUpdated(address(hub), underlying, assetId, spoke, oldHalted, halted);
   }
 
   /// @dev Zeroes the caps unless both are already zero.

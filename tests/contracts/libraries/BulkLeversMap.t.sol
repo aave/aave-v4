@@ -7,9 +7,8 @@ import {BulkLeversMapWrapper} from 'tests/helpers/mocks/BulkLeversMapWrapper.sol
 contract BulkLeversMapTest is Test {
   uint8 internal constant ASSET_MASK = 0x01;
   uint8 internal constant SPOKE_MASK = 0x02;
-  uint8 internal constant HUB_MASK = 0x04;
   uint8 internal constant RESERVE_MASK = 0x08;
-  uint8 internal constant ALL_MASKS = ASSET_MASK | SPOKE_MASK | HUB_MASK;
+  uint8 internal constant ALL_MASKS = ASSET_MASK | SPOKE_MASK | RESERVE_MASK;
 
   BulkLeversMapWrapper internal w;
 
@@ -20,7 +19,6 @@ contract BulkLeversMapTest is Test {
   function test_constants() public view {
     assertEq(w.ASSET_MASK(), ASSET_MASK);
     assertEq(w.SPOKE_MASK(), SPOKE_MASK);
-    assertEq(w.HUB_MASK(), HUB_MASK);
     assertEq(w.RESERVE_MASK(), RESERVE_MASK);
   }
 
@@ -129,7 +127,7 @@ contract BulkLeversMapTest is Test {
     assertEq(cleared, expectedCleared);
   }
 
-  /// @dev Returns one of the three bulk lever masks, chosen by `lever`.
+  /// @dev Returns one of three lever masks, chosen by `lever`.
   function _mask(uint256 lever) internal pure returns (uint8) {
     uint256 index = lever % 3;
     return
@@ -137,6 +135,6 @@ contract BulkLeversMapTest is Test {
         ? ASSET_MASK
         : index == 1
           ? SPOKE_MASK
-          : HUB_MASK;
+          : RESERVE_MASK;
   }
 }

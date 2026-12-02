@@ -12,10 +12,6 @@ contract BulkLeversMapWrapper {
     return BulkLeversMap.SPOKE_MASK;
   }
 
-  function HUB_MASK() external pure returns (uint8) {
-    return BulkLeversMap.HUB_MASK;
-  }
-
   function RESERVE_MASK() external pure returns (uint8) {
     return BulkLeversMap.RESERVE_MASK;
   }

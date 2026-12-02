@@ -885,239 +885,7 @@ contract HubConfiguratorTest is Base {
     for (uint256 i; i < spokeAddresses.length; i++) {
       IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, spokeAddresses[i]);
       assertEq(spokeConfig.halted, true);
-      _assertHaltedByBulkLevers(_assetId, spokeAddresses[i], true, false);
     }
-  }
-
-  function test_haltAsset_skipsSpokesAlreadyHalted() public {
-    address haltedSpoke = spokeAddresses[0];
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-
-    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, haltedSpoke);
-    vm.expectCall(
-      address(hub1),
-      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, haltedSpoke, spokeConfig)),
-      0
-    );
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertTrue(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted);
-      _assertHaltedByBulkLevers(
-        _assetId,
-        spokeAddresses[i],
-        spokeAddresses[i] != haltedSpoke,
-        false
-      );
-    }
-  }
-
-  function test_unhaltAsset_revertsWith_AccessManagedUnauthorized() public {
-    vm.expectRevert(
-      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
-    );
-    vm.prank(alice);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-  }
-
-  function test_unhaltAsset() public {
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-
-    assertEq(hub1.getSpokeCount(_assetId), spokeAddresses.length, 'spoke count');
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, spokeAddresses[i]);
-      spokeConfig.halted = false;
-      vm.expectCall(
-        address(hub1),
-        abi.encodeCall(IHub.updateSpokeConfig, (_assetId, spokeAddresses[i], spokeConfig))
-      );
-    }
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      _expectSpokeHaltedEvent(_assetId, hub1.getSpokeAddress(_assetId, i), false);
-    }
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, spokeAddresses[i]);
-      assertEq(spokeConfig.halted, false);
-      _assertHaltedByBulkLevers(_assetId, spokeAddresses[i], false, false);
-    }
-  }
-
-  function test_unhaltAsset_afterRepeatedHaltAsset() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertFalse(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted);
-    }
-  }
-
-  function test_unhaltAsset_keepsSpokesHaltedBeforeHaltAsset() public {
-    address haltedSpoke = spokeAddresses[0];
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertEq(
-        hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted,
-        spokeAddresses[i] == haltedSpoke
-      );
-    }
-  }
-
-  function test_unhaltAsset_keepsSpokesHaltedThroughUpdateSpokeHalted() public {
-    address haltedSpoke = spokeAddresses[1];
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-    _assertHaltedByBulkLevers(_assetId, haltedSpoke, false, false);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertEq(
-        hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted,
-        spokeAddresses[i] == haltedSpoke
-      );
-    }
-  }
-
-  function test_unhaltAsset_keepsSpokesHaltedThroughHaltSpoke() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke1));
-    _assertHaltedByBulkLevers(_assetId, address(spoke1), true, true);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertEq(
-        hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted,
-        spokeAddresses[i] == address(spoke1)
-      );
-    }
-    _assertHaltedByBulkLevers(_assetId, address(spoke1), false, true);
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke1));
-
-    assertFalse(hub1.getSpokeConfig(_assetId, address(spoke1)).halted);
-    _assertHaltedByBulkLevers(_assetId, address(spoke1), false, false);
-  }
-
-  function test_unhaltAsset_skipsSpokesUnhaltedOnHub() public {
-    address unhaltedSpoke = spokeAddresses[0];
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    IHub.SpokeConfig memory spokeConfig = _unhaltOnHub(_assetId, unhaltedSpoke);
-
-    vm.expectCall(
-      address(hub1),
-      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, unhaltedSpoke, spokeConfig)),
-      0
-    );
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertFalse(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted);
-    }
-  }
-
-  function test_unhaltAsset_skipsSpokesNotHaltedByHaltAsset() public {
-    address haltedSpoke = spokeAddresses[0];
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-
-    vm.expectCall(address(hub1), abi.encodeWithSelector(IHub.updateSpokeConfig.selector), 0);
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-
-    assertTrue(hub1.getSpokeConfig(_assetId, haltedSpoke).halted);
-  }
-
-  function test_unhaltAsset_leavesOtherAssetsHalted() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.haltAsset(address(hub1), address(tokenList.weth));
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    for (uint256 i; i < hub1.getSpokeCount(wethAssetId); ++i) {
-      assertTrue(hub1.getSpokeConfig(wethAssetId, hub1.getSpokeAddress(wethAssetId, i)).halted);
-    }
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertFalse(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted);
-    }
-  }
-
-  function test_getHaltedByBulkLevers() public {
-    address spokeAddress = address(spoke3);
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, false, false);
-
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, true, false);
-
-    hubConfigurator.haltSpoke(address(hub1), spokeAddress);
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, true, true);
-
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, false, true);
-
-    hubConfigurator.unhaltSpoke(address(hub1), spokeAddress);
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, false, false);
-
-    hubConfigurator.haltHub(address(hub1));
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, false, false, true);
-
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.haltSpoke(address(hub1), spokeAddress);
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, true, true, true);
-
-    hubConfigurator.unhaltHub(address(hub1));
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, true, true, false);
-
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.unhaltSpoke(address(hub1), spokeAddress);
-    _assertHaltedByBulkLevers(_assetId, spokeAddress, false, false, false);
-    vm.stopPrank();
-  }
-
-  function _assertHaltedByBulkLevers(
-    uint256 assetId,
-    address spokeAddress,
-    bool byHaltAsset,
-    bool byHaltSpoke
-  ) internal view {
-    _assertHaltedByBulkLevers(assetId, spokeAddress, byHaltAsset, byHaltSpoke, false);
-  }
-
-  function _assertHaltedByBulkLevers(
-    uint256 assetId,
-    address spokeAddress,
-    bool byHaltAsset,
-    bool byHaltSpoke,
-    bool byHaltHub
-  ) internal view {
-    (bool haltedByHaltAsset, bool haltedByHaltSpoke, bool haltedByHaltHub) = hubConfigurator
-      .getHaltedByBulkLevers(address(hub1), _hub1Underlying(assetId), spokeAddress);
-    assertEq(haltedByHaltAsset, byHaltAsset, 'halted by haltAsset');
-    assertEq(haltedByHaltSpoke, byHaltSpoke, 'halted by haltSpoke');
-    assertEq(haltedByHaltHub, byHaltHub, 'halted by haltHub');
   }
 
   function test_addSpoke_revertsWith_AccessManagedUnauthorized() public {
@@ -1528,170 +1296,7 @@ contract HubConfiguratorTest is Base {
     for (uint256 assetId = 0; assetId < 4; ++assetId) {
       IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(assetId, address(spoke3));
       assertEq(spokeConfig.halted, true);
-      _assertHaltedByBulkLevers(assetId, address(spoke3), false, true);
     }
-  }
-
-  function test_haltSpoke_skipsAssetsAlreadyHalted() public {
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, address(spoke3), true);
-
-    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, address(spoke3));
-    vm.expectCall(
-      address(hub1),
-      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, address(spoke3), spokeConfig)),
-      0
-    );
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertTrue(hub1.getSpokeConfig(assetId, address(spoke3)).halted);
-      _assertHaltedByBulkLevers(assetId, address(spoke3), false, assetId != _assetId);
-    }
-  }
-
-  function test_unhaltSpoke_revertsWith_AccessManagedUnauthorized() public {
-    vm.expectRevert(
-      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
-    );
-    vm.prank(alice);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-  }
-
-  function test_unhaltSpoke() public {
-    /// @dev Spoke3 is listed on hub1 on 4 assets: dai, weth, wbtc, usdx
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      IHub.SpokeConfig memory expectedSpokeConfig = hub1.getSpokeConfig(assetId, address(spoke3));
-      expectedSpokeConfig.halted = false;
-      vm.expectCall(
-        address(hub1),
-        abi.encodeCall(IHub.updateSpokeConfig, (assetId, address(spoke3), expectedSpokeConfig))
-      );
-      _expectSpokeHaltedEvent(assetId, address(spoke3), false);
-    }
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertFalse(hub1.getSpokeConfig(assetId, address(spoke3)).halted);
-      _assertHaltedByBulkLevers(assetId, address(spoke3), false, false);
-    }
-  }
-
-  function test_unhaltSpoke_afterRepeatedHaltSpoke() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-    vm.stopPrank();
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertFalse(hub1.getSpokeConfig(assetId, address(spoke3)).halted);
-    }
-  }
-
-  function test_unhaltSpoke_keepsAssetsHaltedBeforeHaltSpoke() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, address(spoke3), true);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-    vm.stopPrank();
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertEq(hub1.getSpokeConfig(assetId, address(spoke3)).halted, assetId == _assetId);
-    }
-  }
-
-  function test_unhaltSpoke_keepsAssetsHaltedThroughUpdateSpokeHalted() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, address(spoke3), true);
-    _assertHaltedByBulkLevers(_assetId, address(spoke3), false, false);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-    vm.stopPrank();
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertEq(hub1.getSpokeConfig(assetId, address(spoke3)).halted, assetId == _assetId);
-    }
-  }
-
-  function test_unhaltSpoke_keepsAssetsHaltedThroughHaltAsset() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    _assertHaltedByBulkLevers(_assetId, address(spoke3), true, true);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-    vm.stopPrank();
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertEq(hub1.getSpokeConfig(assetId, address(spoke3)).halted, assetId == _assetId);
-    }
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertFalse(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted);
-    }
-  }
-
-  function test_unhaltSpoke_skipsAssetsNotHaltedByHaltSpoke() public {
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-
-    vm.expectCall(address(hub1), abi.encodeWithSelector(IHub.updateSpokeConfig.selector), 0);
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-
-    assertTrue(hub1.getSpokeConfig(_assetId, address(spoke3)).halted);
-    _assertHaltedByBulkLevers(_assetId, address(spoke3), true, false);
-  }
-
-  function test_unhaltSpoke_skipsAssetsUnhaltedOnHub() public {
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    IHub.SpokeConfig memory spokeConfig = _unhaltOnHub(_assetId, address(spoke3));
-
-    vm.expectCall(
-      address(hub1),
-      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, address(spoke3), spokeConfig)),
-      0
-    );
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertFalse(hub1.getSpokeConfig(assetId, address(spoke3)).halted);
-    }
-  }
-
-  function test_unhaltSpoke_leavesOtherSpokesHalted() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke1));
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-    vm.stopPrank();
-
-    assertTrue(hub1.getSpokeConfig(_assetId, address(spoke1)).halted);
-    assertFalse(hub1.getSpokeConfig(_assetId, address(spoke3)).halted);
-  }
-
-  /// @dev Unhalts a Spoke directly on the Hub, bypassing the configurator, and returns its new config.
-  function _unhaltOnHub(
-    uint256 assetId,
-    address spokeAddress
-  ) internal returns (IHub.SpokeConfig memory) {
-    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(assetId, spokeAddress);
-    spokeConfig.halted = false;
-    vm.prank(HUB_ADMIN);
-    hub1.updateSpokeConfig(assetId, spokeAddress, spokeConfig);
-    return spokeConfig;
   }
 
   function test_haltHub_revertsWith_AccessManagedUnauthorized() public {
@@ -1721,183 +1326,6 @@ contract HubConfiguratorTest is Base {
 
     for (uint256 k; k < assetIds.length; ++k) {
       assertTrue(hub1.getSpokeConfig(assetIds[k], spokes[k]).halted);
-      _assertHaltedByBulkLevers(assetIds[k], spokes[k], false, false, true);
-    }
-  }
-
-  function test_haltHub_skipsSpokesAlreadyHalted() public {
-    address haltedSpoke = spokeAddresses[0];
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-
-    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, haltedSpoke);
-    vm.expectCall(
-      address(hub1),
-      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, haltedSpoke, spokeConfig)),
-      0
-    );
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-
-    (uint256[] memory assetIds, address[] memory spokes) = _hub1Pairs();
-    for (uint256 k; k < assetIds.length; ++k) {
-      assertTrue(hub1.getSpokeConfig(assetIds[k], spokes[k]).halted);
-      bool haltedBefore = assetIds[k] == _assetId && spokes[k] == haltedSpoke;
-      _assertHaltedByBulkLevers(assetIds[k], spokes[k], false, false, !haltedBefore);
-    }
-  }
-
-  function test_unhaltHub_revertsWith_AccessManagedUnauthorized() public {
-    vm.expectRevert(
-      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
-    );
-    vm.prank(alice);
-    hubConfigurator.unhaltHub(address(hub1));
-  }
-
-  function test_unhaltHub() public {
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-
-    (uint256[] memory assetIds, address[] memory spokes) = _hub1Pairs();
-    for (uint256 k; k < assetIds.length; ++k) {
-      IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(assetIds[k], spokes[k]);
-      spokeConfig.halted = false;
-      vm.expectCall(
-        address(hub1),
-        abi.encodeCall(IHub.updateSpokeConfig, (assetIds[k], spokes[k], spokeConfig))
-      );
-      _expectSpokeHaltedEvent(assetIds[k], spokes[k], false);
-    }
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltHub(address(hub1));
-
-    for (uint256 k; k < assetIds.length; ++k) {
-      assertFalse(hub1.getSpokeConfig(assetIds[k], spokes[k]).halted);
-      _assertHaltedByBulkLevers(assetIds[k], spokes[k], false, false, false);
-    }
-  }
-
-  function test_unhaltHub_afterRepeatedHaltHub() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-    hubConfigurator.haltHub(address(hub1));
-    hubConfigurator.unhaltHub(address(hub1));
-    vm.stopPrank();
-
-    _assertHub1Halted(type(uint256).max, address(0));
-  }
-
-  function test_unhaltHub_keepsSpokesHaltedBeforeHaltHub() public {
-    address haltedSpoke = spokeAddresses[0];
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-    hubConfigurator.haltHub(address(hub1));
-    hubConfigurator.unhaltHub(address(hub1));
-    vm.stopPrank();
-
-    _assertOnlyPairHalted(_assetId, haltedSpoke);
-  }
-
-  function test_unhaltHub_keepsSpokesHaltedThroughUpdateSpokeHalted() public {
-    address haltedSpoke = spokeAddresses[1];
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-    _assertHaltedByBulkLevers(_assetId, haltedSpoke, false, false, false);
-    hubConfigurator.unhaltHub(address(hub1));
-    vm.stopPrank();
-
-    _assertOnlyPairHalted(_assetId, haltedSpoke);
-  }
-
-  function test_unhaltHub_keepsSpokesHaltedThroughHaltAsset() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    _assertHaltedByBulkLevers(_assetId, address(spoke1), true, false, true);
-    hubConfigurator.unhaltHub(address(hub1));
-    vm.stopPrank();
-
-    _assertHub1Halted(_assetId, address(0));
-    _assertHaltedByBulkLevers(_assetId, address(spoke1), true, false, false);
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-
-    _assertHub1Halted(type(uint256).max, address(0));
-  }
-
-  function test_unhaltHub_keepsAssetsHaltedThroughHaltSpoke() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-    _assertHaltedByBulkLevers(_assetId, address(spoke3), false, true, true);
-    hubConfigurator.unhaltHub(address(hub1));
-    vm.stopPrank();
-
-    _assertHub1Halted(type(uint256).max, address(spoke3));
-    _assertHaltedByBulkLevers(_assetId, address(spoke3), false, true, false);
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltSpoke(address(hub1), address(spoke3));
-
-    _assertHub1Halted(type(uint256).max, address(0));
-  }
-
-  function test_unhaltAsset_keepsSpokesHaltedThroughHaltHub() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    hubConfigurator.haltHub(address(hub1));
-    _assertHaltedByBulkLevers(_assetId, address(spoke1), true, false, true);
-    hubConfigurator.unhaltAsset(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    (uint256[] memory assetIds, address[] memory spokes) = _hub1Pairs();
-    for (uint256 k; k < assetIds.length; ++k) {
-      assertTrue(hub1.getSpokeConfig(assetIds[k], spokes[k]).halted);
-    }
-    _assertHaltedByBulkLevers(_assetId, address(spoke1), false, false, true);
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltHub(address(hub1));
-
-    _assertHub1Halted(type(uint256).max, address(0));
-  }
-
-  function test_unhaltHub_skipsSpokesUnhaltedOnHub() public {
-    address unhaltedSpoke = spokeAddresses[0];
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-    IHub.SpokeConfig memory spokeConfig = _unhaltOnHub(_assetId, unhaltedSpoke);
-
-    vm.expectCall(
-      address(hub1),
-      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, unhaltedSpoke, spokeConfig)),
-      0
-    );
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltHub(address(hub1));
-
-    _assertHub1Halted(type(uint256).max, address(0));
-  }
-
-  function test_unhaltHub_skipsSpokesNotHaltedByHaltHub() public {
-    address haltedSpoke = spokeAddresses[0];
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
-    hubConfigurator.haltAsset(address(hub1), address(tokenList.weth));
-    vm.stopPrank();
-
-    vm.expectCall(address(hub1), abi.encodeWithSelector(IHub.updateSpokeConfig.selector), 0);
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.unhaltHub(address(hub1));
-
-    assertTrue(hub1.getSpokeConfig(_assetId, haltedSpoke).halted);
-    for (uint256 i; i < hub1.getSpokeCount(wethAssetId); ++i) {
-      assertTrue(hub1.getSpokeConfig(wethAssetId, hub1.getSpokeAddress(wethAssetId, i)).halted);
     }
   }
 
@@ -1917,29 +1345,6 @@ contract HubConfiguratorTest is Base {
         spokes[k] = hub1.getSpokeAddress(assetId, i);
         ++k;
       }
-    }
-  }
-
-  /// @dev Asserts that a pair on hub1 is halted only if its asset is `haltedAssetId` or its Spoke is
-  /// `haltedSpoke`. Pass `type(uint256).max` and `address(0)` to assert that no pair is halted.
-  function _assertHub1Halted(uint256 haltedAssetId, address haltedSpoke) internal view {
-    (uint256[] memory assetIds, address[] memory spokes) = _hub1Pairs();
-    for (uint256 k; k < assetIds.length; ++k) {
-      assertEq(
-        hub1.getSpokeConfig(assetIds[k], spokes[k]).halted,
-        assetIds[k] == haltedAssetId || spokes[k] == haltedSpoke
-      );
-    }
-  }
-
-  /// @dev Asserts that the `assetId` pair of `haltedSpoke` is the only halted pair on hub1.
-  function _assertOnlyPairHalted(uint256 assetId, address haltedSpoke) internal view {
-    (uint256[] memory assetIds, address[] memory spokes) = _hub1Pairs();
-    for (uint256 k; k < assetIds.length; ++k) {
-      assertEq(
-        hub1.getSpokeConfig(assetIds[k], spokes[k]).halted,
-        assetIds[k] == assetId && spokes[k] == haltedSpoke
-      );
     }
   }
 
@@ -2110,7 +1515,7 @@ contract HubConfiguratorTest is Base {
     assertFalse(hub1.isUnderlyingListed(unlisted));
     IHub.SpokeConfig memory spokeConfig;
 
-    bytes[] memory calls = new bytes[](19);
+    bytes[] memory calls = new bytes[](17);
     calls[0] = abi.encodeCall(IHubConfigurator.updateLiquidityFee, (address(hub1), unlisted, 1));
     calls[1] = abi.encodeCall(
       IHubConfigurator.updateFeeReceiver,
@@ -2136,38 +1541,33 @@ contract HubConfiguratorTest is Base {
     calls[7] = abi.encodeCall(IHubConfigurator.zeroAssetCaps, (address(hub1), unlisted));
     calls[8] = abi.encodeCall(IHubConfigurator.deactivateAsset, (address(hub1), unlisted));
     calls[9] = abi.encodeCall(IHubConfigurator.haltAsset, (address(hub1), unlisted));
-    calls[10] = abi.encodeCall(IHubConfigurator.unhaltAsset, (address(hub1), unlisted));
-    calls[11] = abi.encodeCall(
+    calls[10] = abi.encodeCall(
       IHubConfigurator.addSpoke,
       (address(hub1), makeAddr('newSpoke'), unlisted, spokeConfig)
     );
-    calls[12] = abi.encodeCall(
+    calls[11] = abi.encodeCall(
       IHubConfigurator.updateSpokeActive,
       (address(hub1), unlisted, spoke, false)
     );
-    calls[13] = abi.encodeCall(
+    calls[12] = abi.encodeCall(
       IHubConfigurator.updateSpokeHalted,
       (address(hub1), unlisted, spoke, true)
     );
-    calls[14] = abi.encodeCall(
+    calls[13] = abi.encodeCall(
       IHubConfigurator.updateSpokeAddCap,
       (address(hub1), unlisted, spoke, 1)
     );
-    calls[15] = abi.encodeCall(
+    calls[14] = abi.encodeCall(
       IHubConfigurator.updateSpokeDrawCap,
       (address(hub1), unlisted, spoke, 1)
     );
-    calls[16] = abi.encodeCall(
+    calls[15] = abi.encodeCall(
       IHubConfigurator.updateSpokeRiskPremiumThreshold,
       (address(hub1), unlisted, spoke, 1)
     );
-    calls[17] = abi.encodeCall(
+    calls[16] = abi.encodeCall(
       IHubConfigurator.updateSpokeCaps,
       (address(hub1), unlisted, spoke, 1, 1)
-    );
-    calls[18] = abi.encodeCall(
-      IHubConfigurator.getHaltedByBulkLevers,
-      (address(hub1), unlisted, spoke)
     );
 
     for (uint256 i; i < calls.length; ++i) {

@@ -10,8 +10,6 @@ library BulkLeversMap {
   uint8 internal constant ASSET_MASK = 0x01;
   /// @dev Mask for the Spoke-wide bulk levers.
   uint8 internal constant SPOKE_MASK = 0x02;
-  /// @dev Mask for the Hub-wide bulk levers.
-  uint8 internal constant HUB_MASK = 0x04;
   /// @dev Mask for the single-reserve levers.
   uint8 internal constant RESERVE_MASK = 0x08;
 

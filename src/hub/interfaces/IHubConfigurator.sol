@@ -270,16 +270,9 @@ interface IHubConfigurator {
   function deactivateAsset(address hub, address underlying) external;
 
   /// @notice Halts an asset on a specified Hub by setting the halted flag to true on every Spoke of the asset.
-  /// @dev Records the Spokes it halts so `unhaltAsset` unhalts only those.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   function haltAsset(address hub, address underlying) external;
-
-  /// @notice Unhalts the Spokes that `haltAsset` halted for an asset on a specified Hub.
-  /// @dev Spokes also halted by another bulk lever stay halted.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
-  function unhaltAsset(address hub, address underlying) external;
 
   /// @notice Registers the Spoke for the specified asset on a specified Hub.
   /// @param hub The address of the Hub.
@@ -314,7 +307,6 @@ interface IHubConfigurator {
   function updateSpokeActive(address hub, address underlying, address spoke, bool active) external;
 
   /// @notice Updates the halted flag of an asset's Spoke on a specified Hub.
-  /// @dev Clears the bulk lever records of the halted flag.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   /// @param spoke The address of the Spoke.
@@ -377,16 +369,9 @@ interface IHubConfigurator {
   function deactivateSpoke(address hub, address spoke) external;
 
   /// @notice Halts all assets of a Spoke on a specified Hub by setting the halted flag to true.
-  /// @dev Records the assets it halts so `unhaltSpoke` unhalts only those.
   /// @param hub The address of the Hub.
   /// @param spoke The address of the Spoke.
   function haltSpoke(address hub, address spoke) external;
-
-  /// @notice Unhalts the assets that `haltSpoke` halted for a Spoke on a specified Hub.
-  /// @dev Assets also halted by another bulk lever stay halted.
-  /// @param hub The address of the Hub.
-  /// @param spoke The address of the Spoke.
-  function unhaltSpoke(address hub, address spoke) external;
 
   /// @notice Resets draw cap and add cap to zero for a Spoke on a specified Hub.
   /// @param hub The address of the Hub.
@@ -406,25 +391,6 @@ interface IHubConfigurator {
   function updateInterestRateData(address hub, address underlying, bytes calldata irData) external;
 
   /// @notice Halts every Spoke of every asset on a specified Hub by setting the halted flag to true.
-  /// @dev Records the Spokes it halts so `unhaltHub` unhalts only those.
   /// @param hub The address of the Hub.
   function haltHub(address hub) external;
-
-  /// @notice Unhalts the Spokes that `haltHub` halted on a specified Hub.
-  /// @dev Spokes also halted by another bulk lever stay halted.
-  /// @param hub The address of the Hub.
-  function unhaltHub(address hub) external;
-
-  /// @notice Returns which bulk levers hold the halted flag of an asset's Spoke on a specified Hub.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
-  /// @param spoke The address of the Spoke.
-  /// @return True if the asset-wide bulk lever holds the halted flag.
-  /// @return True if the Spoke-wide bulk lever holds the halted flag.
-  /// @return True if the Hub-wide bulk lever holds the halted flag.
-  function getHaltedByBulkLevers(
-    address hub,
-    address underlying,
-    address spoke
-  ) external view returns (bool, bool, bool);
 }
