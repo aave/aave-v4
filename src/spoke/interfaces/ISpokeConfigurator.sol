@@ -528,9 +528,8 @@ interface ISpokeConfigurator {
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `SPOKE_MASK`.
   function holdPaused(address spoke, address hub, address underlying, uint8 mask) external;
 
-  /// @notice Releases the hold of `mask` on the paused flag of a reserve, unpauses the reserve once no bulk lever
-  /// holds it, and releases the hold of `mask` on its zero collateral factor per `releaseZeroCollateralFactor`.
-  /// @dev Does nothing if `mask` does not hold the paused flag.
+  /// @notice Releases the hold of `mask` on the paused flag of a reserve, and unpauses the reserve once no bulk
+  /// lever holds it.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
@@ -546,9 +545,9 @@ interface ISpokeConfigurator {
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
   function holdFrozen(address spoke, address hub, address underlying, uint8 mask) external;
 
-  /// @notice Releases the hold of `mask` on the frozen flag of a reserve, unfreezes the reserve once no bulk lever
-  /// holds it, and releases the hold of `mask` on its zero collateral factor per `releaseZeroCollateralFactor`.
-  /// @dev Does nothing if `mask` does not hold the frozen flag.
+  /// @notice Releases the hold of `mask` on the frozen flag of a reserve, and unfreezes the reserve once no bulk
+  /// lever holds it.
+  /// @dev Does not restore the collateral factor; see `releaseZeroCollateralFactor`.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
@@ -568,10 +567,9 @@ interface ISpokeConfigurator {
     uint8 mask
   ) external;
 
-  /// @notice Releases the holds of `mask` on the zero collateral factor of a reserve, including the one from
-  /// `holdFrozen`, and re-adds the saved config once no lever holds it, if the collateral factor is still zero.
-  /// @dev Leaves the holds of a bulk lever that still holds the paused or frozen flag. Keeps the last hold while the
-  /// reserve is paused or a bulk lever holds it frozen, so a later call can restore it.
+  /// @notice Releases the hold of `mask` on the zero collateral factor of a reserve, and re-adds the saved config
+  /// once no lever holds it, if the collateral factor is still zero.
+  /// @dev Does nothing while the reserve is paused or a bulk lever holds it frozen, so a later call can restore it.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.

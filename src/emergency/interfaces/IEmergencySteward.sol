@@ -14,29 +14,26 @@ interface IEmergencySteward {
   function pauseAllReserves(address spoke) external;
 
   /// @notice Pauses all reserves of a Spoke and zeroes their collateral factors.
-  /// @dev Existing positions keep their collateral factor until refreshed. Records the reserves it pauses and the
-  /// collateral factors it zeroes so `unpauseAllReserves` unpauses and restores only those.
+  /// @dev Existing positions keep their collateral factor until refreshed. Records the reserves it pauses so
+  /// `unpauseAllReserves` unpauses only those, and the collateral factors it zeroes so
+  /// `restoreSpokeCollateralFactor` restores only those, once the reserves are unpaused.
   /// @param spoke The address of the Spoke.
   function pauseAllReservesAndZeroCF(address spoke) external;
 
-  /// @notice Unpauses the reserves that `pauseAllReserves` or `pauseAllReservesAndZeroCF` paused on a Spoke and
-  /// restores the collateral factors `pauseAllReservesAndZeroCF` zeroed.
-  /// @dev Collateral factors also held by another lever stay at zero. On a reserve still frozen by a bulk lever the
-  /// collateral factor stays at zero until `restoreSpokeCollateralFactor` is called after unfreezing.
+  /// @notice Unpauses the reserves that `pauseAllReserves` or `pauseAllReservesAndZeroCF` paused on a Spoke.
+  /// @dev Does not restore collateral factors; see `restoreSpokeCollateralFactor`.
   /// @param spoke The address of the Spoke.
   function unpauseAllReserves(address spoke) external;
 
   /// @notice Freezes all reserves of a Spoke and zeroes their collateral factors.
-  /// @dev Records the reserves it freezes and the collateral factors it zeroes so `unfreezeSpoke` unfreezes and
-  /// restores only those.
+  /// @dev Records the reserves it freezes so `unfreezeSpoke` unfreezes only those, and the collateral factors it
+  /// zeroes so `restoreSpokeCollateralFactor` restores only those.
   /// @param spoke The address of the Spoke.
   function freezeSpoke(address spoke) external;
 
-  /// @notice Unfreezes the reserves that `freezeSpoke` froze on a Spoke and restores the collateral factors it
-  /// zeroed.
-  /// @dev Reserves also frozen by `freezeAsset` stay frozen, and collateral factors also held by another lever stay
-  /// at zero. On a paused reserve the collateral factor stays at zero until `restoreSpokeCollateralFactor` is
-  /// called after unpausing.
+  /// @notice Unfreezes the reserves that `freezeSpoke` froze on a Spoke.
+  /// @dev Reserves also frozen by `freezeAsset` stay frozen. Does not restore collateral factors; see
+  /// `restoreSpokeCollateralFactor`.
   /// @param spoke The address of the Spoke.
   function unfreezeSpoke(address spoke) external;
 
@@ -48,17 +45,15 @@ interface IEmergencySteward {
 
   /// @notice Freezes the reserve of an asset and zeroes its collateral factor on every Spoke registered for that
   /// asset on a specified Hub.
-  /// @dev Records the reserves it freezes and the collateral factors it zeroes so `unfreezeAsset` unfreezes and
-  /// restores only those. Skips Spokes without a reserve for the asset.
+  /// @dev Records the reserves it freezes so `unfreezeAsset` unfreezes only those, and the collateral factors it
+  /// zeroes so `restoreAssetCollateralFactor` restores only those. Skips Spokes without a reserve for the asset.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   function freezeAsset(address hub, address underlying) external;
 
-  /// @notice Unfreezes the reserves that `freezeAsset` froze for an asset on a specified Hub and restores the
-  /// collateral factors it zeroed.
-  /// @dev Reserves also frozen by `freezeSpoke` stay frozen, and collateral factors also held by another lever stay
-  /// at zero. On a paused reserve the collateral factor stays at zero until `restoreAssetCollateralFactor` is
-  /// called after unpausing.
+  /// @notice Unfreezes the reserves that `freezeAsset` froze for an asset on a specified Hub.
+  /// @dev Reserves also frozen by `freezeSpoke` stay frozen. Does not restore collateral factors; see
+  /// `restoreAssetCollateralFactor`.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   function unfreezeAsset(address hub, address underlying) external;
