@@ -270,6 +270,7 @@ interface IHubConfigurator {
   function deactivateAsset(address hub, address underlying) external;
 
   /// @notice Halts an asset on a specified Hub by setting the halted flag to true on every Spoke of the asset.
+  /// @dev Skips Spokes that are already halted.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   function haltAsset(address hub, address underlying) external;
@@ -369,6 +370,7 @@ interface IHubConfigurator {
   function deactivateSpoke(address hub, address spoke) external;
 
   /// @notice Halts all assets of a Spoke on a specified Hub by setting the halted flag to true.
+  /// @dev Skips assets on which the Spoke is already halted.
   /// @param hub The address of the Hub.
   /// @param spoke The address of the Spoke.
   function haltSpoke(address hub, address spoke) external;
@@ -391,6 +393,7 @@ interface IHubConfigurator {
   function updateInterestRateData(address hub, address underlying, bytes calldata irData) external;
 
   /// @notice Halts every Spoke of every asset on a specified Hub by setting the halted flag to true.
+  /// @dev Skips Spokes that are already halted.
   /// @param hub The address of the Hub.
   function haltHub(address hub) external;
 }

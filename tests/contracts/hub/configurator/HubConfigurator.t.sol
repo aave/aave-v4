@@ -888,6 +888,28 @@ contract HubConfiguratorTest is Base {
     }
   }
 
+  function test_haltAsset_skipsSpokesAlreadyHalted() public {
+    address haltedSpoke = spokeAddresses[0];
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
+
+    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, haltedSpoke);
+    vm.expectCall(
+      address(hub1),
+      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, haltedSpoke, spokeConfig)),
+      0
+    );
+
+    vm.recordLogs();
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
+
+    _assertSpokeHaltedEvents(spokeAddresses.length - 1, _assetId, haltedSpoke);
+    for (uint256 i; i < spokeAddresses.length; i++) {
+      assertTrue(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted);
+    }
+  }
+
   function test_addSpoke_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1299,6 +1321,28 @@ contract HubConfiguratorTest is Base {
     }
   }
 
+  function test_haltSpoke_skipsAssetsAlreadyHalted() public {
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, address(spoke3), true);
+
+    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, address(spoke3));
+    vm.expectCall(
+      address(hub1),
+      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, address(spoke3), spokeConfig)),
+      0
+    );
+
+    vm.recordLogs();
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
+
+    /// @dev Spoke3 is listed on hub1 on 4 assets: dai, weth, wbtc, usdx
+    _assertSpokeHaltedEvents(3, _assetId, address(spoke3));
+    for (uint256 assetId = 0; assetId < 4; ++assetId) {
+      assertTrue(hub1.getSpokeConfig(assetId, address(spoke3)).halted);
+    }
+  }
+
   function test_haltHub_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1329,6 +1373,29 @@ contract HubConfiguratorTest is Base {
     }
   }
 
+  function test_haltHub_skipsSpokesAlreadyHalted() public {
+    address haltedSpoke = spokeAddresses[0];
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, haltedSpoke, true);
+
+    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, haltedSpoke);
+    vm.expectCall(
+      address(hub1),
+      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, haltedSpoke, spokeConfig)),
+      0
+    );
+
+    vm.recordLogs();
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.haltHub(address(hub1));
+
+    (uint256[] memory assetIds, address[] memory spokes) = _hub1Pairs();
+    _assertSpokeHaltedEvents(assetIds.length - 1, _assetId, haltedSpoke);
+    for (uint256 k; k < assetIds.length; ++k) {
+      assertTrue(hub1.getSpokeConfig(assetIds[k], spokes[k]).halted);
+    }
+  }
+
   /// @dev Returns every asset and Spoke pair registered on hub1.
   function _hub1Pairs() internal view returns (uint256[] memory assetIds, address[] memory spokes) {
     uint256 assetCount = hub1.getAssetCount();
@@ -1346,6 +1413,37 @@ contract HubConfiguratorTest is Base {
         ++k;
       }
     }
+  }
+
+  /// @dev Asserts that the logs recorded since `vm.recordLogs` hold `count` `SpokeHaltedUpdated` events, each
+  /// halting a Spoke that was not halted, and none for `skippedSpoke` on `skippedAssetId`.
+  function _assertSpokeHaltedEvents(
+    uint256 count,
+    uint256 skippedAssetId,
+    address skippedSpoke
+  ) internal view {
+    Vm.Log[] memory logs = vm.getRecordedLogs();
+    uint256 found;
+    for (uint256 i; i < logs.length; ++i) {
+      if (
+        logs[i].emitter != address(hubConfigurator) ||
+        logs[i].topics[0] != IHubConfigurator.SpokeHaltedUpdated.selector
+      ) {
+        continue;
+      }
+      (uint256 assetId, bool oldHalted, bool newHalted) = abi.decode(
+        logs[i].data,
+        (uint256, bool, bool)
+      );
+      assertFalse(
+        assetId == skippedAssetId && logs[i].topics[3] == bytes32(uint256(uint160(skippedSpoke))),
+        'event for skipped pair'
+      );
+      assertFalse(oldHalted, 'oldHalted');
+      assertTrue(newHalted, 'newHalted');
+      ++found;
+    }
+    assertEq(found, count, 'SpokeHaltedUpdated count');
   }
 
   function test_resetSpokeCaps_revertsWith_AccessManagedUnauthorized() public {

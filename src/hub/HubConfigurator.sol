@@ -192,13 +192,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetId = targetHub.getAssetId(underlying);
     uint256 spokesCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokesCount; ++i) {
-      _updateSpokeHalted(
-        targetHub,
-        underlying,
-        assetId,
-        targetHub.getSpokeAddress(assetId, i),
-        true
-      );
+      _haltSpoke(targetHub, underlying, assetId, targetHub.getSpokeAddress(assetId, i));
     }
   }
 
@@ -340,7 +334,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetCount = targetHub.getAssetCount();
     for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
       if (targetHub.isSpokeListed(assetId, spoke)) {
-        _updateSpokeHalted(targetHub, _getUnderlying(targetHub, assetId), assetId, spoke, true);
+        _haltSpoke(targetHub, _getUnderlying(targetHub, assetId), assetId, spoke);
       }
     }
   }
@@ -398,13 +392,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
       address underlying = _getUnderlying(targetHub, assetId);
       uint256 spokesCount = targetHub.getSpokeCount(assetId);
       for (uint256 i = 0; i < spokesCount; ++i) {
-        _updateSpokeHalted(
-          targetHub,
-          underlying,
-          assetId,
-          targetHub.getSpokeAddress(assetId, i),
-          true
-        );
+        _haltSpoke(targetHub, underlying, assetId, targetHub.getSpokeAddress(assetId, i));
       }
     }
   }
@@ -531,6 +519,16 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     config.halted = halted;
     hub.updateSpokeConfig(assetId, spoke, config);
     emit SpokeHaltedUpdated(address(hub), underlying, assetId, spoke, oldHalted, halted);
+  }
+
+  /// @dev Halts the Spoke unless it is already halted.
+  function _haltSpoke(IHub hub, address underlying, uint256 assetId, address spoke) internal {
+    IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
+    if (!config.halted) {
+      config.halted = true;
+      hub.updateSpokeConfig(assetId, spoke, config);
+      emit SpokeHaltedUpdated(address(hub), underlying, assetId, spoke, false, true);
+    }
   }
 
   /// @dev Zeroes the caps unless both are already zero.
