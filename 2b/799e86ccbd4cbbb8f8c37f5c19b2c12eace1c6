@@ -1,0 +1,33 @@
+src/deployments/utils/libraries/Roles.sol
+  s_016e8f81776e02::t_7a97727a520a89 101,111-129
+tests/deployments/procedures/deploy/roles/AaveV4HubConfiguratorRolesProcedure.t.sol
+  s_016e8f81776e02::t_383cf025cef3f3 101,111-129
+tests/contracts/hub/configurator/HubConfigurator.GranularAccessControl.t.sol
+  s_016e8f81776e02::t_9fde2f3577b333 43,54-58,62,354-355,359-360,428-429,432-438
+tests/contracts/hub/configurator/HubConfigurator.t.sol
+  s_016e8f81776e02::t_f847a880afbb3c 787,815,825-826,1997,2006-2008,2113
+  s_016e8f81776e02::t_1072562b6248e3 2137-2140,2144,2148,2152,2156,2160,2164,2168
+src/hub/HubConfigurator.sol
+  s_016e8f81776e02::t_67b18dedbbf069 652-653,655
+  s_016e8f81776e02::t_b5a090e22db5cd 416
+  s_016e8f81776e02::t_5ddb34fd2d58d6 165,175
+  s_016e8f81776e02::t_d1b47f6966049d 344-351
+src/deployments/README.md
+  s_016e8f81776e02::t_6f0034599223f8 141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2b799e86ccbd4cbbb8f8c37f5c19b2c12eace1c6",
+  "prompts": {},
+  "sessions": {
+    "s_016e8f81776e02": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82f215a3-bb49-46a5-b719-627a3c06f0a1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
