@@ -8,6 +8,7 @@ A unified liquidity layer and modular architecture that enhances capital efficie
 - [Architecture](#architecture)
 - [Repository Structure](#repository-structure)
 - [Dependencies](#dependencies)
+- [Quickstart](#quickstart)
 - [Development](#development)
 - [Security](#security)
 
