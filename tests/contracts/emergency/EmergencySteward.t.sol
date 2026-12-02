@@ -345,12 +345,18 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
       assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
     }
 
-    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.unpauseAllReserves(spokeAddr);
-    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
-    vm.stopPrank();
 
     _assertOnlyReservePaused(type(uint256).max);
+    for (uint256 id; id < reserveCount; ++id) {
+      assertGt(oldConfigs[id].collateralFactor, 0);
+      assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
+    }
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+
     for (uint256 id; id < reserveCount; ++id) {
       assertEq(_getLatestDynamicReserveConfig(spoke, id), oldConfigs[id]);
       _assertPausedByBulkLevers(id, false);
