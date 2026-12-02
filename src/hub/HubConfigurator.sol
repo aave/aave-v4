@@ -16,22 +16,10 @@ import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
 abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator {
   using SafeCast for uint256;
 
-  /// @dev Caps saved by a bulk lever, packed with the bulk levers holding the caps at zero as a `BulkLeversMap`
-  /// bitmap.
-  struct SavedCaps {
-    uint40 addCap;
-    uint40 drawCap;
-    uint8 bulkLevers;
-  }
-
   /// @dev Map of Hub addresses, asset identifiers and Spoke addresses to the bulk levers holding the halted flag,
   /// as a `BulkLeversMap` bitmap.
   mapping(address hub => mapping(uint256 assetId => mapping(address spoke => uint8 bulkLevers)))
     internal _haltedByBulkLevers;
-
-  /// @dev Map of Hub addresses, asset identifiers and Spoke addresses to the caps saved by bulk levers.
-  mapping(address hub => mapping(uint256 assetId => mapping(address spoke => SavedCaps)))
-    internal _savedCaps;
 
   /// @dev To be overridden by the inheriting HubConfigurator instance contract.
   function initialize(address authority) external virtual;
@@ -174,9 +162,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetId = targetHub.getAssetId(underlying);
     uint256 spokesCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokesCount; ++i) {
-      address spoke = targetHub.getSpokeAddress(assetId, i);
-      delete _savedCaps[hub][assetId][spoke];
-      _updateSpokeCaps(targetHub, underlying, assetId, spoke, 0, 0);
+      _updateSpokeCaps(targetHub, underlying, assetId, targetHub.getSpokeAddress(assetId, i), 0, 0);
     }
   }
 
@@ -186,29 +172,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetId = targetHub.getAssetId(underlying);
     uint256 spokesCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokesCount; ++i) {
-      _holdZeroCaps(
-        targetHub,
-        underlying,
-        assetId,
-        targetHub.getSpokeAddress(assetId, i),
-        BulkLeversMap.ASSET_MASK
-      );
-    }
-  }
-
-  /// @inheritdoc IHubConfigurator
-  function restoreAssetCaps(address hub, address underlying) external restricted {
-    IHub targetHub = IHub(hub);
-    uint256 assetId = targetHub.getAssetId(underlying);
-    uint256 spokesCount = targetHub.getSpokeCount(assetId);
-    for (uint256 i = 0; i < spokesCount; ++i) {
-      _releaseZeroCaps(
-        targetHub,
-        underlying,
-        assetId,
-        targetHub.getSpokeAddress(assetId, i),
-        BulkLeversMap.ASSET_MASK
-      );
+      _zeroCaps(targetHub, underlying, assetId, targetHub.getSpokeAddress(assetId, i));
     }
   }
 
@@ -322,7 +286,6 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
   ) external restricted {
     IHub targetHub = IHub(hub);
     uint256 assetId = targetHub.getAssetId(underlying);
-    delete _savedCaps[hub][assetId][spoke];
     IHub.SpokeConfig memory config = targetHub.getSpokeConfig(assetId, spoke);
     uint256 oldAddCap = config.addCap;
     config.addCap = addCap.toUint40();
@@ -339,7 +302,6 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
   ) external restricted {
     IHub targetHub = IHub(hub);
     uint256 assetId = targetHub.getAssetId(underlying);
-    delete _savedCaps[hub][assetId][spoke];
     IHub.SpokeConfig memory config = targetHub.getSpokeConfig(assetId, spoke);
     uint256 oldDrawCap = config.drawCap;
     config.drawCap = drawCap.toUint40();
@@ -379,9 +341,14 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 drawCap
   ) external restricted {
     IHub targetHub = IHub(hub);
-    uint256 assetId = targetHub.getAssetId(underlying);
-    delete _savedCaps[hub][assetId][spoke];
-    _updateSpokeCaps(targetHub, underlying, assetId, spoke, addCap, drawCap);
+    _updateSpokeCaps(
+      targetHub,
+      underlying,
+      targetHub.getAssetId(underlying),
+      spoke,
+      addCap,
+      drawCap
+    );
   }
 
   /// @inheritdoc IHubConfigurator
@@ -435,7 +402,6 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetCount = targetHub.getAssetCount();
     for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
       if (targetHub.isSpokeListed(assetId, spoke)) {
-        delete _savedCaps[hub][assetId][spoke];
         _updateSpokeCaps(targetHub, _getUnderlying(targetHub, assetId), assetId, spoke, 0, 0);
       }
     }
@@ -447,30 +413,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetCount = targetHub.getAssetCount();
     for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
       if (targetHub.isSpokeListed(assetId, spoke)) {
-        _holdZeroCaps(
-          targetHub,
-          _getUnderlying(targetHub, assetId),
-          assetId,
-          spoke,
-          BulkLeversMap.SPOKE_MASK
-        );
-      }
-    }
-  }
-
-  /// @inheritdoc IHubConfigurator
-  function restoreSpokeCaps(address hub, address spoke) external restricted {
-    IHub targetHub = IHub(hub);
-    uint256 assetCount = targetHub.getAssetCount();
-    for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
-      if (targetHub.isSpokeListed(assetId, spoke)) {
-        _releaseZeroCaps(
-          targetHub,
-          _getUnderlying(targetHub, assetId),
-          assetId,
-          spoke,
-          BulkLeversMap.SPOKE_MASK
-        );
+        _zeroCaps(targetHub, _getUnderlying(targetHub, assetId), assetId, spoke);
       }
     }
   }
@@ -547,21 +490,6 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
       BulkLeversMap.isHeld(bulkLevers, BulkLeversMap.ASSET_MASK),
       BulkLeversMap.isHeld(bulkLevers, BulkLeversMap.SPOKE_MASK),
       BulkLeversMap.isHeld(bulkLevers, BulkLeversMap.HUB_MASK)
-    );
-  }
-
-  /// @inheritdoc IHubConfigurator
-  function getSavedCaps(
-    address hub,
-    address underlying,
-    address spoke
-  ) external view returns (uint256, uint256, bool, bool) {
-    SavedCaps memory saved = _savedCaps[hub][IHub(hub).getAssetId(underlying)][spoke];
-    return (
-      saved.addCap,
-      saved.drawCap,
-      BulkLeversMap.isHeld(saved.bulkLevers, BulkLeversMap.ASSET_MASK),
-      BulkLeversMap.isHeld(saved.bulkLevers, BulkLeversMap.SPOKE_MASK)
     );
   }
 
@@ -721,45 +649,11 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     }
   }
 
-  /// @dev Saves and zeroes the caps unless both are already zero, and records `mask` as holding them per
-  /// `BulkLeversMap.brake`.
-  function _holdZeroCaps(
-    IHub hub,
-    address underlying,
-    uint256 assetId,
-    address spoke,
-    uint8 mask
-  ) internal {
+  /// @dev Zeroes the caps unless both are already zero.
+  function _zeroCaps(IHub hub, address underlying, uint256 assetId, address spoke) internal {
     IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
-    SavedCaps memory saved = _savedCaps[address(hub)][assetId][spoke];
-    bool capsUpdated = config.addCap != 0 || config.drawCap != 0;
-    if (capsUpdated) {
-      saved.addCap = config.addCap;
-      saved.drawCap = config.drawCap;
+    if (config.addCap != 0 || config.drawCap != 0) {
       _writeSpokeCaps(hub, underlying, assetId, spoke, config, 0, 0);
-    }
-    saved.bulkLevers = BulkLeversMap.brake(saved.bulkLevers, mask, capsUpdated);
-    _savedCaps[address(hub)][assetId][spoke] = saved;
-  }
-
-  /// @dev Writes the saved caps back once no bulk lever holds them, if both caps are still zero.
-  function _releaseZeroCaps(
-    IHub hub,
-    address underlying,
-    uint256 assetId,
-    address spoke,
-    uint8 mask
-  ) internal {
-    SavedCaps memory saved = _savedCaps[address(hub)][assetId][spoke];
-    (uint8 bulkLevers, bool released) = BulkLeversMap.release(saved.bulkLevers, mask);
-    if (!released) {
-      _savedCaps[address(hub)][assetId][spoke].bulkLevers = bulkLevers;
-      return;
-    }
-    delete _savedCaps[address(hub)][assetId][spoke];
-    IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
-    if (config.addCap == 0 && config.drawCap == 0) {
-      _writeSpokeCaps(hub, underlying, assetId, spoke, config, saved.addCap, saved.drawCap);
     }
   }
 
