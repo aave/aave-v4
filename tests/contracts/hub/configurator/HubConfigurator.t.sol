@@ -1396,6 +1396,110 @@ contract HubConfiguratorTest is Base {
     }
   }
 
+  enum Brake {
+    HaltAsset,
+    HaltSpoke,
+    HaltHub,
+    ZeroAssetCaps,
+    ZeroSpokeCaps
+  }
+
+  function test_overlappingBrakes_recoverFromEvents() public {
+    (uint256[] memory ids, address[] memory markets) = _hub1Pairs();
+    IHub.SpokeConfig[] memory original = new IHub.SpokeConfig[](ids.length);
+    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, spoke, true);
+    for (uint256 i; i < ids.length; ++i) {
+      // Include one-sided caps and pairs already at zero; give changed caps distinct old values.
+      hubConfigurator.updateSpokeCaps(
+        address(hub1),
+        _hub1Underlying(ids[i]),
+        markets[i],
+        i % 2 == 0 ? 0 : i + 1,
+        i % 3 == 0 ? 0 : i + 2
+      );
+      original[i] = hub1.getSpokeConfig(ids[i], markets[i]);
+    }
+
+    Vm.Log[][] memory batches = new Vm.Log[][](uint8(type(Brake).max) + 1);
+    for (uint8 i; i < batches.length; ++i) {
+      batches[i] = _checkHubBrake(Brake(i), ids, markets);
+    }
+    for (uint256 i = batches.length; i > 0; --i) {
+      Vm.Log[] memory logs = batches[i - 1];
+      for (uint256 j = logs.length; j > 0; --j) {
+        if (logs[j - 1].emitter == address(hubConfigurator)) _undoHubEvent(logs[j - 1]);
+      }
+    }
+    vm.stopPrank();
+    for (uint256 i; i < ids.length; ++i)
+      assertEq(hub1.getSpokeConfig(ids[i], markets[i]), original[i]);
+  }
+
+  function _checkHubBrake(
+    Brake brake,
+    uint256[] memory ids,
+    address[] memory markets
+  ) internal returns (Vm.Log[] memory logs) {
+    IHub.SpokeConfig[] memory expected = new IHub.SpokeConfig[](ids.length);
+    uint256 expectedEvents;
+    for (uint256 i; i < ids.length; ++i) {
+      IHub.SpokeConfig memory config = hub1.getSpokeConfig(ids[i], markets[i]);
+      expected[i] = config;
+      if (
+        (brake == Brake.ZeroAssetCaps && ids[i] == _assetId) ||
+        (brake == Brake.ZeroSpokeCaps && markets[i] == spoke)
+      ) {
+        if (config.addCap == 0 && config.drawCap == 0) continue;
+        _expectSpokeCapsEvents(ids[i], markets[i], 0, 0);
+        expected[i].addCap = 0;
+        expected[i].drawCap = 0;
+        expectedEvents += 2;
+      } else if (
+        brake == Brake.HaltHub ||
+        (brake == Brake.HaltAsset && ids[i] == _assetId) ||
+        (brake == Brake.HaltSpoke && markets[i] == spoke)
+      ) {
+        if (config.halted) continue;
+        _expectSpokeHaltedEvent(ids[i], markets[i], true);
+        expected[i].halted = true;
+        ++expectedEvents;
+      }
+    }
+
+    vm.recordLogs();
+    if (brake == Brake.HaltAsset) hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
+    else if (brake == Brake.HaltSpoke) hubConfigurator.haltSpoke(address(hub1), spoke);
+    else if (brake == Brake.HaltHub) hubConfigurator.haltHub(address(hub1));
+    else if (brake == Brake.ZeroAssetCaps)
+      hubConfigurator.zeroAssetCaps(address(hub1), _assetUnderlying);
+    else hubConfigurator.zeroSpokeCaps(address(hub1), spoke);
+    logs = vm.getRecordedLogs();
+    uint256 count;
+    for (uint256 i; i < logs.length; ++i) if (logs[i].emitter == address(hubConfigurator)) ++count;
+    assertEq(count, expectedEvents, 'brake event count');
+    for (uint256 i; i < ids.length; ++i)
+      assertEq(hub1.getSpokeConfig(ids[i], markets[i]), expected[i]);
+  }
+
+  function _undoHubEvent(Vm.Log memory entry) internal {
+    address hub = address(uint160(uint256(entry.topics[1])));
+    address asset = address(uint160(uint256(entry.topics[2])));
+    address market = address(uint160(uint256(entry.topics[3])));
+    if (entry.topics[0] == IHubConfigurator.SpokeHaltedUpdated.selector) {
+      (, bool oldHalted, ) = abi.decode(entry.data, (uint256, bool, bool));
+      hubConfigurator.updateSpokeHalted(hub, asset, market, oldHalted);
+    } else {
+      (, uint256 oldCap, ) = abi.decode(entry.data, (uint256, uint256, uint256));
+      if (entry.topics[0] == IHubConfigurator.SpokeAddCapUpdated.selector)
+        hubConfigurator.updateSpokeAddCap(hub, asset, market, oldCap);
+      else {
+        assertEq(entry.topics[0], IHubConfigurator.SpokeDrawCapUpdated.selector);
+        hubConfigurator.updateSpokeDrawCap(hub, asset, market, oldCap);
+      }
+    }
+  }
+
   /// @dev Returns every asset and Spoke pair registered on hub1.
   function _hub1Pairs() internal view returns (uint256[] memory assetIds, address[] memory spokes) {
     uint256 assetCount = hub1.getAssetCount();

@@ -682,6 +682,43 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     _assertOnlyUsdxCollateral(alice, usdxId, dataBefore.totalDebtValueRay);
   }
 
+  function test_bulkRecovery_existingBorrowerRefreshesRestoredConfig() public {
+    (uint256 collateralId, uint256 otherId) = _openCollateralizedBorrow(alice);
+    ISpoke.UserAccountData memory beforeBrake = spoke.getUserAccountData(alice);
+    uint32 originalKey = spoke.getUserPosition(collateralId, alice).dynamicConfigKey;
+    _grantSpokeConfiguratorRole(spoke2, address(spokeConfigurator));
+    _grantSpokeConfiguratorRole(spoke3, address(spokeConfigurator));
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, underlying);
+    emergencySteward.pauseAllReserves(spokeAddr);
+    emergencySteward.unfreezeAsset(hubAddr, underlying);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    vm.stopPrank();
+
+    assertEq(spoke.getUserPosition(collateralId, alice).dynamicConfigKey, originalKey);
+    assertEq(spoke.getUserAccountData(alice), beforeBrake);
+    vm.prank(alice);
+    spoke.updateUserDynamicConfig(alice);
+    uint32 zeroKey = spoke.getUserPosition(collateralId, alice).dynamicConfigKey;
+    assertEq(zeroKey, _latestKey(spoke, collateralId));
+    _assertOnlyUsdxCollateral(alice, otherId, beforeBrake.totalDebtValueRay);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
+    assertEq(spoke.getUserPosition(collateralId, alice).dynamicConfigKey, zeroKey);
+    _assertOnlyUsdxCollateral(alice, otherId, beforeBrake.totalDebtValueRay);
+
+    vm.prank(alice);
+    spoke.updateUserDynamicConfig(alice);
+    assertEq(
+      spoke.getUserPosition(collateralId, alice).dynamicConfigKey,
+      _latestKey(spoke, collateralId)
+    );
+    assertEq(spoke.getUserAccountData(alice), beforeBrake);
+  }
+
   function test_freezeReserve_existingPosition_borrowRefreshesCollateralFactor() public {
     (uint256 wethId, uint256 usdxId) = _openCollateralizedBorrow(alice);
     uint256 daiId = _daiReserveId(spoke);
