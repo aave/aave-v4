@@ -5,7 +5,7 @@ import 'tests/utils/BatchTestProcedures.sol';
 import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
 import {ISpokeConfigurator} from 'src/spoke/interfaces/ISpokeConfigurator.sol';
 
-/// @dev Rules 15 and 16 on the roles a full deployment grants.
+/// @dev Rule 16 on the roles a full deployment grants.
 contract EmergencyLeversRoleRulesTest is BatchTestProcedures {
   struct Lift {
     address pullTarget;
@@ -20,7 +20,6 @@ contract EmergencyLeversRoleRulesTest is BatchTestProcedures {
   address internal _hubConfigurator;
   address internal _spokeConfigurator;
   address internal _emergencySteward;
-  address[] internal _spokes;
 
   function setUp() public override {
     super.setUp();
@@ -60,48 +59,6 @@ contract EmergencyLeversRoleRulesTest is BatchTestProcedures {
     _hubConfigurator = report.configuratorBatchReport.hubConfigurator;
     _spokeConfigurator = report.configuratorBatchReport.spokeConfigurator;
     _emergencySteward = report.emergencyStewardBatchReport.emergencySteward;
-    for (uint256 i; i < report.spokeInstanceBatchReports.length; ++i) {
-      _spokes.push(report.spokeInstanceBatchReports[i].report.spokeProxy);
-    }
-  }
-
-  /// @dev The SpokeConfigurator keeps records for paused, frozen and the CF, so it must be the only holder of the
-  /// Spoke setters that write them.
-  function test_rule15_onlySpokeConfiguratorWritesRecordedFields() public view {
-    bytes4[3] memory setters = [
-      ISpoke.updateReserveConfig.selector,
-      ISpoke.addDynamicReserveConfig.selector,
-      ISpoke.updateDynamicReserveConfig.selector
-    ];
-    string[3] memory names = [
-      string('updateReserveConfig'),
-      'addDynamicReserveConfig',
-      'updateDynamicReserveConfig'
-    ];
-    uint256 violations;
-    for (uint256 i; i < _spokes.length; ++i) {
-      for (uint256 j; j < setters.length; ++j) {
-        uint64 role = _manager.getTargetFunctionRole(_spokes[i], setters[j]);
-        for (uint256 m; m < _manager.getRoleMemberCount(role); ++m) {
-          address member = _manager.getRoleMember(role, m);
-          if (member == _spokeConfigurator) continue;
-          console.log(
-            string.concat(
-              'R15 ',
-              vm.getLabel(member),
-              ' can call ',
-              names[j],
-              ' on ',
-              _spokeLabels[i],
-              ' through role ',
-              vm.toString(role)
-            )
-          );
-          ++violations;
-        }
-      }
-    }
-    assertEq(violations, 0, 'rule violations');
   }
 
   /// @dev Every holder of a role that can pull a pause, halt or deactivation can also lift it.

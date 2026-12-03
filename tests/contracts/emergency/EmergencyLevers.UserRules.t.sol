@@ -13,7 +13,7 @@ contract EmergencyLeversUserRulesTest is Base {
     uint256 count;
   }
 
-  uint256 internal constant BRAKE_COUNT = 9;
+  uint256 internal constant BRAKE_COUNT = 8;
   uint256 internal constant MAX_FINDINGS = 64;
 
   uint256 internal weth;
@@ -180,16 +180,9 @@ contract EmergencyLeversUserRulesTest is Base {
         HUB_CONFIGURATOR_ADMIN
       );
     }
-    if (b == 7) {
-      return (
-        configurator,
-        abi.encodeCall(IHubConfigurator.zeroSpokeCaps, (hub, spoke)),
-        HUB_CONFIGURATOR_ADMIN
-      );
-    }
     return (
       configurator,
-      abi.encodeCall(IHubConfigurator.updateSpokeRiskPremiumThreshold, (hub, debt, spoke, 0)),
+      abi.encodeCall(IHubConfigurator.zeroSpokeCaps, (hub, spoke)),
       HUB_CONFIGURATOR_ADMIN
     );
   }
@@ -209,8 +202,7 @@ contract EmergencyLeversUserRulesTest is Base {
         'freezeReserve(DAI)',
         'disableBorrowing(DAI)',
         'zeroAssetCaps(DAI)',
-        'zeroSpokeCaps(spoke1)',
-        'zero DAI risk premium threshold'
+        'zeroSpokeCaps(spoke1)'
       ][b];
   }
 
@@ -246,7 +238,6 @@ contract EmergencyLeversUserRulesTest is Base {
   function _errorName(bytes memory reason) internal pure returns (string memory) {
     if (reason.length < 4) return 'no reason';
     bytes4 selector = bytes4(reason);
-    if (selector == IHub.InvalidPremiumChange.selector) return 'InvalidPremiumChange';
     if (selector == IHub.AddCapExceeded.selector) return 'AddCapExceeded';
     if (selector == IHub.DrawCapExceeded.selector) return 'DrawCapExceeded';
     if (selector == IHub.SpokeHalted.selector) return 'SpokeHalted';

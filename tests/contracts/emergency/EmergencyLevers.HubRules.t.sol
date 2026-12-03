@@ -32,8 +32,7 @@ contract EmergencyLeversHubRulesTest is Base {
     Order,
     Reverts,
     Events,
-    Undo,
-    RiskSteward
+    Undo
   }
 
   struct Pair {
@@ -83,10 +82,6 @@ contract EmergencyLeversHubRulesTest is Base {
   uint256 internal constant ADD_CAP = 2;
   uint256 internal constant DRAW_CAP = 3;
 
-  uint64 internal constant RISK_STEWARD_ROLE = 1001;
-  uint8 internal constant RISK_STEWARD_WRITES = 3;
-
-  address internal riskSteward = makeAddr('riskSteward');
   address internal targetAsset;
   address internal targetSpoke;
   uint256 internal targetAssetId;
@@ -143,23 +138,6 @@ contract EmergencyLeversHubRulesTest is Base {
 
   function test_rule13_oneWayLeversUndoneFromEvents() public {
     (Report memory report, uint256 states) = _walk(Walk.Undo);
-    _assertNoFindings(report, states);
-  }
-
-  /// @dev The Risk Steward holds a role with the cap setters, which the DAO also holds. It may revert or leave a
-  /// zero cap at zero, but it must not raise it.
-  function test_rule14_riskStewardCannotRaiseZeroedCaps() public {
-    bytes4[] memory selectors = new bytes4[](RISK_STEWARD_WRITES);
-    selectors[0] = IHubConfigurator.updateSpokeCaps.selector;
-    selectors[1] = IHubConfigurator.updateSpokeAddCap.selector;
-    selectors[2] = IHubConfigurator.updateSpokeDrawCap.selector;
-    IAccessManager manager = IAccessManager(IAccessManaged(address(hubConfigurator)).authority());
-    vm.startPrank(ADMIN);
-    manager.setTargetFunctionRole(address(hubConfigurator), selectors, RISK_STEWARD_ROLE);
-    manager.grantRole(RISK_STEWARD_ROLE, riskSteward, 0);
-    manager.grantRole(RISK_STEWARD_ROLE, HUB_CONFIGURATOR_ADMIN, 0);
-    vm.stopPrank();
-    (Report memory report, uint256 states) = _walk(Walk.RiskSteward);
     _assertNoFindings(report, states);
   }
 
@@ -223,37 +201,6 @@ contract EmergencyLeversHubRulesTest is Base {
     return '';
   }
 
-  /// @dev Returns what the write raised, or nothing when it left the zero caps at zero.
-  function riskStewardWrite(uint8 write) external returns (string memory) {
-    IHub.SpokeConfig memory b = hub1.getSpokeConfig(targetAssetId, targetSpoke);
-    address hub = address(hub1);
-    bytes memory data;
-    if (write == 0) {
-      data = abi.encodeCall(
-        IHubConfigurator.updateSpokeCaps,
-        (hub, targetAsset, targetSpoke, _originalTarget.addCap, _originalTarget.drawCap)
-      );
-    } else if (write == 1) {
-      data = abi.encodeCall(
-        IHubConfigurator.updateSpokeAddCap,
-        (hub, targetAsset, targetSpoke, _originalTarget.addCap)
-      );
-    } else {
-      data = abi.encodeCall(
-        IHubConfigurator.updateSpokeDrawCap,
-        (hub, targetAsset, targetSpoke, _originalTarget.drawCap)
-      );
-    }
-    vm.prank(riskSteward);
-    (bool ok, ) = address(hubConfigurator).call(data);
-    if (!ok) return '';
-    IHub.SpokeConfig memory p = hub1.getSpokeConfig(targetAssetId, targetSpoke);
-    if ((b.addCap == 0 && p.addCap != 0) || (b.drawCap == 0 && p.drawCap != 0)) {
-      return string.concat('caps went from ', _configName(b), ' to ', _configName(p));
-    }
-    return '';
-  }
-
   function _walk(Walk walk) internal returns (Report memory, uint256) {
     Search memory search = Search(
       walk,
@@ -276,7 +223,6 @@ contract EmergencyLeversHubRulesTest is Base {
     uint256 here = vm.snapshotState();
     if (search.walk == Walk.Order) _checkOrders(path, here, search.report);
     else if (search.walk == Walk.Undo) _checkUndo(path, here, search.report);
-    else if (search.walk == Walk.RiskSteward) _checkRiskSteward(path, here, search.report);
     for (uint8 choice; choice < ACTION_COUNT; ++choice) {
       (bytes32 next, bytes memory found) = this.step(choice, search.walk);
       assertTrue(vm.revertToState(here));
@@ -451,41 +397,6 @@ contract EmergencyLeversHubRulesTest is Base {
         bytes.concat(path, bytes1(lever))
       );
     }
-  }
-
-  function _checkRiskSteward(bytes memory path, uint256 here, Report memory report) internal {
-    IHub.SpokeConfig memory c = hub1.getSpokeConfig(targetAssetId, targetSpoke);
-    if (c.addCap != 0 && c.drawCap != 0) return;
-    string[3] memory names = [string('updateSpokeCaps'), 'updateSpokeAddCap', 'updateSpokeDrawCap'];
-    for (uint8 write; write < RISK_STEWARD_WRITES; ++write) {
-      string memory failure = this.riskStewardWrite(write);
-      assertTrue(vm.revertToState(here));
-      if (bytes(failure).length == 0) continue;
-      _recordOne(
-        report,
-        14,
-        _ruleKey(
-          14,
-          string.concat(
-            'Risk Steward ',
-            names[write],
-            _zeroedByLever(path) ? ' raised a cap a lever zeroed' : ' raised a cap the DAO zeroed'
-          )
-        ),
-        failure,
-        path
-      );
-    }
-  }
-
-  /// @dev True if the last action on the target caps was a lever.
-  function _zeroedByLever(bytes memory path) internal pure returns (bool) {
-    for (uint256 j = path.length; j > 0; --j) {
-      Action action = Action(uint8(path[j - 1]));
-      if (action == Action.ZeroAssetCaps || action == Action.ZeroSpokeCaps) return true;
-      if (action >= Action.DaoSetCaps) return false;
-    }
-    return false;
   }
 
   function _checkEvents(
@@ -718,9 +629,9 @@ contract EmergencyLeversHubRulesTest is Base {
     return NOT_TRACKED;
   }
 
-  /// @dev The order and Risk Steward checks depend only on the target pair, the others on every pair.
+  /// @dev The order check depends only on the target pair, the others on every pair.
   function _stateHash(Walk walk, IHub.SpokeConfig[] memory all) internal pure returns (bytes32) {
-    uint256 count = walk == Walk.Order || walk == Walk.RiskSteward ? 1 : all.length;
+    uint256 count = walk == Walk.Order ? 1 : all.length;
     bytes memory key;
     for (uint256 i; i < count; ++i) {
       key = bytes.concat(

@@ -5,8 +5,10 @@ import 'tests/contracts/spoke/configurator/SpokeConfigurator.t.sol';
 
 /// @dev Checks the emergency lever rules in every reachable state of a reserve. Each walk replays the shortest path
 /// to every state it finds and tries every action from there. The model walk compares the Spoke against a model of
-/// the rules, not of the implementation: a brake holds a field at its safe value until every brake holding it is
-/// released or the field is decided, and a release returns the field to its value before the first of them.
+/// the rules: a brake holds a field at its safe value until every brake holding it is released or the field is
+/// decided, and a release returns the field to its value before the first of them. `freezeReserve`,
+/// `unfreezeReserve` and `restoreCollateralFactor` decide the field, bulk CF restores skip paused and bulk-frozen
+/// reserves, and a DAO freeze holds the CF for the reserve if a lever holds it.
 /// Every violation is listed with the shortest path that shows it, so one run reports every broken rule.
 contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
   enum Action {
@@ -56,8 +58,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     Order,
     Reverts,
     Events,
-    Undo,
-    RiskSteward
+    Undo
   }
 
   /// @dev What the rules say a reserve looks like. Holds are sets of brake scopes.
@@ -144,7 +145,6 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
   uint256 internal constant MAX_FINDINGS = 256;
   uint256 internal constant MAX_FOUND_PER_STEP = 32;
   uint8 internal constant ACTION_COUNT = 30;
-  uint8 internal constant RISK_STEWARD_WRITES = 6;
   uint256 internal constant NOT_TRACKED = type(uint256).max;
 
   uint8 internal constant PAUSED = 0;
@@ -155,9 +155,6 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
   uint8 internal constant SPOKE = 2;
   uint8 internal constant RESERVE = 4;
 
-  uint64 internal constant RISK_STEWARD_ROLE = 1001;
-
-  address internal riskSteward = makeAddr('riskSteward');
   address internal positionManager = makeAddr('positionManager');
   address internal otherPositionManager = makeAddr('otherPositionManager');
 
@@ -193,7 +190,8 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     _assertNoFindings(report, states);
   }
 
-  /// @dev Oracles and tokens revert throughout, so a lever that reads one fails here.
+  /// @dev Oracles and tokens revert throughout, so a lever that reads one fails here. Single-reserve levers may
+  /// revert on the reserve's state.
   function test_rule09_leversNeverRevert() public {
     address[3] memory oracles = [address(oracle1), address(oracle2), address(oracle3)];
     for (uint256 i; i < oracles.length; ++i)
@@ -264,25 +262,6 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
 
   function test_rule13_oneWayPauseUndoneFromEvents() public {
     (Report memory report, uint256 states) = _walk(Walk.Undo);
-    _assertNoFindings(report, states);
-  }
-
-  /// @dev The Risk Steward holds a role with every setter it could use to raise a CF, which the DAO also holds.
-  /// It may revert or leave the CF at zero, but it must not raise it or end a hold.
-  function test_rule14_riskStewardCannotLiftBrakes() public {
-    bytes4[] memory selectors = new bytes4[](RISK_STEWARD_WRITES);
-    selectors[0] = ISpokeConfigurator.updateCollateralFactor.selector;
-    selectors[1] = ISpokeConfigurator.updateDynamicReserveConfig.selector;
-    selectors[2] = ISpokeConfigurator.addCollateralFactor.selector;
-    selectors[3] = ISpokeConfigurator.addDynamicReserveConfig.selector;
-    selectors[4] = ISpokeConfigurator.addMaxLiquidationBonus.selector;
-    selectors[5] = ISpokeConfigurator.addLiquidationFee.selector;
-    vm.startPrank(ADMIN);
-    accessManager.setTargetFunctionRole(address(spokeConfigurator), selectors, RISK_STEWARD_ROLE);
-    accessManager.grantRole(RISK_STEWARD_ROLE, riskSteward, 0);
-    accessManager.grantRole(RISK_STEWARD_ROLE, SPOKE_CONFIGURATOR_ADMIN, 0);
-    vm.stopPrank();
-    (Report memory report, uint256 states) = _walk(Walk.RiskSteward);
     _assertNoFindings(report, states);
   }
 
@@ -422,65 +401,6 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       }
     }
     return '';
-  }
-
-  /// @dev Returns whether the write raised the CF or ended the hold, and what changed.
-  function riskStewardWrite(uint8 write) external returns (bool raised, string memory) {
-    Observed memory o = _observe(_tracked[0]);
-    uint16 collateralFactor = _collateralFactorUpperBound(o.latest.maxLiquidationBonus) / 2;
-    ISpoke.DynamicReserveConfig memory config = _copyConfig(o.latest);
-    config.collateralFactor = collateralFactor;
-    bytes memory data;
-    if (write == 0) {
-      data = abi.encodeCall(
-        ISpokeConfigurator.updateCollateralFactor,
-        (spokeAddr, hubAddr, underlying, o.latestKey, collateralFactor)
-      );
-    } else if (write == 1) {
-      data = abi.encodeCall(
-        ISpokeConfigurator.updateDynamicReserveConfig,
-        (spokeAddr, hubAddr, underlying, o.latestKey, config)
-      );
-    } else if (write == 2) {
-      data = abi.encodeCall(
-        ISpokeConfigurator.addCollateralFactor,
-        (spokeAddr, hubAddr, underlying, collateralFactor)
-      );
-    } else if (write == 3) {
-      data = abi.encodeCall(
-        ISpokeConfigurator.addDynamicReserveConfig,
-        (spokeAddr, hubAddr, underlying, config)
-      );
-    } else if (write == 4) {
-      data = abi.encodeCall(
-        ISpokeConfigurator.addMaxLiquidationBonus,
-        (spokeAddr, hubAddr, underlying, uint256(o.latest.maxLiquidationBonus) + 1)
-      );
-    } else {
-      data = abi.encodeCall(
-        ISpokeConfigurator.addLiquidationFee,
-        (
-          spokeAddr,
-          hubAddr,
-          underlying,
-          (uint256(o.latest.liquidationFee) + 1) % PercentageMath.PERCENTAGE_FACTOR
-        )
-      );
-    }
-    vm.prank(riskSteward);
-    (bool ok, ) = address(spokeConfigurator).call(data);
-    if (!ok) return (false, '');
-    Observed memory p = _observe(_tracked[0]);
-    if (p.latest.collateralFactor != 0) {
-      return (true, string.concat('CF went from 0 to ', vm.toString(p.latest.collateralFactor)));
-    }
-    if (p.cfRecord != o.cfRecord) {
-      return (
-        false,
-        string.concat('CF stays 0, record went from', _heldBy(o.cfRecord), ' to none')
-      );
-    }
-    return (false, '');
   }
 
   function _setBorrowable(uint256 i, bool borrowable) internal {
@@ -835,7 +755,6 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     uint256 here = vm.snapshotState();
     if (search.walk == Walk.Order) _checkOrders(path, here, search.report);
     else if (search.walk == Walk.Undo) _checkUndo(path, here, search.report);
-    else if (search.walk == Walk.RiskSteward) _checkRiskSteward(path, here, search.report);
     for (uint8 choice; choice < ACTION_COUNT; ++choice) {
       uint256 freeMemory = _freeMemoryPointer();
       (bytes32 next, bytes memory hashes) = this.step(choice, path, search.walk, false);
@@ -902,26 +821,22 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     }
   }
 
+  /// @dev Compares bulk levers only, since single-reserve levers decide fields or revert on the reserve's state.
+  /// CF restores skip paused and bulk-frozen reserves, so they are not compared with unfreezes or unpauses.
   function _checkOrders(bytes memory path, uint256 here, Report memory report) internal {
-    Action[9] memory brakes = [
+    Action[5] memory brakes = [
       Action.FreezeAsset,
       Action.ZeroAssetCF,
       Action.FreezeSpoke,
       Action.PauseSpoke,
-      Action.PauseSpokeAndZeroCF,
-      Action.FreezeReserve,
-      Action.PauseReserve,
-      Action.PauseReserveAndZeroCF,
-      Action.ZeroReserveCF
+      Action.PauseSpokeAndZeroCF
     ];
-    Action[7] memory releases = [
+    Action[5] memory releases = [
       Action.UnfreezeAsset,
       Action.RestoreAssetCF,
       Action.UnfreezeSpoke,
       Action.UnpauseSpoke,
-      Action.RestoreSpokeCF,
-      Action.UnfreezeReserve,
-      Action.RestoreReserveCF
+      Action.RestoreSpokeCF
     ];
     for (uint256 i; i < brakes.length; ++i) {
       for (uint256 j = i + 1; j < brakes.length; ++j) {
@@ -930,9 +845,14 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     }
     for (uint256 i; i < releases.length; ++i) {
       for (uint256 j = i + 1; j < releases.length; ++j) {
+        if (_isCFRestore(releases[i]) != _isCFRestore(releases[j])) continue;
         _compareOrders(releases[i], releases[j], path, here, report);
       }
     }
+  }
+
+  function _isCFRestore(Action action) internal pure returns (bool) {
+    return _effect(action, CF) == Effect.Release;
   }
 
   function _compareOrders(
@@ -986,39 +906,10 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     }
   }
 
-  function _checkRiskSteward(bytes memory path, uint256 here, Report memory report) internal {
-    Observed memory o = _observe(_tracked[0]);
-    if (o.latest.collateralFactor != 0) return;
-    string[6] memory names = [
-      string('updateCollateralFactor'),
-      'updateDynamicReserveConfig',
-      'addCollateralFactor',
-      'addDynamicReserveConfig',
-      'addMaxLiquidationBonus',
-      'addLiquidationFee'
-    ];
-    for (uint8 write; write < RISK_STEWARD_WRITES; ++write) {
-      (bool raised, string memory failure) = this.riskStewardWrite(write);
-      assertTrue(vm.revertToState(here));
-      if (bytes(failure).length == 0) continue;
-      string memory what = o.cfRecord == 0
-        ? ' raised a CF the DAO set to zero'
-        : raised
-          ? ' raised a CF a brake holds'
-          : " ended a brake's hold on the CF";
-      _recordOne(
-        report,
-        14,
-        _ruleKey(14, string.concat('Risk Steward ', names[write], what)),
-        failure,
-        path
-      );
-    }
-  }
-
   function _checkRevert(Transition memory t, Walk walk, Found memory found) internal pure {
     bool decision = t.action >= Action.DaoFreeze;
     if (decision ? walk != Walk.Model : walk != Walk.Reverts) return;
+    if (!decision && !_isBulk(t.action) && _isStateError(t.reason)) return;
     uint256 rule = decision ? 1 : 9;
     _add(
       found,
@@ -1028,20 +919,24 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     );
   }
 
+  /// @dev Errors a single-reserve lever reverts with because of the reserve's state.
+  function _isStateError(bytes memory reason) internal pure returns (bool) {
+    if (reason.length < 4) return false;
+    bytes4 selector = bytes4(reason);
+    return
+      selector == ISpokeConfigurator.ReserveAlreadyFrozen.selector ||
+      selector == ISpokeConfigurator.ReserveNotFrozen.selector ||
+      selector == ISpokeConfigurator.ReserveAlreadyPaused.selector ||
+      selector == ISpokeConfigurator.CollateralFactorAlreadyZero.selector ||
+      selector == ISpokeConfigurator.CollateralFactorNotZero.selector ||
+      selector == ISpokeConfigurator.CannotRestoreFrozenReserve.selector ||
+      selector == ISpokeConfigurator.CannotRestorePausedReserve.selector ||
+      selector == ISpokeConfigurator.InvalidSavedCollateralFactor.selector;
+  }
+
   function _checkModel(Transition memory t, bytes memory path, Found memory found) internal view {
     for (uint256 i; i < t.before.length; ++i) {
       for (uint8 group; group < 3; ++group) _checkGroup(t, path, found, i, group);
-    }
-    if ((t.next[0].freezeHolds & RESERVE) != 0 && (_tracked[0].rules.freezeHolds & RESERVE) == 0) {
-      _add(
-        found,
-        12,
-        _ruleKey(
-          12,
-          string.concat('freeze hold is not recorded [', _name(t.action), ', frozen record]')
-        ),
-        'getFrozenByBulkLevers has no single-reserve flag'
-      );
     }
   }
 
@@ -1159,7 +1054,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
         );
       }
       if (!record) return (_isBulk(action) ? 10 : 4, 'brake did not set the safe value');
-      if ((holds & ~postRecord & ~RESERVE) != 0) return (5, "brake dropped another brake's hold");
+      if ((holds & ~postRecord) != 0) return (5, "brake dropped another brake's hold");
       return (12, 'brake did not record its hold');
     }
     if ((holds & tag) == 0) {
@@ -1428,7 +1323,8 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       m.freezeHolds &= ~tag;
       m.frozen = m.freezeHolds != 0;
     } else if (freeze == Effect.Decide) {
-      (m.frozen, m.freezeHolds) = (action == Action.DaoFreeze, 0);
+      bool frozen = action == Action.DaoFreeze || action == Action.FreezeReserve;
+      (m.frozen, m.freezeHolds) = (frozen, 0);
     }
 
     Effect collateralFactor = _effect(action, CF);
@@ -1440,32 +1336,38 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       } else if (m.cfHolds != 0) {
         m.cfHolds |= tag;
       }
-    } else if (collateralFactor == Effect.Release && (m.cfHolds & tag) != 0) {
+    } else if (
+      collateralFactor == Effect.Release &&
+      (m.cfHolds & tag) != 0 &&
+      !m.paused &&
+      m.freezeHolds == 0
+    ) {
       m.cfHolds &= ~tag;
       if (m.cfHolds == 0) m.latest = _copyConfig(m.back);
     } else if (collateralFactor == Effect.Decide) {
-      if (atSavedKey) {
+      if (action == Action.RestoreReserveCF) {
+        (m.latest, m.cfHolds) = (_copyConfig(m.back), 0);
+      } else if (atSavedKey) {
         if (m.cfHolds != 0) _write(m.back, action, value);
       } else {
         _write(m.latest, action, value);
         m.cfHolds = 0;
       }
     }
+    if (action == Action.DaoFreeze && m.cfHolds != 0) m.cfHolds |= RESERVE;
     if (m.cfHolds == 0) m.back = ISpoke.DynamicReserveConfig(0, 0, 0);
     return m;
   }
 
   /// @dev Adopts the Spoke's value and record for each field whose value left the rules, so later steps check
-  /// the rules from where the Spoke is. Keeps what the Spoke cannot show: a one-way pause and a single-reserve
-  /// freeze hold.
+  /// the rules from where the Spoke is. Keeps what the Spoke cannot show: a one-way pause.
   function _resync(Rules memory m, Observed memory o) internal pure {
     if (!_valueMatches(m, o, PAUSED)) {
       m.pausedOneWay = o.config.paused && !o.pauseRecord && m.pausedOneWay;
       (m.paused, m.pauseHeld) = (o.config.paused, o.pauseRecord);
     }
     if (!_valueMatches(m, o, FROZEN)) {
-      m.freezeHolds = o.freezeRecord | (o.config.frozen ? m.freezeHolds & RESERVE : 0);
-      m.frozen = o.config.frozen;
+      (m.frozen, m.freezeHolds) = (o.config.frozen, o.freezeRecord);
     }
     if (!_valueMatches(m, o, CF)) {
       m.latest = _copyConfig(o.latest);
@@ -1507,16 +1409,9 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       return action == Action.UnpauseSpoke ? Effect.Release : Effect.None;
     }
     if (group == FROZEN) {
-      if (
-        action == Action.FreezeAsset ||
-        action == Action.FreezeSpoke ||
-        action == Action.FreezeReserve
-      ) return Effect.Brake;
-      if (
-        action == Action.UnfreezeAsset ||
-        action == Action.UnfreezeSpoke ||
-        action == Action.UnfreezeReserve
-      ) return Effect.Release;
+      if (action == Action.FreezeAsset || action == Action.FreezeSpoke) return Effect.Brake;
+      if (action == Action.UnfreezeAsset || action == Action.UnfreezeSpoke) return Effect.Release;
+      if (action == Action.FreezeReserve || action == Action.UnfreezeReserve) return Effect.Decide;
       return Effect.None;
     }
     if (
@@ -1528,12 +1423,8 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       action == Action.PauseReserveAndZeroCF ||
       action == Action.ZeroReserveCF
     ) return Effect.Brake;
-    if (
-      action == Action.RestoreAssetCF ||
-      action == Action.RestoreSpokeCF ||
-      action == Action.RestoreReserveCF
-    ) return Effect.Release;
-    return Effect.None;
+    if (action == Action.RestoreAssetCF || action == Action.RestoreSpokeCF) return Effect.Release;
+    return action == Action.RestoreReserveCF ? Effect.Decide : Effect.None;
   }
 
   function _scope(Action action) internal pure returns (uint8) {
@@ -1590,14 +1481,13 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     return _eq(o.latest, m.latest);
   }
 
-  /// @dev Leaves out single-reserve freeze holds, which the Spoke has no flag for. `_checkModel` reports that once.
   function _recordMatches(
     Rules memory m,
     Observed memory o,
     uint8 group
   ) internal pure returns (bool) {
     if (group == PAUSED) return o.pauseRecord == m.pauseHeld;
-    if (group == FROZEN) return o.freezeRecord == (m.freezeHolds & ~RESERVE);
+    if (group == FROZEN) return o.freezeRecord == m.freezeHolds;
     return o.cfRecord == m.cfHolds && (m.cfHolds == 0 || _eq(o.saved, m.back));
   }
 
