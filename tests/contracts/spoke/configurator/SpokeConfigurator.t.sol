@@ -1261,6 +1261,25 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
     assertTrue(spoke.getReserveConfig(reserveId).paused);
   }
 
+  function test_pauseReserve_skipsAlreadyPausedReserve() public {
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.pauseAllReserves(spokeAddr);
+    ISpoke.ReserveConfig memory reserveConfig = spoke.getReserveConfig(reserveId);
+    vm.expectCall(
+      spokeAddr,
+      abi.encodeCall(ISpoke.updateReserveConfig, (reserveId, reserveConfig)),
+      0
+    );
+
+    vm.recordLogs();
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.pauseReserve(spokeAddr, hubAddr, underlying);
+
+    assertEq(_configuratorLogCount(), 0);
+    assertTrue(spoke.getReserveConfig(reserveId).paused);
+    assertFalse(spokeConfigurator.getPausedByBulkLevers(spokeAddr, hubAddr, underlying));
+  }
+
   function test_pauseReserveAndZeroCF_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)

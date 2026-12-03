@@ -424,7 +424,9 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   function pauseReserve(address spoke, address hub, address underlying) external restricted {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
     delete _pausedByBulkLevers[spoke][key.reserveId];
-    _updatePaused(key, true);
+    if (!key.spoke.getReserveConfig(key.reserveId).paused) {
+      _updatePaused(key, true);
+    }
   }
 
   /// @inheritdoc ISpokeConfigurator

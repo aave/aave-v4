@@ -176,13 +176,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetId = targetHub.getAssetId(underlying);
     uint256 spokesCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokesCount; ++i) {
-      _updateSpokeActive(
-        targetHub,
-        underlying,
-        assetId,
-        targetHub.getSpokeAddress(assetId, i),
-        false
-      );
+      _deactivateSpoke(targetHub, underlying, assetId, targetHub.getSpokeAddress(assetId, i));
     }
   }
 
@@ -323,7 +317,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 assetCount = targetHub.getAssetCount();
     for (uint256 assetId = 0; assetId < assetCount; ++assetId) {
       if (targetHub.isSpokeListed(assetId, spoke)) {
-        _updateSpokeActive(targetHub, _getUnderlying(targetHub, assetId), assetId, spoke, false);
+        _deactivateSpoke(targetHub, _getUnderlying(targetHub, assetId), assetId, spoke);
       }
     }
   }
@@ -521,6 +515,16 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     emit SpokeHaltedUpdated(address(hub), underlying, assetId, spoke, oldHalted, halted);
   }
 
+  /// @dev Deactivates the Spoke unless it is already inactive.
+  function _deactivateSpoke(IHub hub, address underlying, uint256 assetId, address spoke) internal {
+    IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
+    if (config.active) {
+      config.active = false;
+      hub.updateSpokeConfig(assetId, spoke, config);
+      emit SpokeActiveUpdated(address(hub), underlying, assetId, spoke, true, false);
+    }
+  }
+
   /// @dev Halts the Spoke unless it is already halted.
   function _haltSpoke(IHub hub, address underlying, uint256 assetId, address spoke) internal {
     IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
@@ -531,11 +535,21 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     }
   }
 
-  /// @dev Zeroes the caps unless both are already zero.
+  /// @dev Zeroes the caps unless both are already zero, emitting only for a cap that changes.
   function _zeroCaps(IHub hub, address underlying, uint256 assetId, address spoke) internal {
     IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
-    if (config.addCap != 0 || config.drawCap != 0) {
-      _writeSpokeCaps(hub, underlying, assetId, spoke, config, 0, 0);
+    uint256 oldAddCap = config.addCap;
+    uint256 oldDrawCap = config.drawCap;
+    if (oldAddCap != 0 || oldDrawCap != 0) {
+      config.addCap = 0;
+      config.drawCap = 0;
+      hub.updateSpokeConfig(assetId, spoke, config);
+      if (oldAddCap != 0) {
+        emit SpokeAddCapUpdated(address(hub), underlying, assetId, spoke, oldAddCap, 0);
+      }
+      if (oldDrawCap != 0) {
+        emit SpokeDrawCapUpdated(address(hub), underlying, assetId, spoke, oldDrawCap, 0);
+      }
     }
   }
 

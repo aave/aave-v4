@@ -485,7 +485,7 @@ interface ISpokeConfigurator {
   ) external;
 
   /// @notice Pauses a reserve of a spoke.
-  /// @dev Clears the bulk lever records of the paused flag.
+  /// @dev Clears the bulk lever records of the paused flag. Skips the write if the reserve is already paused.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
