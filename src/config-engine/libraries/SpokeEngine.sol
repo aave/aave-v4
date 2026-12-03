@@ -13,7 +13,7 @@ import {IAaveV4ConfigEngine} from 'src/config-engine/interfaces/IAaveV4ConfigEng
 library SpokeEngine {
   using SafeCast for uint256;
 
-  /// @dev Thrown when a reserve listing or dynamic reserve config addition field carries a
+  /// @notice Thrown when a reserve listing or dynamic reserve config addition field carries a
   /// KEEP_CURRENT sentinel. Both write new values with nothing current to keep, so a sentinel there
   /// is always a drafting mistake.
   error KeepCurrentNotAllowed();
@@ -165,7 +165,7 @@ library SpokeEngine {
 
   /// @notice Updates dynamic reserve configs on Spokes.
   /// @dev Reads the current config, applies only the fields that differ from KEEP_CURRENT,
-  /// and writes back. If no field is modified the external call is skipped entirely.
+  /// and writes back. If no field is modified, the external call is skipped entirely.
   /// @param updates The dynamic reserve config updates to execute.
   function executeSpokeDynamicReserveConfigUpdates(
     IAaveV4ConfigEngine.DynamicReserveConfigUpdate[] calldata updates

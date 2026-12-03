@@ -13,7 +13,7 @@ abstract contract AaveV4Payload {
   /// @notice The config engine used to execute payload actions via delegatecall.
   IAaveV4ConfigEngine public immutable CONFIG_ENGINE;
 
-  /// @dev Thrown when the config engine address is zero.
+  /// @notice Thrown when the config engine address is zero.
   error InvalidConfigEngine();
 
   /// @param configEngine_ The IAaveV4ConfigEngine implementation to delegatecall into.
@@ -405,7 +405,7 @@ abstract contract AaveV4Payload {
   }
 
   /// @notice Executes all Position Manager configuration actions via delegatecall to the engine.
-  /// @dev PositionManager Role renouncements happen before Spoke registrations: renouncing requires the
+  /// @dev PositionManager role renouncements happen before Spoke registrations: renouncing requires the
   /// Spoke to still be registered on the position manager itself.
   function _executePositionManagerActions() internal {
     IAaveV4ConfigEngine.PositionManagerRoleRenouncement[]

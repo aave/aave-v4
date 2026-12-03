@@ -11,7 +11,7 @@ import {PositionManagerBase} from 'src/position-manager/PositionManagerBase.sol'
 
 /// @title NativeTokenGateway
 /// @author Aave Labs
-/// @notice Gateway to interact with a spoke using the native coin of a chain.
+/// @notice Gateway to interact with a Spoke using the native coin of a chain.
 contract NativeTokenGateway is INativeTokenGateway, PositionManagerBase, ReentrancyGuardTransient {
   using SafeERC20 for IERC20;
 
@@ -29,7 +29,7 @@ contract NativeTokenGateway is INativeTokenGateway, PositionManagerBase, Reentra
     NATIVE_TOKEN_WRAPPER = nativeTokenWrapper_;
   }
 
-  /// @dev Checks only 'nativeWrapper' can transfer native tokens.
+  /// @dev Only `NATIVE_TOKEN_WRAPPER` can send native tokens to this contract.
   receive() external payable {
     require(msg.sender == NATIVE_TOKEN_WRAPPER, UnsupportedAction());
   }

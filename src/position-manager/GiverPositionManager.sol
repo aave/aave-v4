@@ -8,7 +8,7 @@ import {PositionManagerBase} from 'src/position-manager/PositionManagerBase.sol'
 
 /// @title GiverPositionManager
 /// @author Aave Labs
-/// @notice Position manager to handle supply and repay actions on behalf of users.
+/// @notice Position manager to facilitate supply and repay actions on behalf of users.
 contract GiverPositionManager is IGiverPositionManager, PositionManagerBase {
   using SafeERC20 for IERC20;
 

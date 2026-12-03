@@ -11,19 +11,19 @@ import {IAaveV4ConfigEngine} from 'src/config-engine/interfaces/IAaveV4ConfigEng
 
 /// @title HubEngine
 /// @author Aave Labs
-/// @notice Library containing hub configurator logic for AaveV4ConfigEngine.
+/// @notice Library containing Hub configurator logic for AaveV4ConfigEngine.
 library HubEngine {
   using SafeCast for uint256;
 
-  /// @dev Thrown when replacing an IR strategy but one or more irData fields still carry a
+  /// @notice Thrown when replacing an IR strategy but one or more irData fields still carry a
   /// KEEP_CURRENT sentinel. All fields must be explicitly set when the strategy changes.
   error InvalidIrDataWithNewStrategy();
 
-  /// @dev Thrown when a tokenization config is partially set. Either all fields are unset (no
+  /// @notice Thrown when a tokenization config is partially set. Either all fields are unset (no
   /// TokenizationSpoke) or `name`, `symbol` and `proxyAdminOwner` must all be provided.
   error InvalidTokenizationSpokeConfig();
 
-  /// @dev Thrown when an asset listing field carries a KEEP_CURRENT sentinel. A listing has no
+  /// @notice Thrown when an asset listing field carries a KEEP_CURRENT sentinel. A listing has no
   /// current value to keep, so a sentinel there is always a drafting mistake.
   error KeepCurrentNotAllowed();
 
@@ -347,7 +347,7 @@ library HubEngine {
     }
   }
 
-  /// @dev Updates spoke add/draw caps, calling the most specific configurator method
+  /// @dev Updates Spoke add/draw caps, calling the most specific configurator method
   /// depending on which caps changed (both, add-only, or draw-only).
   function _updateSpokeCaps(
     uint256 assetId,

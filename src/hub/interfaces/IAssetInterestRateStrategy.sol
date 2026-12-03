@@ -8,7 +8,8 @@ import {IBasicInterestRateStrategy} from 'src/hub/interfaces/IBasicInterestRateS
 /// @notice Interface of the optimal-usage-based asset interest rate strategy.
 interface IAssetInterestRateStrategy is IBasicInterestRateStrategy {
   /// @notice Holds the interest rate data for a given asset.
-  /// @dev optimalUsageRatio The optimal usage ratio, in BPS. Maximum and minimum values are defined by `MAX_OPTIMAL_RATIO` and `MIN_OPTIMAL_RATIO`.
+  /// @dev optimalUsageRatio The optimal usage ratio, in BPS. Must be within the inclusive bounds
+  /// `MIN_OPTIMAL_RATIO` and `MAX_OPTIMAL_RATIO`.
   /// @dev baseDrawnRate The base drawn rate, in BPS.
   /// @dev rateGrowthBeforeOptimal The rate growth before the optimal usage ratio, in BPS.
   /// @dev rateGrowthAfterOptimal The rate growth after the optimal usage ratio, in BPS.
@@ -52,7 +53,7 @@ interface IAssetInterestRateStrategy is IBasicInterestRateStrategy {
   /// @return The InterestRateData struct for the given asset, all in BPS.
   function getInterestRateData(uint256 assetId) external view returns (InterestRateData memory);
 
-  /// @notice Returns the optimal usage rate for the given asset.
+  /// @notice Returns the optimal usage ratio for the given asset.
   /// @param assetId The identifier of the asset for which to get the optimal usage ratio.
   /// @return The optimal usage ratio, in BPS.
   function getOptimalUsageRatio(uint256 assetId) external view returns (uint256);
@@ -63,13 +64,13 @@ interface IAssetInterestRateStrategy is IBasicInterestRateStrategy {
   function getBaseDrawnRate(uint256 assetId) external view returns (uint256);
 
   /// @notice Returns the rate growth before the optimal usage ratio.
-  /// @dev Applicable when usage ratio > 0 and <= OPTIMAL_USAGE_RATIO.
+  /// @dev Applicable when usage ratio > 0 and <= optimal usage ratio.
   /// @param assetId The identifier of the asset for which to get the rate growth before the optimal usage ratio.
   /// @return The rate growth, in BPS.
   function getRateGrowthBeforeOptimal(uint256 assetId) external view returns (uint256);
 
   /// @notice Returns the rate growth after the optimal usage ratio.
-  /// @dev Applicable when usage ratio > OPTIMAL_USAGE_RATIO.
+  /// @dev Applicable when usage ratio > optimal usage ratio.
   /// @param assetId The identifier of the asset for which to get the rate growth after the optimal usage ratio.
   /// @return The rate growth, in BPS.
   function getRateGrowthAfterOptimal(uint256 assetId) external view returns (uint256);

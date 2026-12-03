@@ -6,7 +6,6 @@ import {SafeERC20, IERC20} from 'src/dependencies/openzeppelin/SafeERC20.sol';
 import {Math} from 'src/dependencies/openzeppelin/Math.sol';
 import {IERC20Permit} from 'src/dependencies/openzeppelin/IERC20Permit.sol';
 import {ReentrancyGuardTransient} from 'src/dependencies/openzeppelin/ReentrancyGuardTransient.sol';
-import {Math} from 'src/dependencies/openzeppelin/Math.sol';
 import {AccessManagedUpgradeable} from 'src/dependencies/openzeppelin-upgradeable/AccessManagedUpgradeable.sol';
 import {MathUtils} from 'src/libraries/math/MathUtils.sol';
 import {PercentageMath} from 'src/libraries/math/PercentageMath.sol';
@@ -28,7 +27,7 @@ import {SpokeStorage} from 'src/spoke/SpokeStorage.sol';
 
 /// @title Spoke
 /// @author Aave Labs
-/// @notice Handles risk configuration & borrowing strategy for reserves and user positions.
+/// @notice Handles risk configuration and borrowing strategy for reserves and user positions.
 /// @dev Each reserve can be associated with a separate Hub.
 abstract contract Spoke is
   ISpoke,
@@ -94,7 +93,7 @@ abstract contract Spoke is
 
   /// @dev Constructor.
   /// @param oracle_ The address of the AaveOracle contract.
-  /// @param maxUserReservesLimit_ The maximum number of collateral and borrow reserves a user can have.
+  /// @param maxUserReservesLimit_ The maximum number of collateral and borrow reserves a user can have (each counted separately).
   constructor(address oracle_, uint16 maxUserReservesLimit_) {
     require(IAaveOracle(oracle_).decimals() == ORACLE_DECIMALS, InvalidOracleDecimals());
     require(maxUserReservesLimit_ > 0, InvalidMaxUserReservesLimit());
@@ -682,7 +681,7 @@ abstract contract Spoke is
 
   /// @notice Calculates and validates the user account data.
   /// @dev It refreshes the dynamic config before calculation.
-  /// @dev It checks that the health factor is above the liquidation threshold.
+  /// @dev It checks that the health factor is at or above the liquidation threshold.
   function _refreshAndValidateUserAccountData(
     address user
   ) internal returns (UserAccountData memory) {
@@ -700,9 +699,9 @@ abstract contract Spoke is
     return _processUserAccountData(user, false); // does not modify state
   }
 
-  /// @notice Process the user account data and updates dynamic config of the user if `refreshConfig` is true.
+  /// @notice Processes the user account data and updates the dynamic config of the user if `refreshConfig` is true.
   /// @dev Collateral is rounded against the user, while debt is calculated with full precision.
-  /// @dev If user has no debt, it returns health factor of `type(uint256).max` and risk premium of 0.
+  /// @dev If the user has no debt, it returns a health factor of `type(uint256).max` and a risk premium of 0.
   function _processUserAccountData(
     address user,
     bool refreshConfig
@@ -848,7 +847,7 @@ abstract contract Spoke is
     emit UpdateUserRiskPremium(user, newRiskPremium);
   }
 
-  /// @dev CollateralFactor of historical config keys cannot be 0, which allows liquidations to proceed.
+  /// @dev Collateral factor of existing config keys cannot be 0, which allows liquidations to proceed.
   function _validateUpdateDynamicReserveConfig(
     DynamicReserveConfig storage currentConfig,
     DynamicReserveConfig calldata newConfig
@@ -905,7 +904,7 @@ abstract contract Spoke is
     return _reserves[reserveId].assetId == assetId && address(_reserves[reserveId].hub) == hub;
   }
 
-  /// @notice Returns whether `manager` is active and approved positionManager for `user`.
+  /// @notice Returns whether `manager` is `user` itself, or an active position manager approved by `user`.
   function _isPositionManager(address user, address manager) internal view returns (bool) {
     if (user == manager) return true;
     PositionManagerConfig storage config = _positionManager[manager];

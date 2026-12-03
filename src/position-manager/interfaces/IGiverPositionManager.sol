@@ -5,7 +5,7 @@ import {IPositionManagerBase} from 'src/position-manager/interfaces/IPositionMan
 
 /// @title IGiverPositionManager
 /// @author Aave Labs
-/// @notice Interface for position manager handling supply and repay actions on behalf of users.
+/// @notice Interface for position manager facilitating supply and repay actions on behalf of users.
 interface IGiverPositionManager is IPositionManagerBase {
   /// @notice Emitted when supplying on behalf of a user.
   /// @param spoke The address of the Spoke.
@@ -39,7 +39,7 @@ interface IGiverPositionManager is IPositionManagerBase {
     uint256 repaidAmount
   );
 
-  /// @notice Error thrown when the repay amount is set to `type(uint256).max`, as it is not allowed.
+  /// @notice Thrown when the repay amount is `type(uint256).max`.
   error RepayOnBehalfMaxUintNotAllowed();
 
   /// @notice Executes a supply on behalf of a user.

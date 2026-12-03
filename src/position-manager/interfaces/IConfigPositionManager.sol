@@ -7,7 +7,7 @@ type ConfigPermissions is uint8;
 
 /// @title IConfigPositionManager
 /// @author Aave Labs
-/// @notice Interface for position manager handling user configuration actions on behalf of an user.
+/// @notice Interface for position manager facilitating user configuration actions on behalf of users.
 interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Struct to hold the config permission values.
   /// @dev canSetUsingAsCollateral Whether the delegatee can set using as collateral on behalf of the user.
@@ -83,7 +83,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
     uint256 deadline;
   }
 
-  /// @notice Emitted when a global config permission is updated.
+  /// @notice Emitted when the config permissions of a delegatee are updated.
   /// @param spoke The address of the Spoke.
   /// @param delegator The address of the delegator.
   /// @param delegatee The address of the delegatee.
@@ -134,7 +134,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Thrown when the delegatee of a function was not given permission by the user.
   error DelegateeNotAllowed();
 
-  /// @notice Sets the global permission for a delegatee.
+  /// @notice Sets the global permission for a delegatee, overriding individual permissions.
   /// @param spoke The address of the Spoke.
   /// @param delegatee The address of the delegatee.
   /// @param status The new permission status.
@@ -170,8 +170,8 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
     bool status
   ) external;
 
-  /// @notice Sets the global permission for a delegatee using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @notice Sets the global permission for a delegatee, overriding individual permissions, using an EIP712-typed intent.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetGlobalPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setGlobalPermissionWithSig(
@@ -180,7 +180,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Sets the using as collateral permission for a delegatee using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetCanSetUsingAsCollateralPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setCanSetUsingAsCollateralPermissionWithSig(
@@ -189,7 +189,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Sets the user risk premium permission for a delegatee using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetCanUpdateUserRiskPremiumPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setCanUpdateUserRiskPremiumPermissionWithSig(
@@ -198,7 +198,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Sets the user dynamic config permission for a delegatee using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetCanUpdateUserDynamicConfigPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setCanUpdateUserDynamicConfigPermissionWithSig(
@@ -206,7 +206,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
     bytes calldata signature
   ) external;
 
-  /// @notice Renounces the global permission given by the delegator.
+  /// @notice Renounces all config permissions given by the delegator, setting each individual permission to `false`.
   /// @param spoke The address of the Spoke.
   /// @param delegator The address of the delegator.
   function renounceGlobalPermission(address spoke, address delegator) external;
@@ -230,7 +230,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @dev The `msg.sender` must be the delegatee to perform this action on behalf of the user.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
-  /// @param reserveId The id of the reserve.
+  /// @param reserveId The identifier of the reserve.
   /// @param usingAsCollateral The new using as collateral status.
   /// @param onBehalfOf The address of the user.
   function setUsingAsCollateralOnBehalfOf(

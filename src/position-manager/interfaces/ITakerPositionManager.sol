@@ -5,7 +5,9 @@ import {IPositionManagerIntentBase} from 'src/position-manager/interfaces/IPosit
 
 /// @title ITakerPositionManager
 /// @author Aave Labs
-/// @notice Interface for position manager handling withdraw permit and borrow permit actions on behalf of users.
+/// @notice Interface for position manager facilitating withdraw permit and borrow permit actions on behalf of users.
+/// @dev Withdrawal allowance represents the amount a spender is allowed to withdraw from the owner's position.
+/// @dev Borrow allowance represents the amount a spender is allowed to borrow against the owner's position.
 interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @notice Structured parameters for withdraw permit intent.
   /// @param spoke The address of the Spoke.
@@ -43,7 +45,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
     uint256 deadline;
   }
 
-  /// @notice Emitted when an owner grants an allowance to withdraw on their behalf.
+  /// @notice Emitted when the withdraw allowance granted to a spender is updated.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param owner The address of the owner.
@@ -57,7 +59,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
     uint256 amount
   );
 
-  /// @notice Emitted when an owner grants an allowance to borrow on their behalf.
+  /// @notice Emitted when the borrow allowance granted to a spender is updated.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param owner The address of the owner.
@@ -104,12 +106,16 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   );
 
   /// @notice Thrown when the withdraw allowance is insufficient.
+  /// @param allowance The current withdraw allowance.
+  /// @param required The required withdraw allowance.
   error InsufficientWithdrawAllowance(uint256 allowance, uint256 required);
 
   /// @notice Thrown when the borrow allowance is insufficient.
+  /// @param allowance The current borrow allowance.
+  /// @param required The required borrow allowance.
   error InsufficientBorrowAllowance(uint256 allowance, uint256 required);
 
-  /// @notice Approves a spender to withdraw assets from the specified reserve.
+  /// @notice Approves a spender to withdraw assets from the specified reserve on behalf of the owner.
   /// @dev Using `type(uint256).max` as the amount results in an infinite approval, so the allowance is never decreased.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
@@ -122,8 +128,8 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
     uint256 amount
   ) external;
 
-  /// @notice Approves a spender to withdraw from the specified reserve using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @notice Approves a spender to withdraw assets from the specified reserve on behalf of the owner using an EIP712-typed intent.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Using `type(uint256).max` as the amount results in an infinite approval, so the allowance is never decreased.
   /// @param params The structured WithdrawPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
@@ -132,7 +138,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
     bytes calldata signature
   ) external;
 
-  /// @notice Approves a borrow allowance for a spender.
+  /// @notice Approves a spender to borrow assets from the specified reserve on behalf of the owner.
   /// @dev Using `type(uint256).max` as the amount results in an infinite approval, so the allowance is never decreased.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
@@ -145,8 +151,8 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
     uint256 amount
   ) external;
 
-  /// @notice Approves a spender to borrow from the specified reserve using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @notice Approves a spender to borrow assets from the specified reserve on behalf of the owner using an EIP712-typed intent.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Using `type(uint256).max` as the amount results in an infinite approval, so the allowance is never decreased.
   /// @param params The structured BorrowPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
@@ -166,6 +172,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
 
   /// @notice Executes a withdraw on behalf of a user.
   /// @dev The caller must have sufficient withdraw allowance from `onBehalfOf`.
+  /// @dev Using `type(uint256).max` to withdraw the full position requires an infinite allowance.
   /// @dev The caller receives the withdrawn assets.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
@@ -183,6 +190,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
 
   /// @notice Executes a borrow on behalf of a user.
   /// @dev The caller must have sufficient borrow allowance from `onBehalfOf`.
+  /// @dev Using `type(uint256).max` is not supported as a sentinel value and the exact amount to borrow must be provided.
   /// @dev The caller receives the borrowed assets.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
@@ -203,7 +211,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @param reserveId The identifier of the reserve.
   /// @param owner The address of the owner.
   /// @param spender The address of the spender.
-  /// @return The amount of withdraw allowance.
+  /// @return The amount of withdraw allowance, or `type(uint256).max` if infinite.
   function withdrawAllowance(
     address spoke,
     uint256 reserveId,
@@ -216,7 +224,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @param reserveId The identifier of the reserve.
   /// @param owner The address of the owner.
   /// @param spender The address of the spender.
-  /// @return The amount of borrow allowance.
+  /// @return The amount of borrow allowance, or `type(uint256).max` if infinite.
   function borrowAllowance(
     address spoke,
     uint256 reserveId,

@@ -14,7 +14,7 @@ type ReserveFlags is uint8;
 /// @notice Full interface for Spoke.
 interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Intent data to set user position managers with EIP712-typed signature.
-  /// @param onBehalfOf The address of the user on whose behalf position manager can act.
+  /// @param onBehalfOf The address of the user on whose behalf the position manager can act.
   /// @param updates The array of position manager updates.
   /// @param nonce The nonce for the signature.
   /// @param deadline The deadline for the signature.
@@ -25,7 +25,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     uint256 deadline;
   }
 
-  /// @notice Sub-Intent data to apply position manager update for user.
+  /// @notice Sub-Intent data to apply a position manager update for a user.
   /// @param positionManager The address of the position manager.
   /// @param approve True to approve the position manager, false to revoke approval.
   struct PositionManagerUpdate {
@@ -79,7 +79,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Liquidation configuration data.
   /// @dev targetHealthFactor The ideal health factor to restore a user position during liquidation, expressed in WAD.
   /// @dev healthFactorForMaxBonus The health factor under which liquidation bonus is maximum, expressed in WAD.
-  /// @dev liquidationBonusFactor The value multiplied by `maxLiquidationBonus` to compute the minimum liquidation bonus, expressed in BPS.
+  /// @dev liquidationBonusFactor The value multiplied by `maxLiquidationBonus` (excluding `PercentageMath.PERCENTAGE_FACTOR` as base) to compute the minimum liquidation bonus, expressed in BPS.
   struct LiquidationConfig {
     uint128 targetHealthFactor;
     uint64 healthFactorForMaxBonus;
@@ -183,9 +183,9 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     DynamicReserveConfig config
   );
 
-  /// @notice Emitted on updatePositionManager action.
+  /// @notice Emitted on the updatePositionManager action.
   /// @param positionManager The address of the position manager.
-  /// @param active True if position manager has become active.
+  /// @param active True if the position manager has become active.
   event UpdatePositionManager(address indexed positionManager, bool active);
 
   /// @notice Emitted on the supply action.
@@ -246,7 +246,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     IHubBase.PremiumDelta premiumDelta
   );
 
-  /// @dev Emitted when a borrower is liquidated.
+  /// @notice Emitted when a borrower is liquidated.
   /// @param collateralReserveId The identifier of the reserve used as collateral, to receive as a result of the liquidation.
   /// @param debtReserveId The identifier of the reserve to be repaid with the liquidation.
   /// @param user The address of the borrower getting liquidated.
@@ -284,7 +284,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     IHubBase.PremiumDelta premiumDelta
   );
 
-  /// @notice Emitted on setUsingAsCollateral action.
+  /// @notice Emitted on the setUsingAsCollateral action.
   /// @param reserveId The reserve identifier of the underlying asset.
   /// @param caller The transaction initiator.
   /// @param user The owner of the position being modified.
@@ -296,12 +296,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     bool usingAsCollateral
   );
 
-  /// @notice Emitted on updateUserRiskPremium action.
+  /// @notice Emitted when the risk premium of a user is updated.
   /// @param user The owner of the position being modified.
-  /// @param riskPremium The new risk premium (BPS) value of user.
+  /// @param riskPremium The new risk premium (BPS) value of the user.
   event UpdateUserRiskPremium(address indexed user, uint256 riskPremium);
 
-  /// @notice Emitted when a user's dynamic config is refreshed for all reserves to their latest config key.
+  /// @notice Emitted when a user's dynamic config is refreshed for all collateral reserves to their latest config key.
   /// @param user The address of the user.
   event RefreshAllUserDynamicConfig(address indexed user);
 
@@ -310,13 +310,13 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @param reserveId The identifier of the reserve.
   event RefreshSingleUserDynamicConfig(address indexed user, uint256 reserveId);
 
-  /// @notice Emitted on setUserPositionManager or renouncePositionManagerRole action.
+  /// @notice Emitted when a position manager of a user is updated.
   /// @param user The address of the user on whose behalf position manager can act.
   /// @param positionManager The address of the position manager.
-  /// @param approve True if position manager approval was granted, false if it was revoked.
+  /// @param approve True if the position manager approval was granted, false if it was revoked.
   event SetUserPositionManager(address indexed user, address indexed positionManager, bool approve);
 
-  /// @notice Emitted on refreshPremiumDebt action.
+  /// @notice Emitted when the premium debt of a user position is refreshed after a risk premium update.
   /// @param reserveId The identifier of the reserve.
   /// @param user The address of the user.
   /// @param premiumDelta The change in premium values.
@@ -332,13 +332,13 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Thrown when adding a new reserve if that reserve already exists for a given Hub/assetId pair.
   error ReserveExists();
 
-  /// @notice Thrown when adding a new reserve if an asset id is invalid.
+  /// @notice Thrown when adding a new reserve if an asset identifier is invalid.
   error InvalidAssetId();
 
   /// @notice Thrown when adding a new reserve if the asset decimals are invalid.
   error InvalidAssetDecimals();
 
-  /// @notice Thrown when updating a reserve if it is not listed.
+  /// @notice Thrown when a reserve is not listed.
   error ReserveNotListed();
 
   /// @notice Thrown when a reserve is not borrowable during a `borrow` action.
@@ -354,7 +354,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Thrown when an action causes a user's health factor to fall below the liquidation threshold.
   error HealthFactorBelowThreshold();
 
-  /// @notice Thrown when reserve is not enabled as collateral during liquidation.
+  /// @notice Thrown when the reserve is not enabled as collateral or has a zero collateral factor during liquidation.
   error ReserveNotEnabledAsCollateral();
 
   /// @notice Thrown when a specified reserve is not supplied by the user during liquidation.
@@ -390,7 +390,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Thrown when a collateral factor and max liquidation bonus are invalid.
   error InvalidCollateralFactorAndMaxLiquidationBonus();
 
-  /// @notice Thrown when trying to set zero collateralFactor on historic dynamic configuration keys.
+  /// @notice Thrown when trying to set zero collateral factor on existing dynamic configuration keys.
   error InvalidCollateralFactor();
 
   /// @notice Thrown when a self-liquidation is attempted.
@@ -411,7 +411,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Thrown when the maximum number of dynamic config keys is reached.
   error MaximumDynamicConfigKeyReached();
 
-  /// @notice Thrown when user attempts to exceed either the maximum allowed collateral or borrowed reserves.
+  /// @notice Thrown when a user attempts to exceed either the maximum allowed collateral or borrowed reserves.
   error MaximumUserReservesExceeded();
 
   /// @notice Updates the liquidation config.
@@ -443,11 +443,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   function updateReserveConfig(uint256 reserveId, ReserveConfig calldata params) external;
 
   /// @notice Updates the price source of a reserve.
+  /// @dev It reverts if the reserve associated with the given reserve identifier is not listed.
   /// @param reserveId The identifier of the reserve.
   /// @param priceSource The address of the price source.
   function updateReservePriceSource(uint256 reserveId, address priceSource) external;
 
-  /// @notice Updates the dynamic reserve config for a given reserve.
+  /// @notice Adds a new dynamic reserve config for a given reserve.
   /// @dev It reverts if the reserve associated with the given reserve identifier is not listed.
   /// @dev Appends dynamic config to the next available key; reverts if `MAX_ALLOWED_DYNAMIC_CONFIG_KEY` is reached.
   /// @param reserveId The identifier of the reserve.
@@ -458,7 +459,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     DynamicReserveConfig calldata dynamicConfig
   ) external returns (uint32 dynamicConfigKey);
 
-  /// @notice Updates the dynamic reserve config for a given reserve at the specified key.
+  /// @notice Updates an existing dynamic reserve config for a given reserve at the specified key.
   /// @dev It reverts if the reserve associated with the given reserve identifier is not listed.
   /// @dev Reverts with `DynamicConfigKeyUninitialized` if the config key has not been initialized yet.
   /// @dev Reverts with `InvalidCollateralFactor` if the collateral factor is 0.
@@ -471,9 +472,9 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     DynamicReserveConfig calldata dynamicConfig
   ) external;
 
-  /// @notice Allows an approved caller (admin) to toggle the active status of position manager.
+  /// @notice Allows an approved caller (admin) to set the active status of a position manager.
   /// @param positionManager The address of the position manager.
-  /// @param active True if positionManager is to be set as active.
+  /// @param active True if `positionManager` is to be set as active.
   function updatePositionManager(address positionManager, bool active) external;
 
   /// @notice Supplies an amount of underlying asset of the specified reserve.
@@ -498,7 +499,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @dev Caller receives the underlying asset withdrawn.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of asset to withdraw.
-  /// @param onBehalfOf The owner of position to remove supply shares from.
+  /// @param onBehalfOf The owner of the position to remove supply shares from.
   /// @return The amount of shares withdrawn.
   /// @return The amount of assets withdrawn.
   function withdraw(
@@ -540,9 +541,9 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
 
   /// @notice Liquidates a user position.
   /// @dev It reverts if the reserves associated with any of the given reserve identifiers are not listed.
-  /// @dev The Spoke pulls underlying repaid debt assets from caller (Liquidator), hence it needs prior approval.
+  /// @dev The Spoke pulls underlying repaid debt assets from the caller (liquidator), hence it needs prior approval.
   /// @param collateralReserveId The reserveId of the underlying asset used as collateral by the liquidated user.
-  /// @param debtReserveId The reserveId of the underlying asset borrowed by the liquidated user, to be repaid by Liquidator.
+  /// @param debtReserveId The reserveId of the underlying asset borrowed by the liquidated user, to be repaid by the liquidator.
   /// @param user The address of the user to liquidate.
   /// @param debtToCover The desired amount of debt to cover.
   /// @param receiveShares True to receive collateral in supplied shares, false to receive in underlying assets.
@@ -568,14 +569,14 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     address onBehalfOf
   ) external;
 
-  /// @notice Allows updating the risk premium on onBehalfOf position.
+  /// @notice Allows updating the risk premium of a user position.
   /// @dev Caller must be `onBehalfOf`, an authorized position manager for `onBehalfOf`, or admin.
-  /// @param onBehalfOf The owner of the position being modified.
+  /// @param onBehalfOf The user's address of the position being modified.
   function updateUserRiskPremium(address onBehalfOf) external;
 
-  /// @notice Allows updating the dynamic configuration for all collateral reserves on onBehalfOf position.
+  /// @notice Allows updating the dynamic configuration for all collateral reserves of a user position.
   /// @dev Caller must be `onBehalfOf`, an authorized position manager for `onBehalfOf`, or admin.
-  /// @param onBehalfOf The owner of the position being modified.
+  /// @param onBehalfOf The user's address of the position being modified.
   function updateUserDynamicConfig(address onBehalfOf) external;
 
   /// @notice Enables a user to grant or revoke approval for a position manager.
@@ -585,7 +586,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   function setUserPositionManager(address positionManager, bool approve) external;
 
   /// @notice Enables a user to grant or revoke approval for an array of position managers using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Allows duplicated updates and the last one is persisted. Allows approving inactive position managers.
   /// @param params The structured setUserPositionManagers parameter.
   /// @param signature The EIP712-compliant signature bytes.
@@ -594,7 +595,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     bytes calldata signature
   ) external;
 
-  /// @notice Allows position manager (as caller) to renounce their approval given by the user.
+  /// @notice Allows a position manager (as caller) to renounce their approval given by the user.
   /// @param user The address of the user.
   function renouncePositionManagerRole(address user) external;
 
@@ -622,10 +623,11 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   function getLiquidationConfig() external view returns (LiquidationConfig memory);
 
   /// @notice Returns the number of listed reserves on the Spoke.
-  /// @dev Count includes reserves that are not currently active.
+  /// @dev Count includes all registered reserves, regardless of their state.
   function getReserveCount() external view returns (uint256);
 
   /// @notice Returns the total amount of supplied assets of a given reserve.
+  /// @dev It reverts if the reserve associated with the given reserve identifier is not listed.
   /// @param reserveId The identifier of the reserve.
   /// @return The amount of supplied assets.
   function getReserveSuppliedAssets(uint256 reserveId) external view returns (uint256);
@@ -739,7 +741,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   ) external view returns (UserPosition memory);
 
   /// @notice Returns the most up-to-date user account data information.
-  /// @dev Utilizes user's current dynamic configuration of user position.
+  /// @dev Utilizes the user's current dynamic configuration of the position.
   /// @param user The address of the user.
   /// @return The user account data struct.
   function getUserAccountData(address user) external view returns (UserAccountData memory);
@@ -751,6 +753,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
 
   /// @notice Returns the liquidation bonus for a given health factor, based on the user's current dynamic configuration.
   /// @dev It reverts if the reserve associated with the given reserve identifier is not listed.
+  /// @dev It reverts if `healthFactor` is above `HEALTH_FACTOR_LIQUIDATION_THRESHOLD`.
   /// @param reserveId The identifier of the reserve.
   /// @param user The address of the user.
   /// @param healthFactor The health factor of the user, expressed in WAD.
@@ -761,22 +764,22 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     uint256 healthFactor
   ) external view returns (uint256);
 
-  /// @notice Returns whether positionManager is currently activated by governance.
+  /// @notice Returns whether the specified position manager address is globally active.
   /// @param positionManager The address of the position manager.
-  /// @return True if positionManager is currently active.
+  /// @return True if `positionManager` is currently active.
   function isPositionManagerActive(address positionManager) external view returns (bool);
 
-  /// @notice Returns whether positionManager is active and approved by user.
+  /// @notice Returns whether the specified position manager address is both globally active and approved by user.
+  /// @dev Returns true if `positionManager` is `user`.
   /// @param user The address of the user.
   /// @param positionManager The address of the position manager.
-  /// @return True if positionManager is active and approved by user.
+  /// @return True if `positionManager` is active and approved by the user.
   function isPositionManager(address user, address positionManager) external view returns (bool);
 
   /// @notice Returns the address of the external `LiquidationLogic` library.
   function getLiquidationLogic() external pure returns (address);
 
   /// @notice Returns the type hash for the SetUserPositionManagers intent.
-  /// @return The bytes-encoded EIP-712 struct hash representing the intent.
   function SET_USER_POSITION_MANAGERS_TYPEHASH() external view returns (bytes32);
 
   /// @notice Returns the address of the AaveOracle contract.

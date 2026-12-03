@@ -9,7 +9,7 @@ import {Premium} from 'src/hub/libraries/Premium.sol';
 import {IHubBase} from 'src/hub/interfaces/IHubBase.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 
-/// @title User Debt library
+/// @title UserPositionUtils library
 /// @author Aave Labs
 /// @notice Implements debt calculations for user positions.
 library UserPositionUtils {
@@ -80,7 +80,7 @@ library UserPositionUtils {
       });
   }
 
-  /// @dev Calculates the drawn debt and premium debt to restore for the given user position and amount.
+  /// @notice Calculates the drawn debt and premium debt to restore for the given user position and amount.
   /// @param userPosition The user position.
   /// @param drawnIndex The drawn index of the reserve.
   /// @param amount The amount to restore.

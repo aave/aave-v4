@@ -8,11 +8,11 @@ library InputUtils {
   /// @dev accessManagerAdmin The default admin of the access manager. Only used when grantRoles is true.
   /// @dev proxyAdminOwner The owner of the Hub and Spoke ProxyAdmin contracts. Required at deploy time (constructor arg).
   ///      When grantRoles is `false`, must be address(0) (defaults to the deployer) or the deployer.
-  /// @dev hubAdmin The admin of the hub. Only used when grantRoles is true.
+  /// @dev hubAdmin The admin of the Hub. Only used when grantRoles is true.
   /// @dev hubConfiguratorAdmin The admin granted all hub configurator roles. Only used when grantRoles is true.
   /// @dev treasurySpokeOwner The owner of the TreasurySpoke (Ownable) and its ProxyAdmin. Required at deploy time.
   ///      When grantRoles is `false`, must be address(0) (defaults to the deployer) or the deployer.
-  /// @dev spokeAdmin The spoke admin. Only used when grantRoles is true.
+  /// @dev spokeAdmin The Spoke admin. Only used when grantRoles is true.
   /// @dev spokeConfiguratorAdmin The admin granted all spoke configurator roles. Only used when grantRoles is true.
   /// @dev gatewayOwner The owner of the native token and signature gateways.
   /// @dev positionManagerOwner The owner of the position manager contracts (giver/taker/config).
@@ -20,13 +20,13 @@ library InputUtils {
   /// @dev deployNativeTokenGateway Whether to deploy the NativeTokenGateway.
   /// @dev deploySignatureGateway Whether to deploy the SignatureGateway.
   /// @dev deployPositionManagers Whether to deploy the position manager batch (giver/taker/config).
-  /// @dev grantRoles Whether to grant roles during deployment. When `false`, only deploy-time ownership
-  ///      addresses (proxyAdminOwner, treasurySpokeOwner) are set, and both must be
-  ///      the deployer. The deployer also retains the AccessManager ACCESS_MANAGER_ADMIN_ROLE.
+  /// @dev grantRoles Whether to grant roles during deployment. When `false`, proxyAdminOwner and
+  ///      treasurySpokeOwner must be the deployer, while gatewayOwner and positionManagerOwner are
+  ///      still set at deploy time. The deployer also retains the AccessManager ACCESS_MANAGER_ADMIN_ROLE.
   ///      All role grants and admin transfers are deferred to a later action.
-  /// @dev hubLabels An array of hub labels; the number of hub labels defines the number of hubs to deploy.
-  /// @dev spokeLabels An array of spoke labels; the number of spoke labels defines the number of spokes to deploy.
-  /// @dev spokeMaxReservesLimits Per-spoke max user reserves limit (parallel to spokeLabels).
+  /// @dev hubLabels An array of Hub labels; the number of Hub labels defines the number of Hubs to deploy.
+  /// @dev spokeLabels An array of Spoke labels; the number of Spoke labels defines the number of Spokes to deploy.
+  /// @dev spokeMaxReservesLimits Per-spoke max user reserves limit (parallel to spokeLabels, or empty to use MAX_ALLOWED_USER_RESERVES_LIMIT for all).
   /// @dev salt Root salt for deterministic CREATE2 deployment; orchestration derives per-batch salts.
   struct FullDeployInputs {
     address accessManagerAdmin;

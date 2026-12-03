@@ -12,11 +12,11 @@ interface IHub is IHubBase, IAccessManaged {
   /// @dev liquidity The liquidity available to be accessed, expressed in asset units.
   /// @dev realizedFees The amount of fees realized but not yet minted, expressed in asset units.
   /// @dev decimals The number of decimals of the underlying asset.
-  /// @dev addedShares The total shares added across all spokes.
+  /// @dev addedShares The total shares added across all Spokes.
   /// @dev swept The outstanding liquidity which has been invested by the reinvestment controller, expressed in asset units.
-  /// @dev premiumOffsetRay The total premium offset across all spokes, used to calculate the premium, expressed in asset units and scaled by RAY.
-  /// @dev drawnShares The total drawn shares across all spokes.
-  /// @dev premiumShares The total premium shares across all spokes.
+  /// @dev premiumOffsetRay The total premium offset across all Spokes, used to calculate the premium, expressed in asset units and scaled by RAY.
+  /// @dev drawnShares The total drawn shares across all Spokes.
+  /// @dev premiumShares The total premium shares across all Spokes.
   /// @dev liquidityFee The protocol fee charged on drawn and premium liquidity growth, expressed in BPS.
   /// @dev drawnIndex The drawn index which monotonically increases according to the drawn rate, expressed in RAY.
   /// @dev drawnRate The rate at which drawn assets grow, expressed in RAY.
@@ -24,8 +24,8 @@ interface IHub is IHubBase, IAccessManaged {
   /// @dev underlying The address of the underlying asset.
   /// @dev irStrategy The address of the interest rate strategy.
   /// @dev reinvestmentController The address of the reinvestment controller.
-  /// @dev feeReceiver The address of the fee receiver spoke.
-  /// @dev deficitRay The amount of outstanding bad debt across all spokes, expressed in asset units and scaled by RAY.
+  /// @dev feeReceiver The address of the fee receiver Spoke.
+  /// @dev deficitRay The amount of outstanding bad debt across all Spokes, expressed in asset units and scaled by RAY.
   struct Asset {
     uint120 liquidity;
     uint120 realizedFees;
@@ -64,16 +64,16 @@ interface IHub is IHubBase, IAccessManaged {
   }
 
   /// @notice Spoke position and configuration data.
-  /// @dev drawnShares The drawn shares of a spoke for a given asset.
-  /// @dev premiumShares The premium shares of a spoke for a given asset.
-  /// @dev premiumOffsetRay The premium offset of a spoke for a given asset, used to calculate the premium, expressed in asset units and scaled by RAY.
-  /// @dev addedShares The added shares of a spoke for a given asset.
-  /// @dev addCap The maximum amount that can be added by a spoke, expressed in whole assets (not scaled by decimals). A value of `MAX_ALLOWED_SPOKE_CAP` indicates no cap.
-  /// @dev drawCap The maximum amount that can be drawn by a spoke, expressed in whole assets (not scaled by decimals). A value of `MAX_ALLOWED_SPOKE_CAP` indicates no cap.
-  /// @dev riskPremiumThreshold The maximum ratio of premium to drawn shares a spoke can have, expressed in BPS. A value of `MAX_RISK_PREMIUM_THRESHOLD` indicates no threshold.
+  /// @dev drawnShares The drawn shares of a Spoke for a given asset.
+  /// @dev premiumShares The premium shares of a Spoke for a given asset.
+  /// @dev premiumOffsetRay The premium offset of a Spoke for a given asset, used to calculate the premium, expressed in asset units and scaled by RAY.
+  /// @dev addedShares The added shares of a Spoke for a given asset.
+  /// @dev addCap The maximum amount that can be added by a Spoke, expressed in whole assets (not scaled by decimals). A value of `MAX_ALLOWED_SPOKE_CAP` indicates no cap.
+  /// @dev drawCap The maximum amount that can be drawn by a Spoke, expressed in whole assets (not scaled by decimals). A value of `MAX_ALLOWED_SPOKE_CAP` indicates no cap.
+  /// @dev riskPremiumThreshold The maximum ratio of premium to drawn shares a Spoke can have, expressed in BPS. A value of `MAX_RISK_PREMIUM_THRESHOLD` indicates no threshold.
   /// @dev active True if the Spoke is allowed to perform any action.
   /// @dev halted True if the Spoke is prevented from performing actions that instantly update liquidity.
-  /// @dev deficitRay The deficit reported by a spoke for a given asset, expressed in asset units and scaled by RAY.
+  /// @dev deficitRay The deficit reported by a Spoke for a given asset, expressed in asset units and scaled by RAY.
   struct SpokeData {
     uint120 drawnShares;
     uint120 premiumShares;
@@ -122,20 +122,20 @@ interface IHub is IHubBase, IAccessManaged {
   /// @param config The new asset configuration struct.
   event UpdateAssetConfig(uint256 indexed assetId, AssetConfig config);
 
-  /// @notice Emitted when a spoke is added.
+  /// @notice Emitted when a Spoke is added.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
   event AddSpoke(uint256 indexed assetId, address indexed spoke);
 
-  /// @notice Emitted when a spoke configuration is updated.
+  /// @notice Emitted when a Spoke configuration is updated.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
-  /// @param config The new spoke configuration struct.
+  /// @param config The new Spoke configuration struct.
   event UpdateSpokeConfig(uint256 indexed assetId, address indexed spoke, SpokeConfig config);
 
-  /// @notice Emitted when fees are minted to the fee receiver spoke.
+  /// @notice Emitted when fees are minted to the fee receiver Spoke.
   /// @param assetId The identifier of the asset.
-  /// @param feeReceiver The address of the current fee receiver spoke.
+  /// @param feeReceiver The address of the current fee receiver Spoke.
   /// @param shares The amount of shares minted.
   /// @param assets The amount of assets used to mint the shares.
   event MintFeeShares(
@@ -147,20 +147,20 @@ interface IHub is IHubBase, IAccessManaged {
 
   /// @notice Emitted when liquidity is invested by the reinvestment controller.
   /// @param assetId The identifier of the asset.
-  /// @param reinvestmentController The active asset controller.
+  /// @param reinvestmentController The reinvestment controller of the asset.
   /// @param amount The amount invested.
   event Sweep(uint256 indexed assetId, address indexed reinvestmentController, uint256 amount);
 
   /// @notice Emitted when liquidity is reclaimed (from swept liquidity) by the reinvestment controller.
   /// @param assetId The identifier of the asset.
-  /// @param reinvestmentController The active asset controller.
+  /// @param reinvestmentController The reinvestment controller of the asset.
   /// @param amount The amount reclaimed.
   event Reclaim(uint256 indexed assetId, address indexed reinvestmentController, uint256 amount);
 
   /// @notice Emitted when a deficit is eliminated.
   /// @param assetId The identifier of the asset.
-  /// @param callerSpoke The spoke that eliminated the deficit using its added shares.
-  /// @param coveredSpoke The spoke for which the deficit was eliminated.
+  /// @param callerSpoke The Spoke that eliminated the deficit using its added shares.
+  /// @param coveredSpoke The Spoke for which the deficit was eliminated.
   /// @param shares The amount of shares removed.
   /// @param deficitAmountRay The amount of deficit eliminated, expressed in asset units and scaled by RAY.
   event EliminateDeficit(
@@ -178,7 +178,7 @@ interface IHub is IHubBase, IAccessManaged {
   error AssetNotListed();
 
   /// @notice Thrown when the add cap is exceeded.
-  /// @param addCap The current `addCap` of the asset, expressed in whole assets (not scaled by decimals).
+  /// @param addCap The current `addCap` of the Spoke, expressed in whole assets (not scaled by decimals).
   error AddCapExceeded(uint256 addCap);
 
   /// @notice Thrown when the available liquidity is insufficient.
@@ -190,7 +190,7 @@ interface IHub is IHubBase, IAccessManaged {
   error InsufficientTransferred(uint256 liquidityNeeded);
 
   /// @notice Thrown when the draw cap is exceeded.
-  /// @param drawCap The current `drawCap` of the asset, expressed in whole assets (not scaled by decimals).
+  /// @param drawCap The current `drawCap` of the Spoke, expressed in whole assets (not scaled by decimals).
   error DrawCapExceeded(uint256 drawCap);
 
   /// @notice Thrown when a surplus amount of drawn is restored.
@@ -205,29 +205,29 @@ interface IHub is IHubBase, IAccessManaged {
   error InvalidPremiumChange();
 
   /// @notice Thrown when a surplus amount of drawn is reported as deficit.
-  /// @param maxAllowedDeficit The maximum allowed drawn to report as deficit.
+  /// @param maxAllowedDeficit The maximum allowed drawn amount to report as deficit.
   error SurplusDrawnDeficitReported(uint256 maxAllowedDeficit);
 
   /// @notice Thrown when a surplus amount of premium is reported as deficit.
   /// @param maxAllowedDeficitRay The maximum allowed premium to report as deficit, expressed in asset units and scaled by RAY.
   error SurplusPremiumRayDeficitReported(uint256 maxAllowedDeficitRay);
 
-  /// @notice Thrown when a spoke is not active.
+  /// @notice Thrown when a Spoke is not active.
   error SpokeNotActive();
 
-  /// @notice Thrown when a spoke is halted.
+  /// @notice Thrown when a Spoke is halted.
   error SpokeHalted();
 
   /// @notice Thrown when a new reinvestment controller is the zero address and the asset has existing swept liquidity.
   error InvalidReinvestmentController();
 
-  /// @notice Thrown when an invalid reinvestment controller attempts to perform a `sweep` action.
+  /// @notice Thrown when an invalid reinvestment controller attempts to perform a `sweep` or `reclaim` action.
   error OnlyReinvestmentController();
 
-  /// @notice Thrown when a spoke being added is already listed.
+  /// @notice Thrown when a Spoke being added is already listed.
   error SpokeAlreadyListed();
 
-  /// @notice Thrown when a spoke being updated is not listed.
+  /// @notice Thrown when a Spoke being updated is not listed.
   error SpokeNotListed();
 
   /// @notice Thrown when the amount is invalid.
@@ -242,7 +242,7 @@ interface IHub is IHubBase, IAccessManaged {
   /// @notice Thrown if the liquidity fee is invalid when updating an asset configuration.
   error InvalidLiquidityFee();
 
-  /// @notice Thrown when the asset decimals exceed the maximum allowed decimals.
+  /// @notice Thrown when the asset decimals are outside the allowed range.
   error InvalidAssetDecimals();
 
   /// @notice Thrown if the interest rate strategy or data are invalid when updating an asset configuration.
@@ -251,10 +251,10 @@ interface IHub is IHubBase, IAccessManaged {
 
   /// @notice Adds a new asset to the Hub.
   /// @dev The same underlying asset address cannot be added as an asset multiple times.
-  /// @dev The fee receiver is added as a new spoke with maximum add cap and zero draw cap.
+  /// @dev The fee receiver is added as a new Spoke with maximum add cap and zero draw cap.
   /// @param underlying The address of the underlying asset.
   /// @param decimals The number of decimals of `underlying`.
-  /// @param feeReceiver The address of the fee receiver spoke.
+  /// @param feeReceiver The address of the fee receiver Spoke.
   /// @param irStrategy The address of the interest rate strategy contract.
   /// @param irData The interest rate data to apply to the given asset encoded in bytes.
   /// @return The unique identifier of the added asset.
@@ -267,8 +267,8 @@ interface IHub is IHubBase, IAccessManaged {
   ) external returns (uint256);
 
   /// @notice Updates the configuration of an asset.
-  /// @dev If the fee receiver is updated, adds it as a new spoke with maximum add cap and zero draw cap, and sets old fee receiver caps to zero.
-  /// @dev If the fee receiver is updated, accrued fees are minted as shares before the update if their value exceeds one share.
+  /// @dev If the fee receiver is updated, adds it as a new Spoke with maximum add cap and zero draw cap, and sets old fee receiver caps to zero.
+  /// @dev If the fee receiver is updated, accrued fees are minted as shares before the update if they are worth at least one share.
   /// @dev If the interest rate strategy is updated, it is configured with `irData`. Otherwise, `irData` must be empty.
   /// @param assetId The identifier of the asset.
   /// @param config The new configuration for the asset.
@@ -279,35 +279,35 @@ interface IHub is IHubBase, IAccessManaged {
     bytes calldata irData
   ) external;
 
-  /// @notice Registers a new spoke for a specific asset in the Hub.
-  /// @dev Reverts with `SpokeAlreadyListed` if spoke is already listed.
+  /// @notice Registers a new Spoke for a specific asset in the Hub.
+  /// @dev Reverts with `SpokeAlreadyListed` if Spoke is already listed.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke to add.
   /// @param params The configuration parameters for the Spoke.
   function addSpoke(uint256 assetId, address spoke, SpokeConfig calldata params) external;
 
-  /// @notice Updates the configuration of a spoke for a specific asset.
+  /// @notice Updates the configuration of a Spoke for a specific asset.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke to update.
   /// @param config The new configuration for the Spoke.
   function updateSpokeConfig(uint256 assetId, address spoke, SpokeConfig calldata config) external;
 
-  /// @notice Updates the interest rate strategy for a specified asset.
+  /// @notice Updates the interest rate data of the current interest rate strategy for a specified asset.
   /// @param assetId The identifier of the asset.
   /// @param irData The interest rate data to apply to the given asset, encoded in bytes.
   function setInterestRateData(uint256 assetId, bytes calldata irData) external;
 
   /// @notice Mints shares to the fee receiver from accrued fees.
-  /// @dev No op when fees are worth less than one share.
+  /// @dev No-op when fees are worth less than one share.
   /// @param assetId The identifier of the asset.
   /// @return The amount of shares minted.
   function mintFeeShares(uint256 assetId) external returns (uint256);
 
-  /// @notice Eliminates deficit by removing added shares of caller spoke.
-  /// @dev Only callable by active and authorized spokes.
+  /// @notice Eliminates deficit by removing added shares of caller Spoke.
+  /// @dev Only callable by active and authorized Spokes.
   /// @param assetId The identifier of the asset.
   /// @param amount The amount of deficit to eliminate.
-  /// @param spoke The spoke for which the deficit is eliminated.
+  /// @param spoke The Spoke for which the deficit is eliminated.
   /// @return The amount of added shares removed.
   /// @return The amount of deficit eliminated, expressed in asset units.
   function eliminateDeficit(
@@ -316,11 +316,11 @@ interface IHub is IHubBase, IAccessManaged {
     address spoke
   ) external returns (uint256, uint256);
 
-  /// @notice Allows a spoke to transfer its added shares of an asset to another spoke.
-  /// @dev Only callable by spokes.
+  /// @notice Allows a Spoke to transfer its added shares of an asset to another Spoke.
+  /// @dev Only callable by active and non-halted Spokes. The recipient Spoke must also be active, non-halted and within its add cap.
   /// @param assetId The identifier of the asset.
   /// @param shares The amount of shares to move.
-  /// @param toSpoke The address of the recipient spoke.
+  /// @param toSpoke The address of the recipient Spoke.
   function transferShares(uint256 assetId, uint256 shares, address toSpoke) external;
 
   /// @notice Sweeps an amount of liquidity of the corresponding asset and sends it to the configured reinvestment controller.
@@ -330,7 +330,7 @@ interface IHub is IHubBase, IAccessManaged {
   function sweep(uint256 assetId, uint256 amount) external;
 
   /// @notice Reclaims an amount of liquidity of the corresponding asset from the configured reinvestment controller.
-  /// @dev The controller can only reclaim up to swept amount. All accrued interest is distributed offchain.
+  /// @dev The controller can only reclaim up to the swept amount. All accrued interest is distributed offchain.
   /// @dev Underlying assets must be transferred to the Hub before invocation.
   /// @dev Extra untracked underlying liquidity in the Hub can be skimmed into the Hub's liquidity accounting through this action.
   /// @param assetId The identifier of the asset.
@@ -346,7 +346,7 @@ interface IHub is IHubBase, IAccessManaged {
   function getAssetCount() external view returns (uint256);
 
   /// @notice Returns information regarding the specified asset.
-  /// @dev `drawnIndex`, `drawnRate` and `lastUpdateTimestamp` can be outdated due to passage of time.
+  /// @dev `drawnIndex`, `drawnRate`, `lastUpdateTimestamp` and `realizedFees` can be outdated due to passage of time.
   /// @param assetId The identifier of the asset.
   /// @return The asset struct.
   function getAsset(uint256 assetId) external view returns (Asset memory);
@@ -372,7 +372,7 @@ interface IHub is IHubBase, IAccessManaged {
   /// @return The current drawn rate of the asset.
   function getAssetDrawnRate(uint256 assetId) external view returns (uint256);
 
-  /// @notice Returns the number of spokes listed for the specified asset.
+  /// @notice Returns the number of Spokes listed for the specified asset.
   /// @param assetId The identifier of the asset.
   function getSpokeCount(uint256 assetId) external view returns (uint256);
 
@@ -391,13 +391,13 @@ interface IHub is IHubBase, IAccessManaged {
   /// @notice Returns the Spoke data struct.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
-  /// @return The spoke data struct.
+  /// @return The Spoke data struct.
   function getSpoke(uint256 assetId, address spoke) external view returns (SpokeData memory);
 
   /// @notice Returns the Spoke configuration struct.
   /// @param assetId The identifier of the asset.
   /// @param spoke The address of the Spoke.
-  /// @return The spoke configuration struct.
+  /// @return The Spoke configuration struct.
   function getSpokeConfig(
     uint256 assetId,
     address spoke
@@ -411,12 +411,12 @@ interface IHub is IHubBase, IAccessManaged {
   /// @return The minimum number of decimals (inclusive).
   function MIN_ALLOWED_UNDERLYING_DECIMALS() external view returns (uint8);
 
-  /// @notice Returns the maximum value for any spoke cap (add or draw).
+  /// @notice Returns the maximum value for any Spoke cap (add or draw).
   /// @dev The value is not inclusive; using the maximum value indicates no cap.
-  /// @return The maximum cap value, expressed in asset units.
+  /// @return The maximum cap value, expressed in whole assets (not scaled by decimals).
   function MAX_ALLOWED_SPOKE_CAP() external view returns (uint40);
 
-  /// @notice Returns the maximum value for any spoke risk premium threshold.
+  /// @notice Returns the maximum value for any Spoke risk premium threshold.
   /// @dev The value is not inclusive; using the maximum value indicates no threshold.
   /// @return The maximum risk premium threshold, expressed in BPS.
   function MAX_RISK_PREMIUM_THRESHOLD() external view returns (uint24);

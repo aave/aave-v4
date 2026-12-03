@@ -304,7 +304,7 @@ contract HubConfigurator is AccessManaged, IHubConfigurator {
     IHub(hub).setInterestRateData(assetId, irData);
   }
 
-  /// @dev Updates spoke caps without changing the active flag.
+  /// @dev Updates Spoke caps without changing the active flag.
   function _updateSpokeCaps(
     IHub hub,
     uint256 assetId,

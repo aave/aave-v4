@@ -6,12 +6,12 @@ pragma solidity ^0.8.20;
 /// @notice Provides functions to perform percentage calculations with explicit rounding.
 /// @dev Percentages are defined by default with 2 decimals of precision (100.00). The precision is indicated by `PERCENTAGE_FACTOR`.
 library PercentageMath {
-  // Percentage factor expressed in BPS (100.00%)
+  /// @dev Percentage factor expressed in BPS (100.00%).
   uint256 internal constant PERCENTAGE_FACTOR = 1e4;
 
   /// @notice Executes a percentage multiplication, rounded down.
   /// @dev Reverts if intermediate multiplication overflows.
-  /// @return result = floor(value * percentage / PERCENTAGE_FACTOR)
+  /// @return result = floor(value * percentage / PERCENTAGE_FACTOR).
   function percentMulDown(
     uint256 value,
     uint256 percentage
@@ -28,7 +28,7 @@ library PercentageMath {
 
   /// @notice Executes a percentage multiplication, rounded up.
   /// @dev Reverts if intermediate multiplication overflows.
-  /// @return result = ceil(value * percentage / PERCENTAGE_FACTOR)
+  /// @return result = ceil(value * percentage / PERCENTAGE_FACTOR).
   function percentMulUp(uint256 value, uint256 percentage) internal pure returns (uint256 result) {
     // to avoid overflow, value <= type(uint256).max / percentage
     assembly ('memory-safe') {
@@ -43,8 +43,8 @@ library PercentageMath {
   }
 
   /// @notice Executes a percentage division, rounded down.
-  /// @dev Reverts if division by zero or intermediate multiplication overflows.
-  /// @return result = floor(value * PERCENTAGE_FACTOR / percentage)
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
+  /// @return result = floor(value * PERCENTAGE_FACTOR / percentage).
   function percentDivDown(
     uint256 value,
     uint256 percentage
@@ -60,8 +60,8 @@ library PercentageMath {
   }
 
   /// @notice Executes a percentage division, rounded up.
-  /// @dev Reverts if division by zero or intermediate multiplication overflows.
-  /// @return result = ceil(value * PERCENTAGE_FACTOR / percentage)
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
+  /// @return result = ceil(value * PERCENTAGE_FACTOR / percentage).
   function percentDivUp(uint256 value, uint256 percentage) internal pure returns (uint256 result) {
     // to avoid overflow, value <= type(uint256).max / PERCENTAGE_FACTOR
     assembly ('memory-safe') {
@@ -76,6 +76,7 @@ library PercentageMath {
   }
 
   /// @notice Truncates number from BPS precision, rounding down.
+  /// @return floor(value / PERCENTAGE_FACTOR).
   function fromBpsDown(uint256 value) internal pure returns (uint256) {
     return value / PERCENTAGE_FACTOR;
   }

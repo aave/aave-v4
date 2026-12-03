@@ -7,9 +7,11 @@ import {IRescuable} from 'src/interfaces/IRescuable.sol';
 /// @title IPositionManagerBase
 /// @author Aave Labs
 /// @notice Base interface for position managers.
-/// @dev This base interface is not mandatory for position managers, it only provides optional convenience methods.
+/// @dev This base interface is not mandatory for position managers; it only provides optional convenience methods.
 interface IPositionManagerBase is IRescuable, IMulticall {
   /// @notice Emitted when the Spoke's registration status is updated.
+  /// @param spoke The address of the Spoke.
+  /// @param registered `true` if the Spoke is registered, `false` otherwise.
   event RegisterSpoke(address indexed spoke, bool registered);
 
   /// @notice Thrown when the specified address is invalid.
@@ -24,12 +26,12 @@ interface IPositionManagerBase is IRescuable, IMulticall {
   /// @notice Thrown when the specified Spoke is not registered.
   error SpokeNotRegistered();
 
-  /// @notice Facilitates setting this position manager as user position manager on the specified registered Spoke
+  /// @notice Facilitates setting this position manager as a user position manager on the specified registered Spoke
   /// with a typed signature from `onBehalfOf`.
   /// @dev The signature is consumed on the specified registered Spoke.
   /// @dev The given data is passed to the Spoke for the signature to be verified.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
-  /// @param spoke The address of the registered spoke.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
+  /// @param spoke The address of the registered Spoke.
   /// @param onBehalfOf The address of the user on whose behalf this position manager can act.
   /// @param approve True to approve the position manager, false to revoke approval.
   /// @param nonce The key-prefixed nonce for the signature.
@@ -46,13 +48,15 @@ interface IPositionManagerBase is IRescuable, IMulticall {
 
   /// @notice Facilitates consuming a permit for the given reserve's underlying asset on the specified registered Spoke.
   /// @dev The given data is passed to the underlying asset for the signature to be verified.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
   /// @dev Spender is this position manager contract.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param onBehalfOf The address of the user on whose behalf the permit is being used.
   /// @param value The amount of the underlying asset to permit.
   /// @param deadline The deadline for the permit.
+  /// @param permitV The v parameter of the permit signature.
+  /// @param permitR The r parameter of the permit signature.
+  /// @param permitS The s parameter of the permit signature.
   function permitReserveUnderlying(
     address spoke,
     uint256 reserveId,
@@ -64,7 +68,7 @@ interface IPositionManagerBase is IRescuable, IMulticall {
     bytes32 permitS
   ) external;
 
-  /// @notice Allows contract to renounce its position manager role for the specified user.
+  /// @notice Allows this contract to renounce its position manager role for the specified user.
   /// @param spoke The address of the registered Spoke.
   /// @param user The address of the user to renounce the position manager role for.
   function renouncePositionManagerRole(address spoke, address user) external;

@@ -5,7 +5,7 @@ pragma solidity ^0.8.0;
 /// @author Aave Labs
 /// @notice Sentinel values for partial updates in config engine structs.
 library EngineFlags {
-  /// @dev Thrown when toBool receives a value other than 0 or 1.
+  /// @notice Thrown when toBool receives a value other than 0 or 1.
   error InvalidBoolValue(uint256 value);
 
   /// @dev Sentinel value to keep the current uint value.
@@ -29,7 +29,7 @@ library EngineFlags {
   uint256 internal constant DISABLED = 0;
 
   /// @notice Converts a uint256 flag (0 or 1) to a bool.
-  /// @dev Reverts on any other value than the expected constants.
+  /// @dev Reverts on any value other than the expected constants.
   /// @param flag The uint256 flag to convert (must be 0 or 1).
   /// @return The boolean representation of the flag.
   function toBool(uint256 flag) internal pure returns (bool) {
