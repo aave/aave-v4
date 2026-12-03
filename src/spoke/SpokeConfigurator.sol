@@ -305,6 +305,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     uint256 maxLiquidationBonus
   ) external restricted returns (uint32) {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    delete _savedCollateralFactor[spoke][key.reserveId];
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     ISpoke.DynamicReserveConfig memory newConfig = _copy(oldConfig);
     newConfig.maxLiquidationBonus = maxLiquidationBonus.toUint32();
@@ -347,6 +348,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     uint256 liquidationFee
   ) external restricted returns (uint32) {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    delete _savedCollateralFactor[spoke][key.reserveId];
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     ISpoke.DynamicReserveConfig memory newConfig = _copy(oldConfig);
     newConfig.liquidationFee = liquidationFee.toUint16();

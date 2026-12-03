@@ -31,6 +31,7 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     DaoZeroCF,
     DaoSetCF,
     DaoAddFee,
+    DaoAddBonus,
     DaoUpdateFeeAtKey,
     DaoAddConfig,
     DaoUpdateCFAtLatestKey,
@@ -213,9 +214,23 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
 
   function _step(Action action, uint16 seed) internal {
     ReserveModel storage model = reserves[targetReserveIndex].model;
-    uint16 value = action == Action.DaoSetCF || action >= Action.DaoAddConfig
-      ? uint16(bound(seed, 1, _collateralFactorUpperBound(model.latest.maxLiquidationBonus)))
-      : uint16(bound(seed, 0, PercentageMath.PERCENTAGE_FACTOR));
+    uint16 value;
+    if (action == Action.DaoSetCF || action >= Action.DaoAddConfig) {
+      value = uint16(bound(seed, 1, _collateralFactorUpperBound(model.latest.maxLiquidationBonus)));
+    } else if (action == Action.DaoAddBonus) {
+      uint256 upperBound = model.latest.collateralFactor == 0
+        ? MAX_LIQUIDATION_BONUS
+        : _maxLiquidationBonusUpperBound(model.latest.collateralFactor);
+      value = uint16(
+        bound(
+          seed,
+          MIN_LIQUIDATION_BONUS,
+          upperBound < MAX_LIQUIDATION_BONUS ? upperBound : MAX_LIQUIDATION_BONUS
+        )
+      );
+    } else {
+      value = uint16(bound(seed, 0, PercentageMath.PERCENTAGE_FACTOR));
+    }
     bytes4 expectedError = _expectedError(model, action);
     if (expectedError != bytes4(0)) vm.expectRevert(expectedError);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
@@ -272,6 +287,8 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
       spokeConfigurator.updateLiquidationFee(spokeAddr, hubAddr, underlying, key, value);
     } else if (action == Action.DaoAddFee)
       spokeConfigurator.addLiquidationFee(spokeAddr, hubAddr, underlying, value);
+    else if (action == Action.DaoAddBonus)
+      spokeConfigurator.addMaxLiquidationBonus(spokeAddr, hubAddr, underlying, value);
     else if (action == Action.DaoZeroCF || action == Action.DaoSetCF)
       spokeConfigurator.addCollateralFactor(
         spokeAddr,
@@ -382,9 +399,11 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     } else if (action == Action.DaoUpdateFeeAtKey) {
       if (_hasCFHold(model)) model.saved.liquidationFee = value;
       else model.latest.liquidationFee = value;
-    } else if (action == Action.DaoAddFee) {
-      model.latest.liquidationFee = value;
+    } else if (action == Action.DaoAddFee || action == Action.DaoAddBonus) {
+      if (action == Action.DaoAddFee) model.latest.liquidationFee = value;
+      else model.latest.maxLiquidationBonus = value;
       ++model.latestKey;
+      _clearRecord(model);
     } else if (_atSavedKey(model, action)) model.saved.collateralFactor = value;
     else if (action >= Action.DaoUpdateCFAtLatestKey) {
       model.latest.collateralFactor = value;

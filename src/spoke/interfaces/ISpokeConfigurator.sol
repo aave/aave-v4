@@ -394,6 +394,7 @@ interface ISpokeConfigurator {
   ) external;
 
   /// @notice Adds a dynamic config to a reserve, identical to the latest one but with the specified max liquidation bonus.
+  /// @dev Clears the collateral factor saved by a lever, so a collateral factor a lever zeroed stays zero until set.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
@@ -423,6 +424,7 @@ interface ISpokeConfigurator {
   ) external;
 
   /// @notice Adds a dynamic config to a reserve, identical to the latest one but with the specified liquidation fee.
+  /// @dev Clears the collateral factor saved by a lever, so a collateral factor a lever zeroed stays zero until set.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
@@ -590,9 +592,8 @@ interface ISpokeConfigurator {
   function zeroCollateralFactor(address spoke, address hub, address underlying) external;
 
   /// @notice Restores the collateral factor of a reserve by re-adding the full dynamic config at the saved key.
-  /// @dev Reverts unless a lever zeroed the collateral factor and no collateral factor setter changed it since. The
-  /// reserve must be unfrozen and unpaused first. Max liquidation bonus and liquidation fee changes made after the
-  /// saved key are not carried over. Also clears the holds of bulk levers.
+  /// @dev Reverts unless a lever zeroed the collateral factor and no dynamic config setter changed the latest config
+  /// since. The reserve must be unfrozen and unpaused first. Also clears the holds of bulk levers.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.

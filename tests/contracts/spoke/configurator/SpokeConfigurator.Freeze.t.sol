@@ -343,8 +343,8 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
   }
 
-  function test_addMaxLiquidationBonus_onZeroCollateralFactor_keepsSavedKey() public {
-    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+  function test_addMaxLiquidationBonus_onZeroCollateralFactor_clearsSavedCollateralFactor() public {
+    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     uint32 zeroKey = _latestKey(spoke, reserveId);
     ISpoke.DynamicReserveConfig memory zeroConfig = _getLatestDynamicReserveConfig(
@@ -366,11 +366,15 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(_configuratorLogCount(), 3);
     assertEq(newKey, zeroKey + 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), newConfig);
-    assertEq(_savedKey(spoke, reserveId), savedKey);
+    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+
+    vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.restoreCollateralFactor(spokeAddr, hubAddr, underlying);
   }
 
-  function test_addLiquidationFee_onZeroCollateralFactor_keepsSavedKey() public {
-    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+  function test_addLiquidationFee_onZeroCollateralFactor_clearsSavedCollateralFactor() public {
+    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     uint32 zeroKey = _latestKey(spoke, reserveId);
     ISpoke.DynamicReserveConfig memory zeroConfig = _getLatestDynamicReserveConfig(
@@ -387,7 +391,11 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(_configuratorLogCount(), 3);
     assertEq(newKey, zeroKey + 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), newConfig);
-    assertEq(_savedKey(spoke, reserveId), savedKey);
+    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+
+    vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.restoreCollateralFactor(spokeAddr, hubAddr, underlying);
   }
 
   function test_addCollateralFactor_nonZeroWhileFrozen_clearsSavedCollateralFactor() public {
@@ -438,47 +446,70 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       maxLiquidationBonus,
       liquidationFee
     );
+    uint256 maxLiquidationBonusUpperBound = _maxLiquidationBonusUpperBound(
+      savedConfig.collateralFactor
+    );
     laterMaxLiquidationBonus = bound(
       laterMaxLiquidationBonus,
       MIN_LIQUIDATION_BONUS,
-      MAX_LIQUIDATION_BONUS
+      maxLiquidationBonusUpperBound < MAX_LIQUIDATION_BONUS
+        ? maxLiquidationBonusUpperBound
+        : MAX_LIQUIDATION_BONUS
     ).toUint32();
     laterLiquidationFee = bound(laterLiquidationFee, 0, PercentageMath.PERCENTAGE_FACTOR)
       .toUint16();
-    // the later key must differ from the saved key for the restore to prove which one is re-added
-    if (laterMaxLiquidationBonus == savedConfig.maxLiquidationBonus) {
-      laterMaxLiquidationBonus = laterMaxLiquidationBonus == MAX_LIQUIDATION_BONUS
-        ? laterMaxLiquidationBonus - 1
-        : laterMaxLiquidationBonus + 1;
+    // the saved key must change for the restore to prove it re-reads that key
+    if (laterLiquidationFee == savedConfig.liquidationFee) {
+      laterLiquidationFee = laterLiquidationFee == PercentageMath.PERCENTAGE_FACTOR
+        ? laterLiquidationFee - 1
+        : laterLiquidationFee + 1;
     }
 
     uint32 savedKey = _addDynamicConfig(reserveId, savedConfig);
     _freezeReserve(reserveId);
-    _addMaxLiquidationBonus(reserveId, laterMaxLiquidationBonus);
-    _addLiquidationFee(reserveId, laterLiquidationFee);
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.updateMaxLiquidationBonus(
+      spokeAddr,
+      hubAddr,
+      underlying,
+      savedKey,
+      laterMaxLiquidationBonus
+    );
+    spokeConfigurator.updateLiquidationFee(
+      spokeAddr,
+      hubAddr,
+      underlying,
+      savedKey,
+      laterLiquidationFee
+    );
+    vm.stopPrank();
     _unfreezeReserve(reserveId);
 
-    uint32 latestKey = _latestKey(spoke, reserveId);
-    ISpoke.DynamicReserveConfig memory latest = _getLatestDynamicReserveConfig(spoke, reserveId);
-    assertEq(latest, _config(0, laterMaxLiquidationBonus, laterLiquidationFee));
+    uint32 zeroKey = _latestKey(spoke, reserveId);
+    ISpoke.DynamicReserveConfig memory zeroConfig = _getLatestDynamicReserveConfig(
+      spoke,
+      reserveId
+    );
+    assertEq(zeroConfig, _withCollateralFactor(savedConfig, 0));
     assertEq(_savedKey(spoke, reserveId), savedKey);
+    ISpoke.DynamicReserveConfig memory updatedConfig = _config(
+      savedConfig.collateralFactor,
+      laterMaxLiquidationBonus,
+      laterLiquidationFee
+    );
 
     vm.recordLogs();
     vm.expectCall(
       spokeAddr,
-      abi.encodeCall(ISpoke.addDynamicReserveConfig, (reserveId, savedConfig))
+      abi.encodeCall(ISpoke.addDynamicReserveConfig, (reserveId, updatedConfig))
     );
-    _expectDynamicConfigUpdated(spoke, reserveId, latestKey, latestKey + 1, latest, savedConfig);
+    _expectDynamicConfigUpdated(spoke, reserveId, zeroKey, zeroKey + 1, zeroConfig, updatedConfig);
     uint32 restoredKey = _restoreCollateralFactor(reserveId);
 
     assertEq(_configuratorLogCount(), 3);
-    assertEq(restoredKey, latestKey + 1);
+    assertEq(restoredKey, zeroKey + 1);
     assertEq(_latestKey(spoke, reserveId), restoredKey);
-    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
-    assertEq(
-      _getLatestDynamicReserveConfig(spoke, reserveId).maxLiquidationBonus,
-      savedConfig.maxLiquidationBonus
-    );
+    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), updatedConfig);
     _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
   }
 
@@ -1268,18 +1299,6 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     (address hub, address asset) = _reserveAddresses(id);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     return spokeConfigurator.addCollateralFactor(spokeAddr, hub, asset, collateralFactor);
-  }
-
-  function _addMaxLiquidationBonus(uint256 id, uint32 maxLiquidationBonus) internal {
-    (address hub, address asset) = _reserveAddresses(id);
-    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    spokeConfigurator.addMaxLiquidationBonus(spokeAddr, hub, asset, maxLiquidationBonus);
-  }
-
-  function _addLiquidationFee(uint256 id, uint16 liquidationFee) internal {
-    (address hub, address asset) = _reserveAddresses(id);
-    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    spokeConfigurator.addLiquidationFee(spokeAddr, hub, asset, liquidationFee);
   }
 
   function _addDynamicConfig(

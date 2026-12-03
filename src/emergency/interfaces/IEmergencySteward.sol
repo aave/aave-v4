@@ -38,8 +38,9 @@ interface IEmergencySteward {
   function unfreezeSpoke(address spoke) external;
 
   /// @notice Restores the collateral factors that `freezeSpoke` or `pauseAllReservesAndZeroCF` zeroed on a Spoke.
-  /// @dev Collateral factors also zeroed by another lever stay at zero. Skips reserves that are paused or still
-  /// frozen by a bulk lever; call again once they are released.
+  /// @dev Collateral factors also zeroed by another lever stay at zero, and reserves given a new dynamic config since
+  /// are left as they are. Skips reserves that are paused or still frozen by a bulk lever; call again once they are
+  /// released.
   /// @param spoke The address of the Spoke.
   function restoreSpokeCollateralFactor(address spoke) external;
 
@@ -68,8 +69,9 @@ interface IEmergencySteward {
 
   /// @notice Restores the collateral factors that `zeroAssetCollateralFactor` or `freezeAsset` zeroed for an asset
   /// on a specified Hub.
-  /// @dev Collateral factors also zeroed by another lever stay at zero. Skips reserves that are paused or still
-  /// frozen by a bulk lever; call again once they are released.
+  /// @dev Collateral factors also zeroed by another lever stay at zero, and reserves given a new dynamic config since
+  /// are left as they are. Skips reserves that are paused or still frozen by a bulk lever; call again once they are
+  /// released.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   function restoreAssetCollateralFactor(address hub, address underlying) external;

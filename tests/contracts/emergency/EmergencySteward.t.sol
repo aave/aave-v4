@@ -1243,6 +1243,35 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     }
   }
 
+  function test_restoreAssetCollateralFactor_skipsReserveAfterAddMaxLiquidationBonus() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke.DynamicReserveConfig[] memory oldConfigs = _daiConfigs(daiSpokes);
+    uint16 collateralFactor = _getLatestDynamicReserveConfig(spoke, _daiReserveId(spoke))
+      .collateralFactor;
+    assertGt(collateralFactor, 0);
+    // valid while the collateral factor is zero, invalid with the saved one
+    uint256 maxLiquidationBonus = _maxLiquidationBonusUpperBound(collateralFactor) + 1;
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
+    spokeConfigurator.addMaxLiquidationBonus(spokeAddr, hubAddr, dai, maxLiquidationBonus);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
+    vm.stopPrank();
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      uint256 id = _daiReserveId(daiSpokes[i]);
+      ISpoke.DynamicReserveConfig memory latest = _getLatestDynamicReserveConfig(daiSpokes[i], id);
+      if (address(daiSpokes[i]) == spokeAddr) {
+        assertEq(latest.collateralFactor, 0);
+        assertEq(latest.maxLiquidationBonus, maxLiquidationBonus);
+        _assertSavedCollateralFactor(daiSpokes[i], id, 0, false, false, false);
+      } else {
+        assertEq(latest, oldConfigs[i]);
+      }
+    }
+  }
+
   function test_restoreAssetCollateralFactor_keepsCollateralFactorZeroedByFreezeSpoke() public {
     address dai = address(tokenList.dai);
     uint256 daiId = _daiReserveId(spoke);
