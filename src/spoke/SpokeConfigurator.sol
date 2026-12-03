@@ -24,14 +24,14 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     uint256 reserveId;
   }
 
-  /// @dev Dynamic config key saved by a lever that zeroes the collateral factor, packed with the levers holding the
-  /// collateral factor at zero as a `BulkLeversMap` bitmap.
+  /// @dev Dynamic config key saved the last time the collateral factor went to zero, packed with the levers holding
+  /// the collateral factor at zero as a `BulkLeversMap` bitmap.
   struct SavedCollateralFactor {
     uint32 dynamicConfigKey;
     uint8 levers;
   }
 
-  /// @dev Map of Spoke addresses and reserve identifiers to the collateral factor saved by a lever.
+  /// @dev Map of Spoke addresses and reserve identifiers to the saved collateral factor.
   mapping(address spoke => mapping(uint256 reserveId => SavedCollateralFactor))
     internal _savedCollateralFactor;
 
@@ -261,7 +261,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     uint16 collateralFactor
   ) external restricted returns (uint32) {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
-    delete _savedCollateralFactor[spoke][key.reserveId];
+    _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     ISpoke.DynamicReserveConfig memory newConfig = _copy(oldConfig);
     newConfig.collateralFactor = collateralFactor;
@@ -305,7 +305,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     uint256 maxLiquidationBonus
   ) external restricted returns (uint32) {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
-    delete _savedCollateralFactor[spoke][key.reserveId];
+    _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     ISpoke.DynamicReserveConfig memory newConfig = _copy(oldConfig);
     newConfig.maxLiquidationBonus = maxLiquidationBonus.toUint32();
@@ -348,7 +348,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     uint256 liquidationFee
   ) external restricted returns (uint32) {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
-    delete _savedCollateralFactor[spoke][key.reserveId];
+    _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     ISpoke.DynamicReserveConfig memory newConfig = _copy(oldConfig);
     newConfig.liquidationFee = liquidationFee.toUint16();
@@ -391,7 +391,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     ISpoke.DynamicReserveConfig calldata dynamicConfig
   ) external restricted returns (uint32) {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
-    delete _savedCollateralFactor[spoke][key.reserveId];
+    _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     return _addDynamicReserveConfig(key, oldKey, oldConfig, dynamicConfig);
   }
@@ -566,7 +566,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     require(oldConfig.collateralFactor == 0, CollateralFactorNotZero());
     SavedCollateralFactor memory saved = _savedCollateralFactor[spoke][key.reserveId];
     require(saved.levers != 0, InvalidSavedCollateralFactor());
-    delete _savedCollateralFactor[spoke][key.reserveId];
+    _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     return
       _addDynamicReserveConfig(
         key,
@@ -709,26 +709,15 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   /// @dev Saves the latest key and zeroes the collateral factor unless it is already zero, and records `mask` as
   /// holding it at zero per `BulkLeversMap.brake`. Returns false if the collateral factor was already zero.
   function _zeroCollateralFactor(ReserveKey memory key, uint8 mask) internal returns (bool) {
-    address spoke = address(key.spoke);
-    SavedCollateralFactor memory saved = _savedCollateralFactor[spoke][key.reserveId];
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     bool collateralFactorZeroed = oldConfig.collateralFactor != 0;
     if (collateralFactorZeroed) {
       ISpoke.DynamicReserveConfig memory newConfig = _copy(oldConfig);
       newConfig.collateralFactor = 0;
       _addDynamicReserveConfig(key, oldKey, oldConfig, newConfig);
-      emit SavedDynamicConfigKeyUpdated(
-        spoke,
-        key.hub,
-        key.underlying,
-        key.reserveId,
-        saved.dynamicConfigKey,
-        oldKey
-      );
-      saved.dynamicConfigKey = oldKey;
     }
+    SavedCollateralFactor storage saved = _savedCollateralFactor[address(key.spoke)][key.reserveId];
     saved.levers = BulkLeversMap.brake(saved.levers, mask, collateralFactorZeroed);
-    _savedCollateralFactor[spoke][key.reserveId] = saved;
     return collateralFactorZeroed;
   }
 
@@ -749,7 +738,7 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
       _savedCollateralFactor[spoke][key.reserveId].levers = levers;
       return;
     }
-    delete _savedCollateralFactor[spoke][key.reserveId];
+    _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     if (oldConfig.collateralFactor == 0) {
       _addDynamicReserveConfig(
@@ -761,16 +750,17 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     }
   }
 
-  /// @dev Clears the saved collateral factor if `dynamicConfigKey` is the latest key of the reserve.
+  /// @dev Ends every lever hold on the collateral factor if `dynamicConfigKey` is the latest key of the reserve.
   function _clearSavedCollateralFactorIfLatest(
     ReserveKey memory key,
     uint32 dynamicConfigKey
   ) internal {
     if (dynamicConfigKey == key.spoke.getReserve(key.reserveId).dynamicConfigKey) {
-      delete _savedCollateralFactor[address(key.spoke)][key.reserveId];
+      _savedCollateralFactor[address(key.spoke)][key.reserveId].levers = 0;
     }
   }
 
+  /// @dev Saves `oldKey` as the restore target when the collateral factor goes from non-zero to zero.
   function _addDynamicReserveConfig(
     ReserveKey memory key,
     uint32 oldKey,
@@ -779,6 +769,20 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   ) internal returns (uint32) {
     uint32 newKey = key.spoke.addDynamicReserveConfig(key.reserveId, newConfig);
     _emitDynamicReserveConfigUpdated(key, oldKey, newKey, oldConfig, newConfig);
+    if (oldConfig.collateralFactor != 0 && newConfig.collateralFactor == 0) {
+      SavedCollateralFactor storage saved = _savedCollateralFactor[address(key.spoke)][
+        key.reserveId
+      ];
+      emit SavedDynamicConfigKeyUpdated(
+        address(key.spoke),
+        key.hub,
+        key.underlying,
+        key.reserveId,
+        saved.dynamicConfigKey,
+        oldKey
+      );
+      saved.dynamicConfigKey = oldKey;
+    }
     return newKey;
   }
 

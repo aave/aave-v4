@@ -192,7 +192,7 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     assertFalse(config.frozen, 'frozen');
     _assertPausedByBulkLevers(reserve.id, false);
     _assertFrozenByBulkLevers(reserve.market, reserve.id, false, false);
-    _assertSavedCollateralFactor(reserve.market, reserve.id, 0, false, false, false);
+    _assertSavedCollateralFactor(reserve.market, reserve.id, model.savedKey, false, false, false);
   }
 
   function _stateHash() internal view returns (bytes32) {
@@ -393,6 +393,10 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     else if (
       action == Action.DaoSetCF || action == Action.DaoZeroCF || action == Action.DaoAddConfig
     ) {
+      if (action == Action.DaoZeroCF && model.latest.collateralFactor != 0) {
+        model.saved = model.latest;
+        model.savedKey = model.latestKey;
+      }
       model.latest.collateralFactor = action == Action.DaoZeroCF ? 0 : value;
       ++model.latestKey;
       _clearRecord(model);
@@ -418,8 +422,6 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
   }
 
   function _clearRecord(ReserveModel storage model) internal {
-    delete model.saved;
-    delete model.savedKey;
     model.assetCF = false;
     model.spokeCF = false;
     model.reserveCF = false;

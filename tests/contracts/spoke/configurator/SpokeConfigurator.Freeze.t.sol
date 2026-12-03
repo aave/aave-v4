@@ -188,7 +188,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
   function test_pauseReserveAndZeroCF_unpauseThenRestore_readdsSavedConfig() public {
     ISpoke.DynamicReserveConfig memory config = _config(70_00, 110_00, 5_00);
-    _addDynamicConfig(reserveId, config);
+    uint32 savedKey = _addDynamicConfig(reserveId, config);
     _pauseReserveAndZeroCF(reserveId);
 
     vm.expectRevert(ISpokeConfigurator.CannotRestorePausedReserve.selector);
@@ -201,7 +201,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
     assertFalse(spoke.getReserveConfig(reserveId).paused);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), config);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_zeroCollateralFactor_unfrozen() public {
@@ -246,7 +246,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
     uint32 liftedKey = _addCollateralFactor(reserveId, 50_00);
     ISpoke.DynamicReserveConfig memory lifted = _getLatestDynamicReserveConfig(spoke, reserveId);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, firstSavedKey, false, false, false);
 
     vm.recordLogs();
     _expectDynamicConfigUpdated(
@@ -257,7 +257,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       lifted,
       _withCollateralFactor(lifted, 0)
     );
-    _expectSavedDynamicConfigKeyUpdated(spoke, reserveId, 0, liftedKey);
+    _expectSavedDynamicConfigKeyUpdated(spoke, reserveId, firstSavedKey, liftedKey);
     _zeroCollateralFactor(reserveId);
 
     assertEq(_configuratorLogCount(), 4);
@@ -273,7 +273,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   }
 
   function test_addCollateralFactor_zero_clearsSavedCollateralFactor() public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 firstSavedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     uint32 prevKey = _addCollateralFactor(reserveId, 50_00);
     ISpoke.DynamicReserveConfig memory prev = _getLatestDynamicReserveConfig(spoke, reserveId);
@@ -287,11 +287,12 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       prev,
       _withCollateralFactor(prev, 0)
     );
+    _expectSavedDynamicConfigKeyUpdated(spoke, reserveId, firstSavedKey, prevKey);
     uint32 newKey = _addCollateralFactor(reserveId, 0);
 
-    assertEq(_configuratorLogCount(), 3);
+    assertEq(_configuratorLogCount(), 4);
     assertEq(newKey, prevKey + 1);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, prevKey, false, false, false);
     assertFalse(spoke.getReserveConfig(reserveId).frozen);
 
     vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
@@ -302,11 +303,11 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   function test_addCollateralFactor_zero_afterZeroCollateralFactor_clearsSavedCollateralFactor()
     public
   {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     _addCollateralFactor(reserveId, 0);
 
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
     vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     spokeConfigurator.restoreCollateralFactor(spokeAddr, hubAddr, underlying);
@@ -323,7 +324,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     uint32 maxLiquidationBonus,
     uint16 liquidationFee
   ) public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 firstSavedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     uint32 prevKey = _addCollateralFactor(reserveId, 50_00);
     ISpoke.DynamicReserveConfig memory prev = _getLatestDynamicReserveConfig(spoke, reserveId);
@@ -335,16 +336,17 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
     vm.recordLogs();
     _expectDynamicConfigUpdated(spoke, reserveId, prevKey, prevKey + 1, prev, zeroConfig);
+    _expectSavedDynamicConfigKeyUpdated(spoke, reserveId, firstSavedKey, prevKey);
     uint32 newKey = _addDynamicConfig(reserveId, zeroConfig);
 
-    assertEq(_configuratorLogCount(), 3);
+    assertEq(_configuratorLogCount(), 4);
     assertEq(newKey, prevKey + 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), zeroConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, prevKey, false, false, false);
   }
 
   function test_addMaxLiquidationBonus_onZeroCollateralFactor_clearsSavedCollateralFactor() public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     uint32 zeroKey = _latestKey(spoke, reserveId);
     ISpoke.DynamicReserveConfig memory zeroConfig = _getLatestDynamicReserveConfig(
@@ -366,7 +368,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(_configuratorLogCount(), 3);
     assertEq(newKey, zeroKey + 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), newConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
 
     vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
@@ -374,7 +376,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   }
 
   function test_addLiquidationFee_onZeroCollateralFactor_clearsSavedCollateralFactor() public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     uint32 zeroKey = _latestKey(spoke, reserveId);
     ISpoke.DynamicReserveConfig memory zeroConfig = _getLatestDynamicReserveConfig(
@@ -391,7 +393,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(_configuratorLogCount(), 3);
     assertEq(newKey, zeroKey + 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), newConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
 
     vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
@@ -405,7 +407,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   function test_fuzz_addCollateralFactor_nonZeroWhileFrozen_clearsSavedCollateralFactor(
     uint16 collateralFactor
   ) public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _freezeReserve(reserveId);
     uint32 zeroKey = _latestKey(spoke, reserveId);
     ISpoke.DynamicReserveConfig memory zeroConfig = _getLatestDynamicReserveConfig(
@@ -427,7 +429,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(newKey, zeroKey + 1);
     assertTrue(spoke.getReserveConfig(reserveId).frozen);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), lifted);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_restoreCollateralFactor_readdsFullSavedConfig() public {
@@ -510,11 +512,11 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(restoredKey, zeroKey + 1);
     assertEq(_latestKey(spoke, reserveId), restoredKey);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), updatedConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_restoreCollateralFactor_afterZeroCollateralFactor() public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     ISpoke.DynamicReserveConfig memory savedConfig = _getLatestDynamicReserveConfig(
       spoke,
       reserveId
@@ -536,7 +538,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(_configuratorLogCount(), 3);
     assertEq(restoredKey, zeroKey + 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_restoreCollateralFactor_revertsWith_CannotRestoreFrozenReserve() public {
@@ -802,7 +804,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   function test_restoreCollateralFactor_revertsWith_InvalidSavedCollateralFactor_afterDirectSpokeZero()
     public
   {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     _addCollateralFactor(reserveId, 40_00);
     ISpoke.DynamicReserveConfig memory latest = _getLatestDynamicReserveConfig(spoke, reserveId);
@@ -810,7 +812,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     // a SPOKE_CONFIGURATOR_ROLE holder zeroes the collateral factor directly on the Spoke
     vm.prank(SPOKE_ADMIN);
     spoke.addDynamicReserveConfig(reserveId, _withCollateralFactor(latest, 0));
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
 
     vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
@@ -818,7 +820,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   }
 
   function test_updateCollateralFactor_onZeroedKeyWhileFrozen_liftsCollateralFactor() public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _freezeReserve(reserveId);
     uint32 zeroKey = _latestKey(spoke, reserveId);
     (address hub, address asset) = _reserveAddresses(reserveId);
@@ -829,7 +831,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertTrue(spoke.getReserveConfig(reserveId).frozen);
     assertEq(_latestKey(spoke, reserveId), zeroKey);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, 30_00);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
 
     _unfreezeReserve(reserveId);
     vm.expectRevert(ISpokeConfigurator.CollateralFactorNotZero.selector);
@@ -848,7 +850,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   }
 
   function test_updateDynamicReserveConfig_onLatestKey_clearsSavedCollateralFactor() public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
     uint32 zeroKey = _latestKey(spoke, reserveId);
 
@@ -861,7 +863,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       _config(40_00, 110_00, 5_00)
     );
 
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_updateDynamicReserveConfig_onSavedKey_keepsSavedCollateralFactor() public {
@@ -940,7 +942,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   }
 
   function test_holdZeroCollateralFactor_alreadyZero_doesNotRecord() public {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     uint32 zeroKey = _addCollateralFactor(reserveId, 0);
 
     vm.recordLogs();
@@ -948,7 +950,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
     assertEq(_configuratorLogCount(), 0);
     assertEq(_latestKey(spoke, reserveId), zeroKey);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_holdZeroCollateralFactor_alreadyHeld_joinsHold() public {
@@ -975,7 +977,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
   function test_releaseZeroCollateralFactor() public {
     ISpoke.DynamicReserveConfig memory savedConfig = _config(70_00, 110_00, 5_00);
-    _addDynamicConfig(reserveId, savedConfig);
+    uint32 savedKey = _addDynamicConfig(reserveId, savedConfig);
     _holdZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
     uint32 zeroKey = _latestKey(spoke, reserveId);
 
@@ -993,7 +995,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(_configuratorLogCount(), 3);
     assertEq(_latestKey(spoke, reserveId), zeroKey + 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_releaseZeroCollateralFactor_keepsZeroWhileAnotherLeverHolds() public {
@@ -1009,7 +1011,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
     _releaseZeroCollateralFactor(reserveId, BulkLeversMap.SPOKE_MASK);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_releaseZeroCollateralFactor_notHeld_isNoOp() public {
@@ -1091,7 +1093,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   function test_releaseZeroCollateralFactor_collateralFactorChangedOnSpoke_clearsRecordOnly()
     public
   {
-    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _holdZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
     // a SPOKE_CONFIGURATOR_ROLE holder lifts the collateral factor directly on the Spoke
     vm.prank(SPOKE_ADMIN);
@@ -1102,19 +1104,19 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
     assertEq(_configuratorLogCount(), 0);
     assertEq(_latestKey(spoke, reserveId), liftedKey);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
   function test_restoreCollateralFactor_clearsBulkLeverHolds() public {
     ISpoke.DynamicReserveConfig memory savedConfig = _config(70_00, 110_00, 5_00);
-    _addDynamicConfig(reserveId, savedConfig);
+    uint32 savedKey = _addDynamicConfig(reserveId, savedConfig);
     _holdZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
     _holdZeroCollateralFactor(reserveId, BulkLeversMap.SPOKE_MASK);
 
     uint32 restoredKey = _restoreCollateralFactor(reserveId);
 
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
-    _assertSavedCollateralFactor(spoke, reserveId, 0, false, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
     _releaseZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
     assertEq(_latestKey(spoke, reserveId), restoredKey);
   }
