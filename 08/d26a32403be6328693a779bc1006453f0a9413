@@ -1,0 +1,28 @@
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_86c9fb9fba1f76::t_d26f7a067adf06 199-200,382-383,398,428,473-474,621-623
+  s_86c9fb9fba1f76::t_adf4d43dace2be 367-368,458-459
+tests/contracts/spoke/configurator/SpokeConfigurator.Freeze.t.sol
+  s_86c9fb9fba1f76::t_3579db0cd17049 191,204,249,260,276,290,293,295,306,310,327,339,342,345,349,371,379,396,410,432,515,519,541,807,815,823,834,853,866,945,953,980,998,1014,1096,1107,1112,1119
+tests/contracts/emergency/EmergencySteward.Invariant.t.sol
+  s_86c9fb9fba1f76::t_21723527b0b384 195,396-399
+src/spoke/SpokeConfigurator.sol
+  s_86c9fb9fba1f76::t_cc32d8d666dc61 773-775
+  s_86c9fb9fba1f76::t_7debf6b4635e08 264,308,351,394,569,719,741,759,772,776-785
+  s_86c9fb9fba1f76::t_d26f7a067adf06 27-28,34,753,763
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "08d26a32403be6328693a779bc1006453f0a9413",
+  "prompts": {},
+  "sessions": {
+    "s_86c9fb9fba1f76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ac56b3c-3572-45f0-a9c3-db9005ccc137",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
