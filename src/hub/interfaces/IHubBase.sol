@@ -119,6 +119,7 @@ interface IHubBase {
   /// @dev The caller Spoke is expected to repay premium before drawn; the Hub does not enforce this ordering.
   /// @dev Underlying assets must be transferred to the Hub before invocation.
   /// @dev Extra untracked underlying liquidity in the Hub can be skimmed into the Hub's liquidity accounting through this action.
+  /// @dev Reverts if the resulting Spoke premium-to-drawn shares ratio exceeds the limit set by its `riskPremiumThreshold` (see `SpokeConfig`).
   /// @param assetId The identifier of the asset.
   /// @param drawnAmount The drawn amount to restore.
   /// @param premiumDelta The premium delta to apply which signals premium repayment.
@@ -131,6 +132,7 @@ interface IHubBase {
 
   /// @notice Reports an owed amount by the caller Spoke as a deficit.
   /// @dev Only callable by active Spokes.
+  /// @dev Reverts if the resulting Spoke premium-to-drawn shares ratio exceeds the limit set by its `riskPremiumThreshold` (see `SpokeConfig`).
   /// @param assetId The identifier of the asset.
   /// @param drawnAmount The drawn amount to report as deficit.
   /// @param premiumDelta The premium delta to apply which signals premium deficit.

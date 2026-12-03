@@ -129,7 +129,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Approves a spender to withdraw assets from the specified reserve on behalf of the owner using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Using `type(uint256).max` as the amount results in an infinite approval, so the allowance is never decreased.
   /// @param params The structured WithdrawPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
@@ -152,7 +152,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Approves a spender to borrow assets from the specified reserve on behalf of the owner using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Using `type(uint256).max` as the amount results in an infinite approval, so the allowance is never decreased.
   /// @param params The structured BorrowPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.

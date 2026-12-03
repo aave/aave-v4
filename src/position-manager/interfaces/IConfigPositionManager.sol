@@ -7,7 +7,7 @@ type ConfigPermissions is uint8;
 
 /// @title IConfigPositionManager
 /// @author Aave Labs
-/// @notice Interface for position manager facilitating user configuration actions on behalf of an user.
+/// @notice Interface for position manager facilitating user configuration actions on behalf of users.
 interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Struct to hold the config permission values.
   /// @dev canSetUsingAsCollateral Whether the delegatee can set using as collateral on behalf of the user.
@@ -171,7 +171,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Sets the global permission for a delegatee, overriding individual permissions, using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetGlobalPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setGlobalPermissionWithSig(
@@ -180,7 +180,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Sets the using as collateral permission for a delegatee using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetCanSetUsingAsCollateralPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setCanSetUsingAsCollateralPermissionWithSig(
@@ -189,7 +189,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Sets the user risk premium permission for a delegatee using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetCanUpdateUserRiskPremiumPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setCanUpdateUserRiskPremiumPermissionWithSig(
@@ -198,7 +198,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Sets the user dynamic config permission for a delegatee using an EIP712-typed intent.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @param params The structured SetCanUpdateUserDynamicConfigPermissionPermit parameters.
   /// @param signature The EIP712-compliant signature bytes.
   function setCanUpdateUserDynamicConfigPermissionWithSig(
