@@ -1,0 +1,59 @@
+src/deployments/procedures/roles/AaveV4EmergencyStewardRolesProcedure.sol
+  s_3f1f3b7597625f::t_ca0e0a8eb398bc 9,11,18,24,30
+tests/utils/RoleSelectors.sol
+  s_3f1f3b7597625f::t_83af808a0b13ca 71-78
+snapshots/SignatureGateway.Operations.json
+  s_3f1f3b7597625f::t_8dfeba58d87a98 6-9
+snapshots/TokenizationSpoke.Operations.json
+  s_3f1f3b7597625f::t_8dfeba58d87a98 16
+tests/utils/BatchTestProcedures.sol
+  s_3f1f3b7597625f::t_b12dc015222f49 498
+snapshots/TakerPositionManager.Operations.json
+  s_3f1f3b7597625f::t_8dfeba58d87a98 3,5
+src/deployments/README.md
+  s_3f1f3b7597625f::t_f4274dc1be3629 111,113
+  s_3f1f3b7597625f::t_b5ec3711142d78 117
+  s_8333d98c0b3412::t_31f14a0c96f454 175
+  s_3f1f3b7597625f::t_414246e7b20072 240
+  s_3f1f3b7597625f::t_b16f388a7586ab 181,184,189
+  s_8333d98c0b3412::t_2249baa43dc52c 183
+  s_3f1f3b7597625f::t_e346c56053d5a7 185-188
+src/deployments/utils/libraries/InputUtils.sol
+  s_3f1f3b7597625f::t_3dcf4d0cf48507 17-18
+src/deployments/utils/libraries/Roles.sol
+  s_3f1f3b7597625f::t_e20ef751769e5e 355
+  s_3f1f3b7597625f::t_f2763b6bbd9f60 345
+  s_3f1f3b7597625f::t_a58bb2d8f6d932 31-33
+  s_3f1f3b7597625f::t_58f02ba36d2a2d 38
+  s_3f1f3b7597625f::t_5d21d1728725fd 19
+  s_3f1f3b7597625f::t_0d26fa48830d83 337
+tests/deployments/procedures/deploy/roles/AaveV4AccessManagerRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_d45f22c28094c4 270
+tests/deployments/procedures/deploy/roles/AaveV4EmergencyStewardRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_f63dac0c66332c 100-103
+  s_3f1f3b7597625f::t_af3a649793031a 36,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a67d90a1ec00d1ca2096359d01ed2245589bca2f",
+  "prompts": {},
+  "sessions": {
+    "s_3f1f3b7597625f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9dde6a4b-e8c4-4ade-a5f6-c1abe81b43c4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_8333d98c0b3412": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3298df1-0652-46d8-b0f6-d050f6ae0e1e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
