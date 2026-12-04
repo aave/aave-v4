@@ -212,7 +212,12 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     bool active
   ) external restricted {
     IHub targetHub = IHub(hub);
-    _updateSpokeActive(targetHub, underlying, targetHub.getAssetId(underlying), spoke, active);
+    uint256 assetId = targetHub.getAssetId(underlying);
+    IHub.SpokeConfig memory config = targetHub.getSpokeConfig(assetId, spoke);
+    bool oldActive = config.active;
+    config.active = active;
+    targetHub.updateSpokeConfig(assetId, spoke, config);
+    emit SpokeActiveUpdated(hub, underlying, assetId, spoke, oldActive, active);
   }
 
   /// @inheritdoc IHubConfigurator
@@ -223,7 +228,12 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     bool halted
   ) external restricted {
     IHub targetHub = IHub(hub);
-    _updateSpokeHalted(targetHub, underlying, targetHub.getAssetId(underlying), spoke, halted);
+    uint256 assetId = targetHub.getAssetId(underlying);
+    IHub.SpokeConfig memory config = targetHub.getSpokeConfig(assetId, spoke);
+    bool oldHalted = config.halted;
+    config.halted = halted;
+    targetHub.updateSpokeConfig(assetId, spoke, config);
+    emit SpokeHaltedUpdated(hub, underlying, assetId, spoke, oldHalted, halted);
   }
 
   /// @inheritdoc IHubConfigurator
@@ -443,34 +453,6 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     hub.updateSpokeConfig(assetId, spoke, config);
     emit SpokeAddCapUpdated(address(hub), underlying, assetId, spoke, oldAddCap, addCap);
     emit SpokeDrawCapUpdated(address(hub), underlying, assetId, spoke, oldDrawCap, drawCap);
-  }
-
-  function _updateSpokeActive(
-    IHub hub,
-    address underlying,
-    uint256 assetId,
-    address spoke,
-    bool active
-  ) internal {
-    IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
-    bool oldActive = config.active;
-    config.active = active;
-    hub.updateSpokeConfig(assetId, spoke, config);
-    emit SpokeActiveUpdated(address(hub), underlying, assetId, spoke, oldActive, active);
-  }
-
-  function _updateSpokeHalted(
-    IHub hub,
-    address underlying,
-    uint256 assetId,
-    address spoke,
-    bool halted
-  ) internal {
-    IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
-    bool oldHalted = config.halted;
-    config.halted = halted;
-    hub.updateSpokeConfig(assetId, spoke, config);
-    emit SpokeHaltedUpdated(address(hub), underlying, assetId, spoke, oldHalted, halted);
   }
 
   /// @dev Deactivates the Spoke unless it is already inactive.
