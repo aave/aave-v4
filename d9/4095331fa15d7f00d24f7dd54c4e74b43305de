@@ -1,0 +1,74 @@
+tests/deployments/AaveV4BatchDeployment.t.sol
+  s_aa83acdd8535e5::t_389317b0345d76 5-6,38-111,605-619,621
+  s_aa83acdd8535e5::t_2a7dc326ed975a 620
+tests/contracts/hub/configurator/HubConfigurator.Invariant.t.sol
+  s_aa83acdd8535e5::t_bd2f87ce1231e3 5,7-9,59,62-63,65-67,69,71,73,111-119,122-135,137,139,142-145,148,150,153-156,159-168,171-174,252,262-266
+tests/contracts/spoke/configurator/SpokeConfigurator.t.sol
+  s_aa83acdd8535e5::t_389317b0345d76 235-238,2136-2139
+  s_aa83acdd8535e5::t_8749560d38fd62 7-13,200-234,239-287,1513-1517,1519-1524,1526-1534
+  s_aa83acdd8535e5::t_c48e457592ef14 1535,1957-1986,2098-2135,2140-2148
+  s_aa83acdd8535e5::t_8aa0ee6c46ea11 1518,1525
+  s_aa83acdd8535e5::t_7bc4512c073672 1536,2149
+tests/utils/BatchTestProcedures.sol
+  s_aa83acdd8535e5::t_389317b0345d76 68-71,78-86
+tests/helpers/commons/ActionSequences.sol
+  s_5715f63523224c::t_5acc89402bce54 6-7,9,11-13,18-19,23-26,33-35,43,47,54,56,58-62,64-68
+  s_1529dc6a5b5ced::t_e8df5714ca728a 27,57
+  s_5715f63523224c::t_1ae62e1354af2c 63
+  s_1529dc6a5b5ced::t_3fa92f23fe36a7 1-5,8,10,14-17,20-22,28-32,36-42,44-46,48-53,55,69-70
+tests/contracts/hub/configurator/HubConfigurator.t.sol
+  s_5e88ad8fed2044::t_88769167d69036 822,868,1255,1307,1352,1360-1362,1387,1393-1407,1410,1421,1430,1436-1443,1449,1453-1457,1466-1471,1479-1481
+  s_5e88ad8fed2044::t_4a4bc3d4064e0e 1370
+  s_5e88ad8fed2044::t_a25bd7e80ea893 1385
+tests/contracts/spoke/configurator/SpokeConfigurator.Freeze.t.sol
+  s_aa83acdd8535e5::t_b85cf96227b88d 1129-1184
+tests/contracts/emergency/EmergencyLevers.UserActions.Invariant.t.sol
+  s_aa83acdd8535e5::t_389317b0345d76 56
+  s_aa83acdd8535e5::t_bd2f87ce1231e3 4,6-9,11-12,16-55,57-82,84,87-90,95-99,101,104-110,114-120,122-124,127,129-131,134-138,141-145,148-152,155-160,163-167,170-174,177-179,182,185-193,196-199,203-204,210-221
+tests/contracts/emergency/EmergencySteward.Invariant.t.sol
+  s_5e88ad8fed2044::t_2777a72563c71a 5,7,44-45,66,71-82,99,136-137,139,152-161,163-202,204-220,222-223,225,228-229,231-240,242-254,257,272-275,279,291-298,303-305,324,328-331,334-341,435-437,534,552,555-557,559-569,572-575,579-641,644-670,673-697,700-765
+  s_5e88ad8fed2044::t_c350c05738eeb6 70,151,162,221,230,241,302,553-554,558,570-571,642-643,671-672,698-699
+  s_5e88ad8fed2044::t_9055568d22e931 576-578
+tests/contracts/emergency/EmergencySteward.t.sol
+  s_aa83acdd8535e5::t_30152443fab524 1376-1389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d94095331fa15d7f00d24f7dd54c4e74b43305de",
+  "prompts": {},
+  "sessions": {
+    "s_1529dc6a5b5ced": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fbb-8ed2-7dc1-84a3-d8c6d64241ad",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_5715f63523224c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37afd935-24e4-4bed-ae23-725613e2b57c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_5e88ad8fed2044": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24043-344e-7092-ae23-9fc51ba7a85f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_aa83acdd8535e5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2402d-c7ee-7912-9dca-a448ff6852ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
