@@ -7,7 +7,7 @@ import {BulkLeversMapWrapper} from 'tests/helpers/mocks/BulkLeversMapWrapper.sol
 contract BulkLeversMapTest is Test {
   uint8 internal constant ASSET_MASK = 0x01;
   uint8 internal constant SPOKE_MASK = 0x02;
-  uint8 internal constant RESERVE_MASK = 0x08;
+  uint8 internal constant RESERVE_MASK = 0x04;
   uint8 internal constant ALL_MASKS = ASSET_MASK | SPOKE_MASK | RESERVE_MASK;
 
   BulkLeversMapWrapper internal w;

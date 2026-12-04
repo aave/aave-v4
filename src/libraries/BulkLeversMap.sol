@@ -4,14 +4,13 @@ pragma solidity ^0.8.20;
 /// @title BulkLeversMap Library
 /// @author Aave Labs
 /// @notice Records which bulk emergency levers hold a flag, so a bulk release clears only what its brake set.
-/// @dev Each bit marks one bulk lever.
 library BulkLeversMap {
   /// @dev Mask for the asset-wide bulk levers.
   uint8 internal constant ASSET_MASK = 0x01;
   /// @dev Mask for the Spoke-wide bulk levers.
   uint8 internal constant SPOKE_MASK = 0x02;
   /// @dev Mask for the single-reserve levers.
-  uint8 internal constant RESERVE_MASK = 0x08;
+  uint8 internal constant RESERVE_MASK = 0x04;
 
   /// @notice Returns the bulk levers holding a flag after a bulk brake.
   /// @dev A brake that sets the flag replaces the bitmap with its mask. A brake that finds the flag already set

@@ -212,8 +212,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     bool active
   ) external restricted {
     IHub targetHub = IHub(hub);
-    uint256 assetId = targetHub.getAssetId(underlying);
-    _updateSpokeActive(targetHub, underlying, assetId, spoke, active);
+    _updateSpokeActive(targetHub, underlying, targetHub.getAssetId(underlying), spoke, active);
   }
 
   /// @inheritdoc IHubConfigurator
@@ -436,27 +435,7 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     uint256 addCap,
     uint256 drawCap
   ) internal {
-    _writeSpokeCaps(
-      hub,
-      underlying,
-      assetId,
-      spoke,
-      hub.getSpokeConfig(assetId, spoke),
-      addCap,
-      drawCap
-    );
-  }
-
-  /// @dev `config` must be the Spoke's current config on the Hub.
-  function _writeSpokeCaps(
-    IHub hub,
-    address underlying,
-    uint256 assetId,
-    address spoke,
-    IHub.SpokeConfig memory config,
-    uint256 addCap,
-    uint256 drawCap
-  ) internal {
+    IHub.SpokeConfig memory config = hub.getSpokeConfig(assetId, spoke);
     uint256 oldAddCap = config.addCap;
     uint256 oldDrawCap = config.drawCap;
     config.addCap = addCap.toUint40();
