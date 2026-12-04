@@ -1,3 +1,10 @@
+/*
+ * Collateral restrictions (BabylonSpoke), for spokes with at most 127 listed reserves.
+ * Only the managed reserve can be enabled as collateral. Each user has at most one collateral reserve
+ * and one debt reserve. The managed reserve is never borrowable and never borrowed. Unlisted reserves
+ * have no hub and no position flags. Preserved by every external function except multicall.
+ */
+
 import "./helpers/BitMath.spec";
 
 using BabylonSpokeHarness as spoke;
@@ -20,8 +27,6 @@ methods {
     function UserPositionUtils.applyPremiumDelta(ISpoke.UserPosition storage position, IHubBase.PremiumDelta memory delta) internal
         => NONDET;
     // Return an arbitrary liquidation bonus.
-    function _.calculateLiquidationBonus(uint256,uint256,uint256,uint256)
-        external => NONDET;
     function LiquidationLogic.calculateLiquidationBonus(uint256,uint256,uint256,uint256)
         internal returns (uint256) => NONDET;
     // Return arbitrary results and omit external state changes and callbacks.
@@ -40,7 +45,6 @@ methods {
     function _.consumeScheduledOp(address,bytes) external => NONDET;
     function _.permit(address,address,uint256,uint256,uint8,bytes32,bytes32) external => NONDET;
     function _.safeTransferFrom(address,address,address,uint256) internal => NONDET;
-    function _.safeTransfer(address,address,uint256) internal => NONDET;
     function AuthorityUtils.canCallWithDelay(address,address,address,bytes4) internal returns (bool,uint32)
         => NONDET;
     function SignatureChecker.isValidSignatureNowCalldata(address,bytes32,bytes calldata) internal returns (bool)
@@ -71,13 +75,16 @@ methods {
     unresolved external in _._ => DISPATCH [] default ASSERT_FALSE;
 }
 
-definition MAX_RESERVES() returns uint256 = 4;
+// Assume at most 127 reserves, all in the first bitmap word, and Babylon's constructor-set user reserve limit.
+definition MAX_RESERVES() returns uint256 = 127;
 
+// Return arbitrary account data.
 function arbitraryAccountData() returns ISpoke.UserAccountData {
     ISpoke.UserAccountData result;
     return result;
 }
 
+// Return arbitrary liquidation amounts.
 function arbitraryLiquidationAmounts() returns BabylonLiquidationLogic.LiquidationAmounts {
     BabylonLiquidationLogic.LiquidationAmounts result;
     return result;
@@ -94,14 +101,15 @@ function restrictionOnlyPremiumDelta() returns IHubBase.PremiumDelta {
 
 // These invariants cover a fixed managed reserve ID. An upgrade that changes the ID
 // requires a separate check of existing collateral positions and outstanding debt.
-// Assume at most four reserves and Babylon's constructor-set user reserve limit.
+// Assume at most 127 reserves and Babylon's constructor-set user reserve limit.
 function setup() {
-    require spoke._reserveCount <= MAX_RESERVES(), "Proof scope: at most four reserves.";
+    require spoke._reserveCount <= MAX_RESERVES(), "Proof scope: at most 127 reserves.";
     require MAX_USER_RESERVES_LIMIT() == 1, "Set by the BabylonSpoke constructor.";
 }
 
 // The invariants below exclude multicall.
-// Unlisted reserves have no hub or position flags.
+
+// An unlisted reserve has no Hub, and no user has it as collateral or as debt.
 invariant unlistedReserveIsEmpty(address user, uint256 reserveId)
     reserveId >= getReserveCount() =>
         spoke._reserves[reserveId].hub == 0 && !harnessIsCollateral(user, reserveId) && !harnessIsBorrowing(user, reserveId)
@@ -116,18 +124,14 @@ invariant onlyManagedCollateral(address user, uint256 reserveId)
     filtered { f -> f.selector != sig:multicall(bytes[]).selector }
 {
     preserved {
-        setup();
         require reserveId >= getReserveCount() => (!harnessIsCollateral(user, reserveId) && !harnessIsBorrowing(user, reserveId)), "Spoke validReserveId: unlisted reserves have no position flags.";
     }
     preserved liquidationCall(uint256 debtId, uint256 cover, address liquidatedUser, uint256 cap) with (env e) {
         setup();
     }
-    preserved setUserPositionManagersWithSig(ISpoke.SetUserPositionManagers params, bytes signature) with (env e) {
-        setup();
-    }
 }
 
-// With at most four listed reserves, each user has at most one enabled as collateral.
+// With at most 127 listed reserves, each user has at most one enabled as collateral.
 invariant collateralCountAtMostOne(address user)
     getReserveCount() <= MAX_RESERVES() => harnessCollateralCount(user) <= 1
     filtered { f -> f.selector != sig:multicall(bytes[]).selector }
@@ -137,15 +141,9 @@ invariant collateralCountAtMostOne(address user)
         // Assume the next reserve ID has no position flags before it can be listed.
         require (!harnessIsCollateral(user, spoke._reserveCount) && !harnessIsBorrowing(user, spoke._reserveCount)), "Spoke validReserveId: unlisted reserves have no position flags.";
     }
-    preserved liquidationCall(uint256 debtId, uint256 cover, address liquidatedUser, uint256 cap) with (env e) {
-        setup();
-    }
-    preserved setUserPositionManagersWithSig(ISpoke.SetUserPositionManagers params, bytes signature) with (env e) {
-        setup();
-    }
 }
 
-// With at most four listed reserves, each user borrows at most one reserve.
+// With at most 127 listed reserves, each user borrows at most one reserve.
 invariant borrowCountAtMostOne(address user)
     getReserveCount() <= MAX_RESERVES() => harnessBorrowCount(user) <= 1
     filtered { f -> f.selector != sig:multicall(bytes[]).selector }
@@ -155,38 +153,25 @@ invariant borrowCountAtMostOne(address user)
         // Assume the next reserve ID has no position flags before it can be listed.
         require (!harnessIsCollateral(user, spoke._reserveCount) && !harnessIsBorrowing(user, spoke._reserveCount)), "Spoke validReserveId: unlisted reserves have no position flags.";
     }
-    preserved liquidationCall(uint256 debtId, uint256 cover, address liquidatedUser, uint256 cap) with (env e) {
-        setup();
-    }
-    preserved setUserPositionManagersWithSig(ISpoke.SetUserPositionManagers params, bytes signature) with (env e) {
-        setup();
-    }
 }
 
-// The managed reserve's borrowable flag is always disabled.
+// The managed reserve is never borrowable.
 invariant managedReserveNeverBorrowable()
     !harnessIsBorrowable(MANAGED_COLLATERAL_RESERVE_ID())
     filtered { f -> f.selector != sig:multicall(bytes[]).selector }
-{
-    preserved { setup(); }
-}
 
-// No user has the borrowing flag set for the managed reserve when it is listed.
+// Once listed, the managed reserve is never borrowed by any user.
 invariant managedReserveNeverBorrowed(address user)
     MANAGED_COLLATERAL_RESERVE_ID() < getReserveCount() => !harnessIsBorrowing(user, MANAGED_COLLATERAL_RESERVE_ID())
     filtered { f -> f.selector != sig:multicall(bytes[]).selector }
 {
     preserved {
-        setup();
         // If the managed reserve is unlisted, assume its position flags are clear.
         require MANAGED_COLLATERAL_RESERVE_ID() >= getReserveCount() => (!harnessIsCollateral(user, MANAGED_COLLATERAL_RESERVE_ID()) && !harnessIsBorrowing(user, MANAGED_COLLATERAL_RESERVE_ID())), "Spoke validReserveId: unlisted reserves have no position flags.";
         // Use the separate invariant that the managed reserve is not borrowable.
         requireInvariant managedReserveNeverBorrowable();
     }
     preserved liquidationCall(uint256 debtId, uint256 cover, address liquidatedUser, uint256 cap) with (env e) {
-        setup();
-    }
-    preserved setUserPositionManagersWithSig(ISpoke.SetUserPositionManagers params, bytes signature) with (env e) {
         setup();
     }
 }

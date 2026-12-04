@@ -1,7 +1,12 @@
-// Property 4: check settlement writes, transfer and Hub call arguments, and the deficit decision.
-// At most four listed reserves. Sizing results are arbitrary; the rules check successful calls.
-// Hub and token effects, premium refresh and deficit debt clearing are omitted.
+/*
+ * Settlement accounting (BabylonSpoke, 4-argument liquidationCall), for at most four listed reserves.
+ * The repayment is pulled from the liquidator to the debt reserve's Hub and settles only that reserve.
+ * The collateral debited is sent in full to the liquidator, with no fee. A deficit is reported exactly
+ * when the collateral is emptied while debt remains.
+ */
+
 methods {
+    function LIQUIDATION_MANAGER() external returns (address) envfree;
     function MANAGED_COLLATERAL_RESERVE_ID() external returns (uint256) envfree;
 
     // Remove raw read-only storage accessors from the scene to allow storage splitting.
@@ -9,7 +14,6 @@ methods {
     function _.extSloads(bytes32[]) external => NONDET DELETE;
 
     // Return arbitrary bonus, asset-unit and debt-arithmetic results; keep settlement share writes.
-    function _.calculateLiquidationBonus(uint256, uint256, uint256, uint256) external => NONDET;
     function LiquidationLogic.calculateLiquidationBonus(uint256, uint256, uint256, uint256) internal returns (uint256) => NONDET;
     function MathUtils.uncheckedExp(uint256, uint256) internal returns (uint256) => NONDET;
     function WadRayMath.rayMulUp(uint256, uint256) internal returns (uint256) => NONDET;
@@ -53,8 +57,6 @@ methods {
 }
 
 
-definition MAX_RESERVES() returns uint256 = 4;
-
 // Arbitrary conversion result, fixed per (hub, asset, shares); no Hub conversion formula is assumed.
 ghost removeByShares(address, uint256, uint256) returns uint256;
 
@@ -85,12 +87,16 @@ persistent ghost bool feeCharged;
 persistent ghost mathint deficitCount;
 persistent ghost address deficitUser;
 
+persistent ghost mapping(address => uint256) healthFactorOf;
 
+
+// Return arbitrary liquidation amounts.
 function arbitraryLiquidationAmounts() returns BabylonLiquidationLogic.LiquidationAmounts {
     BabylonLiquidationLogic.LiquidationAmounts result;
     return result;
 }
 
+// Return arbitrary premium delta.
 function arbitraryPremiumDelta() returns IHubBase.PremiumDelta {
     IHubBase.PremiumDelta result;
     return result;
@@ -110,7 +116,8 @@ function borrowed(address user, uint256 r) returns bool {
 // Count borrowing bits for the four-reserve scope and assume at most one active collateral reserve.
 function accountData(address user) returns ISpoke.UserAccountData {
     ISpoke.UserAccountData result;
-    require result.activeCollateralCount <= 1, "Property 1: only the managed reserve can be collateral.";
+    require result.healthFactor == healthFactorOf[user];
+    require result.activeCollateralCount <= 1, "Only the managed reserve can be collateral (BabylonCollateralRestrictions.spec).";
     require to_mathint(result.borrowCount) == (borrowed(user, 0) ? 1 : 0) + (borrowed(user, 1) ? 1 : 0)
         + (borrowed(user, 2) ? 1 : 0) + (borrowed(user, 3) ? 1 : 0), "Real count of borrowed listed reserves.";
     return result;
@@ -183,9 +190,7 @@ function otherBorrowed(address user, uint256 debtId) returns bool {
 
 // Restrict the initial state and reset the write and call observations.
 function setup(address user, uint256 debtReserveId) {
-    require currentContract._reserveCount <= MAX_RESERVES(), "Proof scope: at most four reserves.";
-    require debtReserveId < currentContract._reserveCount, "Spoke validReserveId: only listed reserves have a hub.";
-    // Assume positive drawn shares imply a borrowing bit for this debt reserve; this rule does not prove it.
+    // Positive drawn shares imply the borrowing bit: invariant borrowingFlagIffDrawnShares (BabylonBorrowingFlagConsistency.spec).
     require currentContract._userPositions[user][debtReserveId].drawnShares > 0 => borrowed(user, debtReserveId), "Spoke invariant: drawn shares imply the borrowing bit.";
 
     trackedUser = user;
@@ -202,9 +207,11 @@ function setup(address user, uint256 debtReserveId) {
     deficitCount = 0;
 }
 
-// Check repayment call targets and restrict debt writes to the user's debtReserveId position.
+// The liquidator pays the debt reserve's Hub, and only the user's debt in that reserve changes.
 rule repaymentSettlesOnlyDebtReserve(env e, uint256 debtReserveId, uint256 debtToCover, address user, uint256 maxCollateralToRemove) {
     setup(user, debtReserveId);
+    // The summarized premium refresh and deficit report write every borrowed reserve; one debt reserve
+    // keeps those hidden writes inside the tracked position.
     address debtHub = currentContract._reserves[debtReserveId].hub;
     uint256 debtAssetId = currentContract._reserves[debtReserveId].assetId;
     address debtUnderlying = currentContract._reserves[debtReserveId].underlying;
@@ -221,7 +228,7 @@ rule repaymentSettlesOnlyDebtReserve(env e, uint256 debtReserveId, uint256 debtT
     assert !otherDebtWrite;
 }
 
-// Match the collateral debit to the remove call and returned amount; exclude fee calls and other supply writes.
+// The full value of the user's collateral debit goes to the liquidator, with no fee; no other supply position changes.
 rule collateralDebitSentToLiquidator(env e, uint256 debtReserveId, uint256 debtToCover, address user, uint256 maxCollateralToRemove) {
     setup(user, debtReserveId);
     uint256 collateralId = MANAGED_COLLATERAL_RESERVE_ID();
@@ -252,7 +259,7 @@ rule collateralDebitSentToLiquidator(env e, uint256 debtReserveId, uint256 debtT
     assert collateralAmountRemoved == debitValue;
 }
 
-// Call notifyReportDeficit iff collateral is empty and either drawn shares remain or another borrowing bit was set.
+// A deficit is reported for the user exactly when liquidation leaves no collateral but some debt remains.
 rule deficitIffCollateralEmptiedWithDebt(env e, uint256 debtReserveId, uint256 debtToCover, address user, uint256 maxCollateralToRemove) {
     setup(user, debtReserveId);
     uint256 collateralId = MANAGED_COLLATERAL_RESERVE_ID();
@@ -268,4 +275,21 @@ rule deficitIffCollateralEmptiedWithDebt(env e, uint256 debtReserveId, uint256 d
     assert deficitCount == (emptied && (debtRemains || otherDebt) ? 1 : 0);
     // Any report must target the liquidated user.
     assert deficitCount > 0 => deficitUser == user;
+}
+
+
+rule onlyLiquidationManagerLiquidates(env e, uint256 debtReserveId, uint256 debtToCover, address user, uint256 cap) {
+    liquidationCall@withrevert(e, debtReserveId, debtToCover, user, cap);
+    assert !lastReverted => e.msg.sender == LIQUIDATION_MANAGER();
+}
+
+rule canonicalLiquidationDisabled(env e, uint256 c, uint256 d, address u, uint256 amount, bool receiveShares) {
+    liquidationCall@withrevert(e, c, d, u, amount, receiveShares);
+    assert lastReverted;
+}
+
+rule healthyAccountCannotBeLiquidated(env e, uint256 debtReserveId, uint256 debtToCover, address user, uint256 cap) {
+    require healthFactorOf[user] >= 10^18, "HEALTH_FACTOR_LIQUIDATION_THRESHOLD";
+    liquidationCall@withrevert(e, debtReserveId, debtToCover, user, cap);
+    assert lastReverted;
 }

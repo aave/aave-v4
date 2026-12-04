@@ -1,3 +1,9 @@
+/*
+ * mulDiv equivalence.
+ * Math.mulDiv returns the exact floor or ceiling quotient used by the CVL model, and reverts under the
+ * same conditions, whenever x * y fits in 256 bits.
+ */
+
 import "./helpers/MulDiv.spec";
 
 methods {
@@ -5,9 +11,9 @@ methods {
     function mulDivUp(uint256,uint256,uint256) external returns (uint256) envfree;
 }
 
-// Check Math.mulDiv's result and revert condition against the floor/ceil formula for x * y <= max_uint256.
-// Larger products are excluded. The formula is repeated here; exactMulDiv itself is not called.
+// When x*y fits in 256 bits, mulDiv and mulDivUp return the exact floor or ceiling, reverting only on zero denominator or overflow.
 rule exactMulDivMatchesSolidity(uint256 x, uint256 y, uint256 denominator, bool up) {
+    // The formula is repeated here; exactMulDiv itself is not called.
     require x * y <= max_uint256, "512-bit products are outside what the prover can check";
     uint256 result;
     if (up) {

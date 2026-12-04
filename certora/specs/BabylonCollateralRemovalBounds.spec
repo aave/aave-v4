@@ -1,5 +1,8 @@
-// Property 3: bound the recorded collateral share debit and returned asset amount.
-// Hub previews use Aave's added-asset conversion formulas.
+/*
+ * Collateral removal bounds (BabylonSpoke, 4-argument liquidationCall).
+ * The collateral removed never exceeds maxCollateralToRemove nor the user's supplied collateral, and
+ * the user's collateral value drops by at most maxCollateralToRemove.
+ */
 
 methods {
     function MANAGED_COLLATERAL_RESERVE_ID() external returns (uint256) envfree;
@@ -8,7 +11,7 @@ methods {
     function _.extSload(bytes32) external => NONDET DELETE;
     function _.extSloads(bytes32[]) external => NONDET DELETE;
 
-    // Omit these calls' effects; they occur after the tracked collateral write.
+    // Neither call writes suppliedShares, so omitting their effects cannot hide a collateral share write.
     function Spoke._notifyRiskPremiumUpdate(address, uint256) internal => NONDET;
     function LiquidationLogic.notifyReportDeficit(mapping(uint256 => ISpoke.Reserve) storage, mapping(address => mapping(uint256 => ISpoke.UserPosition)) storage, mapping(address => ISpoke.PositionStatus) storage, uint256, address) external => NONDET;
     function _.safeTransferFrom(address, address, address, uint256) internal => NONDET;
@@ -16,7 +19,6 @@ methods {
     // Return arbitrary pricing and premium results; keep the collateral cap and share subtraction.
     function LiquidationLogic._calculateCollateralToLiquidate(LiquidationLogic.CalculateCollateralToLiquidateParams memory) internal returns (uint256) => NONDET;
     function LiquidationLogic.calculateLiquidationBonus(uint256, uint256, uint256, uint256) internal returns (uint256) => NONDET;
-    function Math.mulDiv(uint256, uint256, uint256) internal returns (uint256) => NONDET;
     function Math.mulDiv(uint256, uint256, uint256, Math.Rounding) internal returns (uint256) => NONDET;
     function MathUtils.divUp(uint256, uint256) internal returns (uint256) => NONDET;
     function MathUtils.uncheckedExp(uint256, uint256) internal returns (uint256) => NONDET;
@@ -57,6 +59,7 @@ persistent ghost uint256 trackedReserve;
 persistent ghost bool sharesWritten;
 persistent ghost mathint sharesAfter;
 
+// Record the last collateral share write, retain it across HAVOC_ALL calls.
 hook Sstore currentContract._userPositions[KEY address u][KEY uint256 r].suppliedShares uint120 newShares {
     if (u == trackedUser && r == trackedReserve) {
         sharesWritten = true;
@@ -64,11 +67,13 @@ hook Sstore currentContract._userPositions[KEY address u][KEY uint256 r].supplie
     }
 }
 
+// Return arbitrary account data.
 function arbitraryAccountData() returns ISpoke.UserAccountData {
     ISpoke.UserAccountData result;
     return result;
 }
 
+// Return arbitrary premium delta.
 function arbitraryPremiumDelta() returns IHubBase.PremiumDelta {
     IHubBase.PremiumDelta result;
     return result;
@@ -84,7 +89,7 @@ function hubRemoveByShares(address hub, uint256 assetId, uint256 shares) returns
     return require_uint256(shares * (hubAssets[hub][assetId] + VIRTUAL()) / (hubShares[hub][assetId] + VIRTUAL()));
 }
 
-// Bound the recorded share debit and returned assets at the pre-call Hub rate.
+// Liquidation removes no more collateral than the cap or the user's balance, and returns the exact value of the shares removed.
 rule collateralRemovalBounds(env e, uint256 debtReserveId, uint256 debtToCover, address user, uint256 maxCollateralToRemove) {
     uint256 collateralId = MANAGED_COLLATERAL_RESERVE_ID();
     address hub = currentContract._reserves[collateralId].hub;
@@ -120,7 +125,7 @@ rule collateralRemovalBounds(env e, uint256 debtReserveId, uint256 debtToCover, 
     assert collateralAmountRemoved <= sharesBefore * rateAssets / rateShares;
 }
 
-// Value the starting and recorded remaining shares at the pre-call Hub rate; the drop is at most the cap.
+// Liquidation lowers the user's collateral value, at the pre-call Hub rate, by at most maxCollateralToRemove.
 rule collateralValueDrop(env e, uint256 debtReserveId, uint256 debtToCover, address user, uint256 maxCollateralToRemove) {
     
     uint256 collateralId = MANAGED_COLLATERAL_RESERVE_ID();
