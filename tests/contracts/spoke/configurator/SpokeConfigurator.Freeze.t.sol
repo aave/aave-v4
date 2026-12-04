@@ -1126,6 +1126,62 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     _freezeReserve(reserveId);
     _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, true);
 
+    _upgradeSpokeConfigurator();
+
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, true);
+    assertEq(IAccessManaged(address(spokeConfigurator)).authority(), spoke.authority());
+
+    _unfreezeReserve(reserveId);
+    _restoreCollateralFactor(reserveId);
+    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), _config(70_00, 110_00, 5_00));
+  }
+
+  function test_upgrade_preservesEmergencyLeverRecords() public {
+    address asset = address(tokenList.usdy);
+    uint256 id = _usdyReserveId(spoke);
+    uint32 savedKey = _latestKey(spoke, id);
+    ISpoke.DynamicReserveConfig memory original = spoke.getDynamicReserveConfig(id, savedKey);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.zeroCollateralFactor(spokeAddr, hubAddr, asset);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, asset);
+    emergencySteward.freezeSpoke(spokeAddr);
+    emergencySteward.freezeAsset(hubAddr, asset);
+    emergencySteward.pauseAllReserves(spokeAddr);
+    vm.stopPrank();
+
+    ISpoke.ReserveConfig memory held = spoke.getReserveConfig(id);
+    ISpoke.DynamicReserveConfig memory heldDynamic = _getLatestDynamicReserveConfig(spoke, id);
+    _assertPausedByBulkLevers(id, true);
+    _assertFrozenByBulkLevers(spoke, id, true, true);
+    _assertSavedCollateralFactor(spoke, id, savedKey, true, true, true);
+    assertEq(spoke.getDynamicReserveConfig(id, savedKey), original);
+
+    _upgradeSpokeConfigurator();
+
+    assertEq(spoke.getReserveConfig(id), held);
+    assertEq(_getLatestDynamicReserveConfig(spoke, id), heldDynamic);
+    _assertPausedByBulkLevers(id, true);
+    _assertFrozenByBulkLevers(spoke, id, true, true);
+    _assertSavedCollateralFactor(spoke, id, savedKey, true, true, true);
+    assertEq(spoke.getDynamicReserveConfig(id, savedKey), original);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    emergencySteward.unfreezeAsset(hubAddr, asset);
+    emergencySteward.unfreezeSpoke(spokeAddr);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, asset);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    spokeConfigurator.restoreCollateralFactor(spokeAddr, hubAddr, asset);
+    vm.stopPrank();
+
+    assertFalse(spoke.getReserveConfig(id).paused);
+    assertFalse(spoke.getReserveConfig(id).frozen);
+    assertEq(_getLatestDynamicReserveConfig(spoke, id), original);
+    _assertSavedCollateralFactor(spoke, id, savedKey, false, false, false);
+  }
+
+  function _upgradeSpokeConfigurator() internal {
     address proxyAdmin = _getProxyAdminAddress(address(spokeConfigurator));
     address newImplementation = deployCode(
       'src/spoke/instances/SpokeConfiguratorInstance.sol:SpokeConfiguratorInstance'
@@ -1138,12 +1194,6 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     );
 
     assertEq(_getImplementationAddress(address(spokeConfigurator)), newImplementation);
-    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, true);
-    assertEq(IAccessManaged(address(spokeConfigurator)).authority(), spoke.authority());
-
-    _unfreezeReserve(reserveId);
-    _restoreCollateralFactor(reserveId);
-    assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), _config(70_00, 110_00, 5_00));
   }
 
   function _openCollateralizedBorrow(address user) internal returns (uint256, uint256) {

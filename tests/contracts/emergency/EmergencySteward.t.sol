@@ -1373,6 +1373,20 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     assertEq(_configuratorLogCount(), 0);
   }
 
+  function test_disableAssetBorrowing_canBeUndoneFromEvents() public {
+    address asset = address(tokenList.usdy);
+    for (uint256 flags; flags < 8; ++flags) {
+      uint256 initial = vm.snapshotState();
+      BorrowingReserve[] memory reserves = _prepareBorrowingReserves(flags);
+
+      vm.recordLogs();
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      emergencySteward.disableAssetBorrowing(hubAddr, asset);
+      _assertBorrowingDisabledAndRestore(reserves, 2);
+      assertTrue(vm.revertToStateAndDelete(initial));
+    }
+  }
+
   function test_disableAssetBorrowing_skipsSpokeWithReserveNotListed() public {
     ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
     ISpoke unlistedSpoke = daiSpokes[0];

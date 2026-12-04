@@ -2,11 +2,9 @@
 pragma solidity ^0.8.0;
 
 import 'tests/contracts/spoke/configurator/SpokeConfigurator.t.sol';
+import {ActionSequences} from 'tests/helpers/commons/ActionSequences.sol';
 
-contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
-  error TransitionFailed(bytes actions, bytes reason);
-  error RecoveryFailed(bytes actions, bytes reason);
-
+contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSequences {
   enum Action {
     FreezeAsset,
     UnfreezeAsset,
@@ -43,7 +41,8 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
   enum Pause {
     None,
     Spoke,
-    Dao
+    Dao,
+    Reserve
   }
 
   struct ReserveModel {
@@ -64,8 +63,22 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     ISpoke market;
     uint256 id;
     address asset;
+    address hub;
     ReserveModel model;
   }
+
+  struct LeverReserveSnapshot {
+    ISpoke.ReserveConfig config;
+    uint32 latestKey;
+    ISpoke.DynamicReserveConfig latest;
+    uint32 savedKey;
+    ISpoke.DynamicReserveConfig saved;
+    bool hasCFHold;
+  }
+
+  uint256 internal constant NOT_TRACKED = type(uint256).max;
+  uint256 internal constant PAUSED = 0;
+  uint256 internal constant FROZEN = 1;
 
   Reserve[] internal reserves;
   uint256 internal targetReserveIndex;
@@ -83,6 +96,7 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
         tracked.id = id;
         ISpoke.Reserve memory reserve = tracked.market.getReserve(id);
         tracked.asset = reserve.underlying;
+        tracked.hub = address(reserve.hub);
         tracked.model.latestKey = reserve.dynamicConfigKey;
         tracked.model.latest = tracked.market.getDynamicReserveConfig(id, reserve.dynamicConfigKey);
         if (tracked.market == spoke && tracked.asset == underlying)
@@ -119,10 +133,10 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     for (uint256 i; i < reserves.length; ++i) {
       Reserve storage reserve = reserves[i];
       ReserveModel storage model = reserve.model;
-      bool daoPaused = model.pause == Pause.Dao;
-      bool restore = !daoPaused && !model.reserveCF && (model.assetCF || model.spokeCF);
+      bool individuallyPaused = model.pause == Pause.Dao || model.pause == Pause.Reserve;
+      bool restore = !individuallyPaused && !model.reserveCF && (model.assetCF || model.spokeCF);
       if (restore) _restore(model);
-      if (!daoPaused) {
+      if (!individuallyPaused) {
         model.pause = Pause.None;
         model.assetCF = false;
         model.spokeCF = false;
@@ -134,53 +148,113 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
   }
 
   function test_allReachableReserveStates() public {
-    // Three pause owners, five freeze ownership combinations, and nine CF states
-    // (seven nonempty holder sets, DAO zero, or positive CF).
-    bytes[] memory paths = new bytes[](3 * 5 * 9);
-    bytes32[] memory states = new bytes32[](paths.length);
-    states[0] = _stateHash();
-    uint256 count = 1;
+    // Three pause states, five freeze states, and nine collateral factor states.
+    _checkActionSequences(
+      _stateHash(reserves[targetReserveIndex].model, false),
+      uint8(type(Action).max),
+      3 * 5 * 9,
+      this.replayAndCheckRecovery,
+      this.checkLeverEffects
+    );
+  }
+
+  function test_overlappingReserveStates_matchModel() public {
+    // Include reserve-level pause provenance and holds across overlapping bulk scopes.
+    _checkActionSequences(
+      _overlappingStateHash(),
+      uint8(type(Action).max),
+      1575,
+      this.replay,
+      this.checkOverlappingTransition
+    );
+  }
+
+  function test_spokeLevers_withUnavailableDependencies() public {
+    address[3] memory oracles = [address(oracle1), address(oracle2), address(oracle3)];
+    for (uint256 i; i < oracles.length; ++i)
+      vm.mockCallRevert(oracles[i], bytes(''), bytes('oracle down'));
+    address[6] memory tokens = [
+      address(tokenList.weth),
+      address(tokenList.usdx),
+      address(tokenList.dai),
+      address(tokenList.wbtc),
+      address(tokenList.usdy),
+      address(tokenList.usdz)
+    ];
+    for (uint256 i; i < tokens.length; ++i)
+      vm.mockCallRevert(tokens[i], bytes(''), bytes('token down'));
+
+    _checkActionSequences(
+      _stateHash(reserves[targetReserveIndex].model, false),
+      uint8(type(Action).max),
+      3 * 5 * 9,
+      this.replay,
+      this.checkTransition
+    );
+  }
+
+  function replay(bytes calldata path) public {
+    for (uint256 i; i < path.length; ++i)
+      assertTrue(_step(Action(uint8(path[i])), uint256(keccak256(path[:i + 1]))));
+  }
+
+  function replayAndCheckRecovery(bytes calldata path) external {
+    replay(path);
     uint256 initial = vm.snapshotState();
-    for (uint256 i; i < count; ++i) {
-      bytes memory path = paths[i];
-      for (uint256 j; j < path.length; ++j) pullLever(uint8(path[j]), 1);
-      uint256 beforeAction = vm.snapshotState();
-      try this.afterInvariant() {} catch (bytes memory reason) {
-        revert RecoveryFailed(path, reason);
-      }
-      assertTrue(vm.revertToState(beforeAction));
-      try this.checkReserveReleases() {} catch (bytes memory reason) {
-        revert RecoveryFailed(path, reason);
-      }
-      assertTrue(vm.revertToState(beforeAction));
-      for (uint8 choice; choice <= uint8(type(Action).max); ++choice) {
-        bytes32 state;
-        try this.checkTransition(choice) returns (bytes32 nextState) {
-          state = nextState;
-        } catch (bytes memory reason) {
-          revert TransitionFailed(bytes.concat(path, bytes1(choice)), reason);
-        }
-        uint256 j;
-        while (j < count && states[j] != state) ++j;
-        if (j == count) {
-          states[count] = state;
-          paths[count++] = bytes.concat(path, bytes1(choice));
-        }
-        assertTrue(vm.revertToState(beforeAction));
-      }
-      assertTrue(vm.deleteStateSnapshot(beforeAction));
-      assertTrue(vm.revertToState(initial));
+    afterInvariant();
+    assertTrue(vm.revertToState(initial));
+    _checkReserveReleases();
+    assertTrue(vm.revertToStateAndDelete(initial));
+    _checkBulkLeverOrder();
+  }
+
+  function checkTransition(bytes calldata path) external returns (bytes32) {
+    Action action = Action(uint8(path[path.length - 1]));
+    if (!_step(action, uint256(keccak256(path)))) return bytes32(0);
+    return _stateHash(reserves[targetReserveIndex].model, false);
+  }
+
+  function checkOverlappingTransition(bytes calldata path) external returns (bytes32) {
+    Action action = Action(uint8(path[path.length - 1]));
+    if (!_step(action, uint256(keccak256(path)))) return bytes32(0);
+    if (action <= Action.RestoreSpokeCF) {
+      invariant_reservesMatchLeverHistory();
+    } else {
+      _assertReserve(reserves[targetReserveIndex]);
     }
-    assertEq(count, paths.length, 'reachable reserve states');
+    return _overlappingStateHash();
   }
 
-  function checkTransition(uint8 choice) external returns (bytes32) {
-    pullLever(choice, 1);
-    _assertReserve(reserves[targetReserveIndex]);
-    return _stateHash();
+  function checkLeverEffects(bytes calldata path) external returns (bytes32) {
+    Action action = Action(uint8(path[path.length - 1]));
+    LeverReserveSnapshot[] memory before;
+    if (action < Action.DaoFreeze) {
+      before = _observeReserves();
+      vm.recordLogs();
+    }
+    bool applied = _step(action, uint256(keccak256(path)));
+    invariant_reservesMatchLeverHistory();
+    if (!applied) return bytes32(0);
+    bytes32 next = _stateHash(reserves[targetReserveIndex].model, false);
+    if (action < Action.DaoFreeze) {
+      Vm.Log[] memory logs = vm.getRecordedLogs();
+      LeverReserveSnapshot[] memory afterReserves = _observeReserves();
+      _assertReserveFields(before, afterReserves);
+      _assertReserveEvents(before, afterReserves, logs);
+      if (action == Action.PauseReserve || action == Action.PauseReserveAndZeroCF) {
+        _undoPauseFromEvents(logs);
+        for (uint256 i; i < reserves.length; ++i) {
+          assertEq(
+            reserves[i].market.getReserveConfig(reserves[i].id).paused,
+            before[i].config.paused
+          );
+        }
+      }
+    }
+    return next;
   }
 
-  function checkReserveReleases() external {
+  function _checkReserveReleases() internal {
     Reserve storage reserve = reserves[targetReserveIndex];
     ReserveModel storage model = reserve.model;
     _step(Action.DaoUnpause, 0);
@@ -195,12 +269,14 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     _assertSavedCollateralFactor(reserve.market, reserve.id, model.savedKey, false, false, false);
   }
 
-  function _stateHash() internal view returns (bytes32) {
-    ReserveModel storage model = reserves[targetReserveIndex].model;
+  function _stateHash(
+    ReserveModel storage model,
+    bool distinguishReservePause
+  ) internal view returns (bytes32) {
     return
       keccak256(
         abi.encode(
-          model.pause,
+          !distinguishReservePause && model.pause == Pause.Reserve ? Pause.Dao : model.pause,
           model.daoFrozen,
           model.assetFrozen,
           model.spokeFrozen,
@@ -212,11 +288,21 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
       );
   }
 
-  function _step(Action action, uint16 seed) internal {
+  /// @dev Includes the other reserves that asset- and Spoke-wide levers can reach.
+  function _overlappingStateHash() internal view returns (bytes32) {
+    bytes32[] memory states = new bytes32[](reserves.length);
+    for (uint256 i; i < reserves.length; ++i) states[i] = _stateHash(reserves[i].model, true);
+    return keccak256(abi.encode(states));
+  }
+
+  function _step(Action action, uint256 seed) internal returns (bool) {
     ReserveModel storage model = reserves[targetReserveIndex].model;
     uint16 value;
     if (action == Action.DaoSetCF || action >= Action.DaoAddConfig) {
-      value = uint16(bound(seed, 1, _collateralFactorUpperBound(model.latest.maxLiquidationBonus)));
+      uint32 bonus = _atSavedKey(model, action)
+        ? model.saved.maxLiquidationBonus
+        : model.latest.maxLiquidationBonus;
+      value = uint16(bound(seed, 1, _collateralFactorUpperBound(bonus)));
     } else if (action == Action.DaoAddBonus) {
       uint256 upperBound = model.latest.collateralFactor == 0
         ? MAX_LIQUIDATION_BONUS
@@ -235,19 +321,24 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     if (expectedError != bytes4(0)) vm.expectRevert(expectedError);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     _callLever(action, value);
-    if (expectedError != bytes4(0)) return;
+    if (expectedError != bytes4(0)) return false;
 
     if (action > Action.RestoreSpokeCF) {
       _advance(model, action, value);
-      return;
-    }
-    bool assetScope = action <= Action.RestoreAssetCF;
-    for (uint256 i; i < reserves.length; ++i) {
-      Reserve storage reserve = reserves[i];
-      if (assetScope ? reserve.asset == underlying : reserve.market == spoke) {
-        _advance(reserve.model, action, value);
+    } else {
+      for (uint256 i; i < reserves.length; ++i) {
+        Reserve storage reserve = reserves[i];
+        if (_inBulkScope(reserve, action)) _advance(reserve.model, action, value);
       }
     }
+    return true;
+  }
+
+  function _inBulkScope(Reserve storage reserve, Action action) internal view returns (bool) {
+    return
+      action <= Action.RestoreAssetCF
+        ? reserve.asset == underlying && reserve.hub == hubAddr
+        : reserve.market == spoke;
   }
 
   function _callLever(Action action, uint16 value) internal {
@@ -341,11 +432,9 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
       if (model.pause == Pause.None) model.pause = Pause.Spoke;
     } else if (action == Action.UnpauseSpoke) {
       if (model.pause == Pause.Spoke) model.pause = Pause.None;
-    } else if (
-      action == Action.DaoPause ||
-      action == Action.PauseReserve ||
-      action == Action.PauseReserveAndZeroCF
-    ) model.pause = Pause.Dao;
+    } else if (action == Action.PauseReserve || action == Action.PauseReserveAndZeroCF) {
+      model.pause = Pause.Reserve;
+    } else if (action == Action.DaoPause) model.pause = Pause.Dao;
     else if (action == Action.DaoUnpause) model.pause = Pause.None;
 
     if (action == Action.FreezeAsset && !model.daoFrozen) model.assetFrozen = true;
@@ -442,7 +531,7 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     assertEq(config.paused, model.pause != Pause.None, 'paused');
     assertEq(config.frozen, model.daoFrozen || model.assetFrozen || model.spokeFrozen, 'frozen');
     assertEq(
-      spokeConfigurator.getPausedByBulkLevers(address(reserve.market), hubAddr, reserve.asset),
+      spokeConfigurator.getPausedByBulkLevers(address(reserve.market), reserve.hub, reserve.asset),
       model.pause == Pause.Spoke,
       'bulk pause'
     );
@@ -459,5 +548,219 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest {
     assertEq(reserve.market.getDynamicReserveConfig(reserve.id, model.latestKey), model.latest);
     if (_hasCFHold(model))
       assertEq(reserve.market.getDynamicReserveConfig(reserve.id, model.savedKey), model.saved);
+  }
+
+  function _observeReserves() internal view returns (LeverReserveSnapshot[] memory snapshots) {
+    snapshots = new LeverReserveSnapshot[](reserves.length);
+    for (uint256 i; i < reserves.length; ++i) {
+      Reserve storage reserve = reserves[i];
+      ReserveModel storage model = reserve.model;
+      snapshots[i] = LeverReserveSnapshot(
+        reserve.market.getReserveConfig(reserve.id),
+        model.latestKey,
+        model.latest,
+        model.savedKey,
+        model.saved,
+        _hasCFHold(model)
+      );
+    }
+  }
+
+  function _assertReserveFields(
+    LeverReserveSnapshot[] memory before,
+    LeverReserveSnapshot[] memory afterReserves
+  ) internal view {
+    for (uint256 i; i < reserves.length; ++i) {
+      ISpoke.ReserveConfig memory actual = afterReserves[i].config;
+      ISpoke.ReserveConfig memory expected = before[i].config;
+      assertEq(actual.borrowable, expected.borrowable, 'borrowable');
+      assertEq(actual.receiveSharesEnabled, expected.receiveSharesEnabled, 'receive shares');
+      assertEq(actual.collateralRisk, expected.collateralRisk, 'collateral risk');
+
+      Reserve storage reserve = reserves[i];
+      assertEq(
+        reserve.market.getDynamicReserveConfig(reserve.id, before[i].latestKey),
+        before[i].latest
+      );
+      if (before[i].hasCFHold) {
+        assertEq(
+          reserve.market.getDynamicReserveConfig(reserve.id, before[i].savedKey),
+          before[i].saved
+        );
+      }
+    }
+  }
+
+  function _checkBulkLeverOrder() internal {
+    uint256 initial = vm.snapshotState();
+    for (uint8 i; i < uint8(Action.RestoreSpokeCF); ++i) {
+      for (uint8 j = i + 1; j <= uint8(Action.RestoreSpokeCF); ++j) {
+        Action first = Action(i);
+        Action second = Action(j);
+        if (_orderGroup(first) != _orderGroup(second)) continue;
+        bytes32 firstOrder = _applyInOrder(first, second);
+        assertTrue(vm.revertToState(initial));
+        assertEq(_applyInOrder(second, first), firstOrder, 'bulk lever order');
+        assertTrue(vm.revertToState(initial));
+      }
+    }
+    assertTrue(vm.deleteStateSnapshot(initial));
+  }
+
+  function _orderGroup(Action action) internal pure returns (uint8) {
+    // A CF restore can be blocked by a pause or freeze that the other release would lift.
+    if (action == Action.RestoreAssetCF || action == Action.RestoreSpokeCF) return 2;
+    if (
+      action == Action.UnfreezeAsset ||
+      action == Action.UnfreezeSpoke ||
+      action == Action.UnpauseSpoke
+    ) return 1;
+    return 0;
+  }
+
+  function _applyInOrder(Action first, Action second) internal returns (bytes32) {
+    _step(first, 0);
+    _step(second, 0);
+    bytes32[] memory states = new bytes32[](reserves.length);
+    for (uint256 i; i < reserves.length; ++i) {
+      Reserve storage reserve = reserves[i];
+      ReserveModel storage model = reserve.model;
+      _assertReserve(reserve);
+      states[i] = keccak256(
+        abi.encode(
+          reserve.market.getReserveConfig(reserve.id),
+          _stateHash(model, false),
+          model.latest,
+          _hasCFHold(model) ? model.saved : ISpoke.DynamicReserveConfig(0, 0, 0)
+        )
+      );
+    }
+    return keccak256(abi.encode(states));
+  }
+
+  function _assertReserveEvents(
+    LeverReserveSnapshot[] memory before,
+    LeverReserveSnapshot[] memory afterReserves,
+    Vm.Log[] memory logs
+  ) internal view {
+    uint256[5][] memory counts = new uint256[5][](reserves.length);
+    for (uint256 k; k < logs.length; ++k) {
+      Vm.Log memory entry = logs[k];
+      if (entry.emitter != address(spokeConfigurator)) continue;
+      uint256 i = _eventReserve(entry);
+      if (entry.topics[0] == ISpokeConfigurator.SavedDynamicConfigKeyUpdated.selector) {
+        (, , uint32 savedKey) = abi.decode(entry.data, (uint256, uint32, uint32));
+        assertEq(savedKey, afterReserves[i].savedKey, 'saved key in event');
+        continue;
+      }
+      uint256 field = _eventField(entry.topics[0]);
+      assertNotEq(field, NOT_TRACKED, 'unexpected SpokeConfigurator event');
+      ++counts[i][field];
+      _assertEventValues(before[i], afterReserves[i], field, entry.data);
+    }
+    for (uint256 i; i < before.length; ++i) {
+      bool[5] memory changed = _changedFields(before[i], afterReserves[i]);
+      for (uint256 field; field < changed.length; ++field) {
+        // Adding a dynamic config emits an event for every field, so an unchanged field may have one.
+        if (changed[field]) assertEq(counts[i][field], 1, 'field event count');
+      }
+    }
+  }
+
+  function _assertEventValues(
+    LeverReserveSnapshot memory before,
+    LeverReserveSnapshot memory afterReserve,
+    uint256 field,
+    bytes memory data
+  ) internal pure {
+    if (field == PAUSED || field == FROZEN) {
+      (, bool oldFlag, bool newFlag) = abi.decode(data, (uint256, bool, bool));
+      assertNotEq(oldFlag, newFlag, 'unchanged flag emitted an event');
+      assertEq(oldFlag, field == PAUSED ? before.config.paused : before.config.frozen, 'old flag');
+      assertEq(
+        newFlag,
+        field == PAUSED ? afterReserve.config.paused : afterReserve.config.frozen,
+        'new flag'
+      );
+      return;
+    }
+    (, uint32 oldKey, uint32 newKey, uint256 oldValue, uint256 newValue) = abi.decode(
+      data,
+      (uint256, uint32, uint32, uint256, uint256)
+    );
+    assertEq(oldKey, before.latestKey, 'old key');
+    assertEq(newKey, afterReserve.latestKey, 'new key');
+    assertEq(oldValue, _dynamicValue(before.latest, field), 'old value');
+    assertEq(newValue, _dynamicValue(afterReserve.latest, field), 'new value');
+  }
+
+  function _changedFields(
+    LeverReserveSnapshot memory o,
+    LeverReserveSnapshot memory p
+  ) internal pure returns (bool[5] memory) {
+    return
+      [
+        o.config.paused != p.config.paused,
+        o.config.frozen != p.config.frozen,
+        o.latest.collateralFactor != p.latest.collateralFactor,
+        o.latest.maxLiquidationBonus != p.latest.maxLiquidationBonus,
+        o.latest.liquidationFee != p.latest.liquidationFee
+      ];
+  }
+
+  /// @dev Index of the field the event reports, in the order of `_changedFields`.
+  function _eventField(bytes32 signature) internal pure returns (uint256) {
+    if (signature == ISpokeConfigurator.ReservePausedUpdated.selector) return PAUSED;
+    if (signature == ISpokeConfigurator.ReserveFrozenUpdated.selector) return FROZEN;
+    if (signature == ISpokeConfigurator.CollateralFactorUpdated.selector) return 2;
+    if (signature == ISpokeConfigurator.MaxLiquidationBonusUpdated.selector) return 3;
+    if (signature == ISpokeConfigurator.LiquidationFeeUpdated.selector) return 4;
+    return NOT_TRACKED;
+  }
+
+  function _dynamicValue(
+    ISpoke.DynamicReserveConfig memory config,
+    uint256 field
+  ) internal pure returns (uint256) {
+    if (field == 2) return config.collateralFactor;
+    if (field == 3) return config.maxLiquidationBonus;
+    return config.liquidationFee;
+  }
+
+  function _undoPauseFromEvents(Vm.Log[] memory logs) internal {
+    for (uint256 k; k < logs.length; ++k) {
+      if (
+        logs[k].emitter != address(spokeConfigurator) ||
+        logs[k].topics[0] != ISpokeConfigurator.ReservePausedUpdated.selector
+      ) continue;
+      (, bool oldPaused, bool newPaused) = abi.decode(logs[k].data, (uint256, bool, bool));
+      if (oldPaused == newPaused) continue;
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updatePaused(
+        _topicAddress(logs[k].topics[1]),
+        _topicAddress(logs[k].topics[2]),
+        _topicAddress(logs[k].topics[3]),
+        oldPaused
+      );
+    }
+  }
+
+  function _eventReserve(Vm.Log memory entry) internal view returns (uint256) {
+    address market = _topicAddress(entry.topics[1]);
+    address hub = _topicAddress(entry.topics[2]);
+    address asset = _topicAddress(entry.topics[3]);
+    uint256 id = abi.decode(entry.data, (uint256));
+    for (uint256 i; i < reserves.length; ++i) {
+      Reserve storage reserve = reserves[i];
+      if (address(reserve.market) == market && reserve.hub == hub && reserve.asset == asset) {
+        assertEq(id, reserve.id, 'event reserve id');
+        return i;
+      }
+    }
+    revert('unexpected reserve');
+  }
+
+  function _topicAddress(bytes32 topic) internal pure returns (address) {
+    return address(uint160(uint256(topic)));
   }
 }

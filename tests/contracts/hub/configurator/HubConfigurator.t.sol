@@ -819,14 +819,7 @@ contract HubConfiguratorTest is Base {
       0
     );
 
-    vm.recordLogs();
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.deactivateAsset(address(hub1), _assetUnderlying);
-
-    _assertSpokeActiveEvents(spokeAddresses.length - 1, _assetId, inactiveSpoke);
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertFalse(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).active);
-    }
+    _assertHubBrakeRecoverable(Brake.DeactivateAsset, spoke);
   }
 
   function test_haltAsset_revertsWith_AccessManagedUnauthorized() public {
@@ -872,14 +865,7 @@ contract HubConfiguratorTest is Base {
       0
     );
 
-    vm.recordLogs();
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-
-    _assertSpokeHaltedEvents(spokeAddresses.length - 1, _assetId, haltedSpoke);
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      assertTrue(hub1.getSpokeConfig(_assetId, spokeAddresses[i]).halted);
-    }
+    _assertHubBrakeRecoverable(Brake.HaltAsset, spoke);
   }
 
   function test_addSpoke_revertsWith_AccessManagedUnauthorized() public {
@@ -1266,15 +1252,7 @@ contract HubConfiguratorTest is Base {
       0
     );
 
-    vm.recordLogs();
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.deactivateSpoke(address(hub1), address(spoke3));
-
-    /// @dev Spoke3 is listed on hub1 on 4 assets: dai, weth, wbtc, usdx
-    _assertSpokeActiveEvents(3, _assetId, address(spoke3));
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertFalse(hub1.getSpokeConfig(assetId, address(spoke3)).active);
-    }
+    _assertHubBrakeRecoverable(Brake.DeactivateSpoke, address(spoke3));
   }
 
   function test_haltSpoke_revertsWith_AccessManagedUnauthorized() public {
@@ -1326,15 +1304,7 @@ contract HubConfiguratorTest is Base {
       0
     );
 
-    vm.recordLogs();
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltSpoke(address(hub1), address(spoke3));
-
-    /// @dev Spoke3 is listed on hub1 on 4 assets: dai, weth, wbtc, usdx
-    _assertSpokeHaltedEvents(3, _assetId, address(spoke3));
-    for (uint256 assetId = 0; assetId < 4; ++assetId) {
-      assertTrue(hub1.getSpokeConfig(assetId, address(spoke3)).halted);
-    }
+    _assertHubBrakeRecoverable(Brake.HaltSpoke, address(spoke3));
   }
 
   function test_haltHub_revertsWith_AccessManagedUnauthorized() public {
@@ -1379,15 +1349,7 @@ contract HubConfiguratorTest is Base {
       0
     );
 
-    vm.recordLogs();
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.haltHub(address(hub1));
-
-    (uint256[] memory assetIds, address[] memory spokes) = _hub1Pairs();
-    _assertSpokeHaltedEvents(assetIds.length - 1, _assetId, haltedSpoke);
-    for (uint256 k; k < assetIds.length; ++k) {
-      assertTrue(hub1.getSpokeConfig(assetIds[k], spokes[k]).halted);
-    }
+    _assertHubBrakeRecoverable(Brake.HaltHub, spoke);
   }
 
   enum Brake {
@@ -1395,7 +1357,9 @@ contract HubConfiguratorTest is Base {
     HaltSpoke,
     HaltHub,
     ResetAssetCaps,
-    ResetSpokeCaps
+    ResetSpokeCaps,
+    DeactivateAsset,
+    DeactivateSpoke
   }
 
   function test_overlappingBrakes_recoverFromEvents() public {
@@ -1403,6 +1367,7 @@ contract HubConfiguratorTest is Base {
     IHub.SpokeConfig[] memory original = new IHub.SpokeConfig[](ids.length);
     vm.startPrank(HUB_CONFIGURATOR_ADMIN);
     hubConfigurator.updateSpokeHalted(address(hub1), _assetUnderlying, spoke, true);
+    hubConfigurator.updateSpokeActive(address(hub1), _assetUnderlying, spoke, false);
     for (uint256 i; i < ids.length; ++i) {
       // Include one-sided caps and pairs already at zero; give changed caps distinct old values.
       hubConfigurator.updateSpokeCaps(
@@ -1417,21 +1382,32 @@ contract HubConfiguratorTest is Base {
 
     Vm.Log[][] memory batches = new Vm.Log[][](uint8(type(Brake).max) + 1);
     for (uint8 i; i < batches.length; ++i) {
-      batches[i] = _checkHubBrake(Brake(i), ids, markets);
+      batches[i] = _checkHubBrake(Brake(i), spoke, ids, markets);
     }
-    for (uint256 i = batches.length; i > 0; --i) {
-      Vm.Log[] memory logs = batches[i - 1];
-      for (uint256 j = logs.length; j > 0; --j) {
-        if (logs[j - 1].emitter == address(hubConfigurator)) _undoHubEvent(logs[j - 1]);
-      }
-    }
+    for (uint256 i = batches.length; i > 0; --i) _undoHubEvents(batches[i - 1]);
     vm.stopPrank();
+    for (uint256 i; i < ids.length; ++i)
+      assertEq(hub1.getSpokeConfig(ids[i], markets[i]), original[i]);
+  }
+
+  function _assertHubBrakeRecoverable(Brake brake, address targetSpoke) internal {
+    (uint256[] memory ids, address[] memory markets) = _hub1Pairs();
+    IHub.SpokeConfig[] memory original = new IHub.SpokeConfig[](ids.length);
+    for (uint256 i; i < ids.length; ++i) original[i] = hub1.getSpokeConfig(ids[i], markets[i]);
+
+    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
+    Vm.Log[] memory logs = _checkHubBrake(brake, targetSpoke, ids, markets);
+    _checkHubBrake(brake, targetSpoke, ids, markets);
+    _undoHubEvents(logs);
+    vm.stopPrank();
+
     for (uint256 i; i < ids.length; ++i)
       assertEq(hub1.getSpokeConfig(ids[i], markets[i]), original[i]);
   }
 
   function _checkHubBrake(
     Brake brake,
+    address targetSpoke,
     uint256[] memory ids,
     address[] memory markets
   ) internal returns (Vm.Log[] memory logs) {
@@ -1442,7 +1418,7 @@ contract HubConfiguratorTest is Base {
       expected[i] = config;
       if (
         (brake == Brake.ResetAssetCaps && ids[i] == _assetId) ||
-        (brake == Brake.ResetSpokeCaps && markets[i] == spoke)
+        (brake == Brake.ResetSpokeCaps && markets[i] == targetSpoke)
       ) {
         _expectSpokeCapsEvents(ids[i], markets[i], 0, 0);
         expectedEvents += 2;
@@ -1451,28 +1427,46 @@ contract HubConfiguratorTest is Base {
       } else if (
         brake == Brake.HaltHub ||
         (brake == Brake.HaltAsset && ids[i] == _assetId) ||
-        (brake == Brake.HaltSpoke && markets[i] == spoke)
+        (brake == Brake.HaltSpoke && markets[i] == targetSpoke)
       ) {
         if (config.halted) continue;
         _expectSpokeHaltedEvent(ids[i], markets[i], true);
         expected[i].halted = true;
+        ++expectedEvents;
+      } else if (
+        (brake == Brake.DeactivateAsset && ids[i] == _assetId) ||
+        (brake == Brake.DeactivateSpoke && markets[i] == targetSpoke)
+      ) {
+        if (!config.active) continue;
+        _expectSpokeActiveEvent(ids[i], markets[i], false);
+        expected[i].active = false;
         ++expectedEvents;
       }
     }
 
     vm.recordLogs();
     if (brake == Brake.HaltAsset) hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
-    else if (brake == Brake.HaltSpoke) hubConfigurator.haltSpoke(address(hub1), spoke);
+    else if (brake == Brake.HaltSpoke) hubConfigurator.haltSpoke(address(hub1), targetSpoke);
     else if (brake == Brake.HaltHub) hubConfigurator.haltHub(address(hub1));
     else if (brake == Brake.ResetAssetCaps)
       hubConfigurator.resetAssetCaps(address(hub1), _assetUnderlying);
-    else hubConfigurator.resetSpokeCaps(address(hub1), spoke);
+    else if (brake == Brake.ResetSpokeCaps)
+      hubConfigurator.resetSpokeCaps(address(hub1), targetSpoke);
+    else if (brake == Brake.DeactivateAsset)
+      hubConfigurator.deactivateAsset(address(hub1), _assetUnderlying);
+    else hubConfigurator.deactivateSpoke(address(hub1), targetSpoke);
     logs = vm.getRecordedLogs();
     uint256 count;
     for (uint256 i; i < logs.length; ++i) if (logs[i].emitter == address(hubConfigurator)) ++count;
     assertEq(count, expectedEvents, 'brake event count');
     for (uint256 i; i < ids.length; ++i)
       assertEq(hub1.getSpokeConfig(ids[i], markets[i]), expected[i]);
+  }
+
+  function _undoHubEvents(Vm.Log[] memory logs) internal {
+    for (uint256 i = logs.length; i > 0; --i) {
+      if (logs[i - 1].emitter == address(hubConfigurator)) _undoHubEvent(logs[i - 1]);
+    }
   }
 
   function _undoHubEvent(Vm.Log memory entry) internal {
@@ -1482,6 +1476,9 @@ contract HubConfiguratorTest is Base {
     if (entry.topics[0] == IHubConfigurator.SpokeHaltedUpdated.selector) {
       (, bool oldHalted, ) = abi.decode(entry.data, (uint256, bool, bool));
       hubConfigurator.updateSpokeHalted(hub, asset, market, oldHalted);
+    } else if (entry.topics[0] == IHubConfigurator.SpokeActiveUpdated.selector) {
+      (, bool oldActive, ) = abi.decode(entry.data, (uint256, bool, bool));
+      hubConfigurator.updateSpokeActive(hub, asset, market, oldActive);
     } else {
       (, uint256 oldCap, ) = abi.decode(entry.data, (uint256, uint256, uint256));
       if (entry.topics[0] == IHubConfigurator.SpokeAddCapUpdated.selector)
@@ -1510,66 +1507,6 @@ contract HubConfiguratorTest is Base {
         ++k;
       }
     }
-  }
-
-  /// @dev Asserts that the logs recorded since `vm.recordLogs` hold `count` `SpokeHaltedUpdated` events, each
-  /// halting a Spoke that was not halted, and none for `skippedSpoke` on `skippedAssetId`.
-  function _assertSpokeHaltedEvents(
-    uint256 count,
-    uint256 skippedAssetId,
-    address skippedSpoke
-  ) internal view {
-    Vm.Log[] memory logs = vm.getRecordedLogs();
-    uint256 found;
-    for (uint256 i; i < logs.length; ++i) {
-      if (
-        logs[i].emitter != address(hubConfigurator) ||
-        logs[i].topics[0] != IHubConfigurator.SpokeHaltedUpdated.selector
-      ) {
-        continue;
-      }
-      (uint256 assetId, bool oldHalted, bool newHalted) = abi.decode(
-        logs[i].data,
-        (uint256, bool, bool)
-      );
-      assertFalse(
-        assetId == skippedAssetId && logs[i].topics[3] == bytes32(uint256(uint160(skippedSpoke))),
-        'event for skipped pair'
-      );
-      assertFalse(oldHalted, 'oldHalted');
-      assertTrue(newHalted, 'newHalted');
-      ++found;
-    }
-    assertEq(found, count, 'SpokeHaltedUpdated count');
-  }
-
-  function _assertSpokeActiveEvents(
-    uint256 count,
-    uint256 skippedAssetId,
-    address skippedSpoke
-  ) internal view {
-    Vm.Log[] memory logs = vm.getRecordedLogs();
-    uint256 found;
-    for (uint256 i; i < logs.length; ++i) {
-      if (
-        logs[i].emitter != address(hubConfigurator) ||
-        logs[i].topics[0] != IHubConfigurator.SpokeActiveUpdated.selector
-      ) {
-        continue;
-      }
-      (uint256 assetId, bool oldActive, bool newActive) = abi.decode(
-        logs[i].data,
-        (uint256, bool, bool)
-      );
-      assertFalse(
-        assetId == skippedAssetId && logs[i].topics[3] == bytes32(uint256(uint160(skippedSpoke))),
-        'event for skipped pair'
-      );
-      assertTrue(oldActive, 'oldActive');
-      assertFalse(newActive, 'newActive');
-      ++found;
-    }
-    assertEq(found, count, 'SpokeActiveUpdated count');
   }
 
   function test_resetSpokeCaps_revertsWith_AccessManagedUnauthorized() public {

@@ -4,17 +4,9 @@ pragma solidity ^0.8.0;
 import 'tests/setup/Base.t.sol';
 
 /// @dev Every brake other than pause, halt and deactivation keeps repay, liquidation and deficit reporting
-/// working for existing positions. bob has WETH collateral and DAI debt on spoke1. Every mix of the brakes below
-/// is pulled, smallest mixes first, and each failure is reported with the first mix that shows it.
-contract EmergencyLeversUserRulesTest is Base {
-  struct Finding {
-    string key;
-    string brakes;
-    uint256 count;
-  }
-
+/// working for existing positions.
+contract EmergencyLeversUserActionsInvariantTest is Base {
   uint256 internal constant BRAKE_COUNT = 8;
-  uint256 internal constant MAX_FINDINGS = 64;
 
   uint256 internal weth;
   uint256 internal dai;
@@ -53,8 +45,6 @@ contract EmergencyLeversUserRulesTest is Base {
   }
 
   function test_brakes_keepRepayLiquidationAndDeficitReporting() public {
-    Finding[] memory findings = new Finding[](MAX_FINDINGS);
-    uint256 count;
     uint256 initial = vm.snapshotState();
     for (uint256 size = 1; size <= BRAKE_COUNT; ++size) {
       for (uint256 brakes = 1; brakes < 1 << BRAKE_COUNT; ++brakes) {
@@ -63,21 +53,19 @@ contract EmergencyLeversUserRulesTest is Base {
         assertTrue(vm.revertToState(initial));
         for (uint256 k; k < failures.length; ++k) {
           if (bytes(failures[k]).length == 0) continue;
-          string memory key = string.concat(
-            ['repay', 'liquidation', 'deficit liquidation'][k],
-            ' failed: ',
-            failures[k]
+          revert(
+            string.concat(
+              ['repay', 'liquidation', 'deficit liquidation'][k],
+              ': ',
+              failures[k],
+              ' after ',
+              _brakeNames(brakes)
+            )
           );
-          count = _record(findings, count, key, _brakeNames(brakes));
         }
       }
     }
-    for (uint256 j; j < count; ++j) {
-      console.log(findings[j].key);
-      console.log(string.concat('  brakes: ', findings[j].brakes));
-      console.log(string.concat('  seen ', vm.toString(findings[j].count), ' times'));
-    }
-    assertEq(count, 0, 'rule violations');
+    assertTrue(vm.deleteStateSnapshot(initial));
   }
 
   function _tryActions(uint256 brakes) internal returns (string[3] memory failures) {
@@ -210,24 +198,6 @@ contract EmergencyLeversUserRulesTest is Base {
       if ((brakes >> b) & 1 == 0) continue;
       names = bytes(names).length == 0 ? _brakeName(b) : string.concat(names, ', ', _brakeName(b));
     }
-  }
-
-  function _record(
-    Finding[] memory findings,
-    uint256 count,
-    string memory key,
-    string memory brakes
-  ) internal pure returns (uint256) {
-    bytes32 hash = keccak256(bytes(key));
-    for (uint256 j; j < count; ++j) {
-      if (keccak256(bytes(findings[j].key)) == hash) {
-        ++findings[j].count;
-        return count;
-      }
-    }
-    if (count == findings.length) return count;
-    findings[count] = Finding(key, brakes, 1);
-    return count + 1;
   }
 
   function _bitCount(uint256 x) internal pure returns (uint256 bits) {

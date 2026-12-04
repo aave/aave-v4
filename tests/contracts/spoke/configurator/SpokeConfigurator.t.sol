@@ -4,6 +4,13 @@ pragma solidity ^0.8.0;
 import 'tests/setup/Base.t.sol';
 
 abstract contract SpokeConfiguratorBaseTest is Base {
+  struct BorrowingReserve {
+    ISpoke market;
+    uint256 id;
+    uint32 configKey;
+    ISpoke.ReserveConfig config;
+  }
+
   address public spokeAddr;
   ISpoke public spoke;
   address public hubAddr;
@@ -189,6 +196,94 @@ abstract contract SpokeConfiguratorBaseTest is Base {
     );
     assertEq(frozenByFreezeAsset, byFreezeAsset, 'frozen by freezeAsset');
     assertEq(frozenByFreezeSpoke, byFreezeSpoke, 'frozen by freezeSpoke');
+  }
+
+  function _prepareBorrowingReserves(
+    uint256 flags
+  ) internal returns (BorrowingReserve[] memory reserves) {
+    uint256 targetId = _usdyReserveId(spoke1);
+    uint256 otherId = targetId == 0 ? 1 : 0;
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.updateBorrowable(spokeAddr, hubAddr, address(tokenList.usdy), flags & 1 != 0);
+    spokeConfigurator.updateBorrowable(
+      address(spoke2),
+      hubAddr,
+      address(tokenList.usdy),
+      flags & 2 != 0
+    );
+    spokeConfigurator.updateBorrowable(
+      spokeAddr,
+      hubAddr,
+      spoke1.getReserve(otherId).underlying,
+      flags & 4 != 0
+    );
+    vm.stopPrank();
+
+    uint256 reserveCount = spoke1.getReserveCount();
+    reserves = new BorrowingReserve[](reserveCount + 3);
+    reserves[0] = _borrowingReserve(spoke1, targetId);
+    reserves[1] = _borrowingReserve(spoke2, _usdyReserveId(spoke2));
+    uint256 index = 2;
+    for (uint256 id; id < reserveCount; ++id) {
+      if (id != targetId) reserves[index++] = _borrowingReserve(spoke1, id);
+    }
+    reserves[index++] = _borrowingReserve(spoke2, _wethReserveId(spoke2));
+    reserves[index] = _borrowingReserve(spoke3, _wethReserveId(spoke3));
+  }
+
+  function _borrowingReserve(
+    ISpoke market,
+    uint256 id
+  ) private view returns (BorrowingReserve memory) {
+    return BorrowingReserve(market, id, _latestKey(market, id), market.getReserveConfig(id));
+  }
+
+  function _assertBorrowingDisabledAndRestore(
+    BorrowingReserve[] memory reserves,
+    uint256 scopeSize
+  ) internal {
+    Vm.Log[] memory logs = vm.getRecordedLogs();
+    uint256 expectedEvents;
+    for (uint256 i; i < reserves.length; ++i) {
+      BorrowingReserve memory before = reserves[i];
+      ISpoke.ReserveConfig memory afterConfig = before.market.getReserveConfig(before.id);
+      bool changed = i < scopeSize && before.config.borrowable;
+      assertEq(afterConfig.borrowable, before.config.borrowable && !changed, 'borrowable');
+      afterConfig.borrowable = before.config.borrowable;
+      assertEq(afterConfig, before.config);
+      assertEq(_latestKey(before.market, before.id), before.configKey, 'dynamic config key');
+      if (changed) ++expectedEvents;
+    }
+
+    uint256 eventCount;
+    for (uint256 i; i < logs.length; ++i) {
+      Vm.Log memory entry = logs[i];
+      if (entry.emitter != address(spokeConfigurator)) continue;
+      assertEq(entry.topics[0], ISpokeConfigurator.ReserveBorrowableUpdated.selector);
+      ISpoke market = ISpoke(address(uint160(uint256(entry.topics[1]))));
+      address hub = address(uint160(uint256(entry.topics[2])));
+      address asset = address(uint160(uint256(entry.topics[3])));
+      (uint256 id, bool oldBorrowable, bool newBorrowable) = abi.decode(
+        entry.data,
+        (uint256, bool, bool)
+      );
+      assertTrue(market == spoke1 || (scopeSize == 2 && market == spoke2), 'event spoke');
+      assertEq(hub, hubAddr, 'event hub');
+      assertEq(asset, address(tokenList.usdy), 'event asset');
+      assertEq(id, _usdyReserveId(market), 'event reserve id');
+      assertTrue(oldBorrowable, 'old borrowable');
+      assertFalse(newBorrowable, 'new borrowable');
+      assertFalse(market.getReserveConfig(id).borrowable, 'duplicate borrowable event');
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updateBorrowable(address(market), hub, asset, oldBorrowable);
+      ++eventCount;
+    }
+    assertEq(eventCount, expectedEvents, 'borrowable event count');
+    for (uint256 i; i < reserves.length; ++i) {
+      BorrowingReserve memory before = reserves[i];
+      assertEq(before.market.getReserveConfig(before.id).borrowable, before.config.borrowable);
+    }
   }
 }
 
@@ -1415,6 +1510,30 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
     assertEq(_latestKey(spoke, reserveId), oldConfigKey);
   }
 
+  function test_disableBorrowing_canBeUndoneFromEvents() public {
+    address asset = address(tokenList.usdy);
+    for (uint256 flags; flags < 8; ++flags) {
+      uint256 initial = vm.snapshotState();
+      BorrowingReserve[] memory reserves = _prepareBorrowingReserves(flags);
+      uint256 beforeUpdate = vm.snapshotState();
+
+      vm.recordLogs();
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.disableBorrowing(spokeAddr, hubAddr, asset);
+      _assertBorrowingDisabledAndRestore(reserves, 1);
+
+      assertTrue(vm.revertToState(beforeUpdate));
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updateBorrowable(spokeAddr, hubAddr, asset, true);
+      assertTrue(spoke.getReserveConfig(reserves[0].id).borrowable);
+      assertTrue(vm.revertToStateAndDelete(beforeUpdate));
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updateBorrowable(spokeAddr, hubAddr, asset, false);
+      assertFalse(spoke.getReserveConfig(reserves[0].id).borrowable);
+      assertTrue(vm.revertToStateAndDelete(initial));
+    }
+  }
+
   function test_disableBorrowing_skipsReserveAlreadyNotBorrowable() public {
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     spokeConfigurator.updateBorrowable(spokeAddr, hubAddr, underlying, false);
@@ -1835,6 +1954,36 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
     }
   }
 
+  function test_deactivatePositionManager_canBeUndoneFromEvents() public {
+    address manager = makeAddr('POSITION_MANAGER');
+    address otherManager = makeAddr('OTHER_POSITION_MANAGER');
+    address[] memory spokes = _allSpokeAddresses();
+    for (uint256 flags; flags < 1 << spokes.length; ++flags) {
+      uint256 initial = vm.snapshotState();
+      vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+      for (uint256 i; i < spokes.length; ++i) {
+        spokeConfigurator.updatePositionManager(spokes[i], manager, (flags >> i) & 1 != 0);
+        spokeConfigurator.updatePositionManager(spokes[i], otherManager, true);
+      }
+      vm.stopPrank();
+
+      uint256 beforeDeactivate = vm.snapshotState();
+      _checkPositionManagerDeactivation(spokes, 2, flags, manager, otherManager);
+      assertTrue(vm.revertToState(beforeDeactivate));
+      _checkPositionManagerDeactivation(spokes, 3, flags, manager, otherManager);
+      assertTrue(vm.revertToState(beforeDeactivate));
+
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updatePositionManager(spokeAddr, manager, true);
+      assertTrue(spoke.isPositionManagerActive(manager));
+      assertTrue(vm.revertToStateAndDelete(beforeDeactivate));
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updatePositionManager(spokeAddr, manager, false);
+      assertFalse(spoke.isPositionManagerActive(manager));
+      assertTrue(vm.revertToStateAndDelete(initial));
+    }
+  }
+
   function test_deactivatePositionManager_duplicateSpoke() public {
     address positionManager = makeAddr('POSITION_MANAGER');
     _activatePositionManager(spokeAddr, positionManager);
@@ -1943,6 +2092,58 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
   function test_getSavedCollateralFactor_defaultsToZero() public view {
     for (uint256 id; id < spoke.getReserveCount(); ++id) {
       _assertSavedCollateralFactor(spoke, id, 0, false, false, false);
+    }
+  }
+
+  function _checkPositionManagerDeactivation(
+    address[] memory spokes,
+    uint256 scopeSize,
+    uint256 flags,
+    address manager,
+    address otherManager
+  ) internal {
+    address[] memory scope = new address[](scopeSize);
+    for (uint256 i; i < scopeSize; ++i) scope[i] = spokes[i];
+
+    vm.recordLogs();
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.deactivatePositionManager(scope, manager);
+
+    uint256 expectedEvents;
+    for (uint256 i; i < spokes.length; ++i) {
+      bool wasActive = (flags >> i) & 1 != 0;
+      assertEq(ISpoke(spokes[i]).isPositionManagerActive(manager), i >= scopeSize && wasActive);
+      assertTrue(ISpoke(spokes[i]).isPositionManagerActive(otherManager));
+      if (i < scopeSize && wasActive) ++expectedEvents;
+    }
+
+    Vm.Log[] memory logs = vm.getRecordedLogs();
+    uint256 eventCount;
+    for (uint256 i; i < logs.length; ++i) {
+      Vm.Log memory entry = logs[i];
+      if (entry.emitter != address(spokeConfigurator)) continue;
+      assertEq(entry.topics[0], ISpokeConfigurator.PositionManagerUpdated.selector);
+      address market = address(uint160(uint256(entry.topics[1])));
+      address positionManager = address(uint160(uint256(entry.topics[2])));
+      (bool oldActive, bool newActive) = abi.decode(entry.data, (bool, bool));
+      assertTrue(
+        market == spokes[0] || market == spokes[1] || (scopeSize == 3 && market == spokes[2]),
+        'event spoke'
+      );
+      assertEq(positionManager, manager, 'event position manager');
+      assertTrue(oldActive, 'old active');
+      assertFalse(newActive, 'new active');
+      assertFalse(
+        ISpoke(market).isPositionManagerActive(positionManager),
+        'duplicate manager event'
+      );
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updatePositionManager(market, positionManager, oldActive);
+      ++eventCount;
+    }
+    assertEq(eventCount, expectedEvents, 'position manager event count');
+    for (uint256 i; i < spokes.length; ++i) {
+      assertEq(ISpoke(spokes[i]).isPositionManagerActive(manager), (flags >> i) & 1 != 0);
     }
   }
 
