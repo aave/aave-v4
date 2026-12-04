@@ -93,6 +93,24 @@ contract AaveV4SpokeConfiguratorRolesProcedureTest is ProceduresBase {
     }
   }
 
+  function test_setupSpokeConfiguratorRoles_mapsEveryFunction() public {
+    _grantAdminToWrapper(address(wrapper));
+    wrapper.setupSpokeConfiguratorRoles({
+      accessManager: accessManager,
+      spokeConfigurator: spokeConfigurator
+    });
+
+    bytes4[] memory getters = new bytes4[](3);
+    getters[0] = ISpokeConfigurator.getSavedCollateralFactor.selector;
+    getters[1] = ISpokeConfigurator.getFrozenByBulkLevers.selector;
+    getters[2] = ISpokeConfigurator.getPausedByBulkLevers.selector;
+    _assertEveryFunctionHasRole(
+      'out/ISpokeConfigurator.sol/ISpokeConfigurator.json',
+      spokeConfigurator,
+      getters
+    );
+  }
+
   function _grantAdminToWrapper(address _wrapper) internal {
     vm.prank(accessManagerAdmin);
     IAccessManager(accessManager).grantRole(Roles.ACCESS_MANAGER_ADMIN_ROLE, _wrapper, 0);

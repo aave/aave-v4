@@ -104,4 +104,27 @@ contract ProceduresBase is Create2TestHelper {
       assertEq(delay, 0);
     }
   }
+
+  /// @dev Reads every function from the compiled ABI rather than from `Roles`.
+  function _assertEveryFunctionHasRole(
+    string memory artifact,
+    address target,
+    bytes4[] memory unrestricted
+  ) internal view {
+    string[] memory signatures = vm.parseJsonKeys(vm.readFile(artifact), '.methodIdentifiers');
+    for (uint256 i; i < signatures.length; i++) {
+      bytes4 selector = bytes4(keccak256(bytes(signatures[i])));
+      bool isUnrestricted;
+      for (uint256 j; j < unrestricted.length; j++) {
+        if (unrestricted[j] == selector) isUnrestricted = true;
+      }
+      if (!isUnrestricted) {
+        assertNotEq(
+          IAccessManager(accessManager).getTargetFunctionRole(target, selector),
+          Roles.ACCESS_MANAGER_ADMIN_ROLE,
+          signatures[i]
+        );
+      }
+    }
+  }
 }

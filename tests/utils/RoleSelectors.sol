@@ -20,8 +20,8 @@ library RoleSelectors {
     selectors[2] = Roles.getHubConfiguratorHaltRoleSelectors();
     roles[3] = Roles.HUB_CONFIGURATOR_CAPS_BRAKE_ROLE;
     selectors[3] = Roles.getHubConfiguratorCapsBrakeRoleSelectors();
-    roles[4] = Roles.HUB_CONFIGURATOR_RELEASE_ROLE;
-    selectors[4] = Roles.getHubConfiguratorReleaseRoleSelectors();
+    roles[4] = Roles.HUB_CONFIGURATOR_HALT_FLAG_ROLE;
+    selectors[4] = Roles.getHubConfiguratorHaltFlagRoleSelectors();
     roles[5] = Roles.HUB_CONFIGURATOR_RATES_ROLE;
     selectors[5] = Roles.getHubConfiguratorRatesRoleSelectors();
     roles[6] = Roles.HUB_CONFIGURATOR_CAPS_ROLE;

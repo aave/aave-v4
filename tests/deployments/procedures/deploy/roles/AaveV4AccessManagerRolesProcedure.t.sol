@@ -149,8 +149,8 @@ contract AaveV4AccessManagerRolesProcedureTest is ProceduresBase {
     );
     _assertRoleLabel(
       accessManager,
-      Roles.HUB_CONFIGURATOR_RELEASE_ROLE,
-      'HUB_CONFIGURATOR_RELEASE_ROLE'
+      Roles.HUB_CONFIGURATOR_HALT_FLAG_ROLE,
+      'HUB_CONFIGURATOR_HALT_FLAG_ROLE'
     );
     _assertRoleLabel(
       accessManager,

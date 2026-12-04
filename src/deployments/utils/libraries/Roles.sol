@@ -54,7 +54,7 @@ library Roles {
   uint64 public constant HUB_CONFIGURATOR_LISTING_ROLE = 201;
   uint64 public constant HUB_CONFIGURATOR_HALT_ROLE = 202;
   uint64 public constant HUB_CONFIGURATOR_CAPS_BRAKE_ROLE = 203;
-  uint64 public constant HUB_CONFIGURATOR_RELEASE_ROLE = 204;
+  uint64 public constant HUB_CONFIGURATOR_HALT_FLAG_ROLE = 204;
   uint64 public constant HUB_CONFIGURATOR_RATES_ROLE = 205;
   uint64 public constant HUB_CONFIGURATOR_CAPS_ROLE = 206;
   uint64 public constant HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE = 207;
@@ -109,15 +109,13 @@ library Roles {
 
   /// @notice Returns the function selectors associated with the HubConfigurator Domain Admin role.
   function getHubConfiguratorDomainAdminRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](8);
+    bytes4[] memory selectors = new bytes4[](6);
     selectors[0] = IHubConfigurator.updateLiquidityFee.selector;
     selectors[1] = IHubConfigurator.updateFeeReceiver.selector;
     selectors[2] = IHubConfigurator.updateFeeConfig.selector;
     selectors[3] = IHubConfigurator.updateInterestRateStrategy.selector;
     selectors[4] = IHubConfigurator.updateReinvestmentController.selector;
-    selectors[5] = IHubConfigurator.resetAssetCaps.selector;
-    selectors[6] = IHubConfigurator.updateSpokeRiskPremiumThreshold.selector;
-    selectors[7] = IHubConfigurator.resetSpokeCaps.selector;
+    selectors[5] = IHubConfigurator.updateSpokeRiskPremiumThreshold.selector;
     return selectors;
   }
 
@@ -143,20 +141,15 @@ library Roles {
   /// @notice Returns the function selectors associated with the HubConfigurator Caps Brake role.
   function getHubConfiguratorCapsBrakeRoleSelectors() internal pure returns (bytes4[] memory) {
     bytes4[] memory selectors = new bytes4[](2);
-    selectors[0] = IHubConfigurator.zeroAssetCaps.selector;
-    selectors[1] = IHubConfigurator.zeroSpokeCaps.selector;
+    selectors[0] = IHubConfigurator.resetAssetCaps.selector;
+    selectors[1] = IHubConfigurator.resetSpokeCaps.selector;
     return selectors;
   }
 
-  /// @notice Returns the function selectors associated with the HubConfigurator Release role.
-  function getHubConfiguratorReleaseRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](6);
-    selectors[0] = IHubConfigurator.restoreAssetCaps.selector;
-    selectors[1] = IHubConfigurator.unhaltAsset.selector;
-    selectors[2] = IHubConfigurator.updateSpokeHalted.selector;
-    selectors[3] = IHubConfigurator.unhaltSpoke.selector;
-    selectors[4] = IHubConfigurator.restoreSpokeCaps.selector;
-    selectors[5] = IHubConfigurator.unhaltHub.selector;
+  /// @notice Returns the function selectors associated with the HubConfigurator Halt Flag role.
+  function getHubConfiguratorHaltFlagRoleSelectors() internal pure returns (bytes4[] memory) {
+    bytes4[] memory selectors = new bytes4[](1);
+    selectors[0] = IHubConfigurator.updateSpokeHalted.selector;
     return selectors;
   }
 

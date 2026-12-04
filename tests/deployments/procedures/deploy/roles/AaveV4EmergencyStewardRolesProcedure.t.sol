@@ -64,6 +64,22 @@ contract AaveV4EmergencyStewardRolesProcedureTest is ProceduresBase {
     }
   }
 
+  function test_setupEmergencyStewardRoles_mapsEveryFunction() public {
+    _grantAdminToWrapper(address(wrapper));
+    wrapper.setupEmergencyStewardRoles({
+      accessManager: accessManager,
+      emergencySteward: emergencySteward
+    });
+
+    bytes4[] memory getters = new bytes4[](1);
+    getters[0] = IEmergencySteward.SPOKE_CONFIGURATOR.selector;
+    _assertEveryFunctionHasRole(
+      'out/IEmergencySteward.sol/IEmergencySteward.json',
+      emergencySteward,
+      getters
+    );
+  }
+
   function test_getEmergencyStewardPauseRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getEmergencyStewardPauseRoleSelectors();
     assertEq(selectors.length, 2);

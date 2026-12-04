@@ -93,6 +93,20 @@ contract AaveV4HubConfiguratorRolesProcedureTest is ProceduresBase {
     }
   }
 
+  function test_setupHubConfiguratorAllRoles_mapsEveryFunction() public {
+    _grantAdminToWrapper(address(wrapper));
+    wrapper.setupHubConfiguratorAllRoles({
+      accessManager: accessManager,
+      hubConfigurator: hubConfigurator
+    });
+
+    _assertEveryFunctionHasRole(
+      'out/IHubConfigurator.sol/IHubConfigurator.json',
+      hubConfigurator,
+      new bytes4[](0)
+    );
+  }
+
   function _grantAdminToWrapper(address wrapperAddr) internal {
     vm.prank(accessManagerAdmin);
     IAccessManager(accessManager).grantRole(Roles.ACCESS_MANAGER_ADMIN_ROLE, wrapperAddr, 0);
@@ -100,15 +114,13 @@ contract AaveV4HubConfiguratorRolesProcedureTest is ProceduresBase {
 
   function test_getHubConfiguratorDomainAdminRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getHubConfiguratorDomainAdminRoleSelectors();
-    assertEq(selectors.length, 8);
+    assertEq(selectors.length, 6);
     assertEq(selectors[0], IHubConfigurator.updateLiquidityFee.selector);
     assertEq(selectors[1], IHubConfigurator.updateFeeReceiver.selector);
     assertEq(selectors[2], IHubConfigurator.updateFeeConfig.selector);
     assertEq(selectors[3], IHubConfigurator.updateInterestRateStrategy.selector);
     assertEq(selectors[4], IHubConfigurator.updateReinvestmentController.selector);
-    assertEq(selectors[5], IHubConfigurator.resetAssetCaps.selector);
-    assertEq(selectors[6], IHubConfigurator.updateSpokeRiskPremiumThreshold.selector);
-    assertEq(selectors[7], IHubConfigurator.resetSpokeCaps.selector);
+    assertEq(selectors[5], IHubConfigurator.updateSpokeRiskPremiumThreshold.selector);
   }
 
   function test_getHubConfiguratorListingRoleSelectors() public view {
@@ -131,19 +143,14 @@ contract AaveV4HubConfiguratorRolesProcedureTest is ProceduresBase {
   function test_getHubConfiguratorCapsBrakeRoleSelectors() public view {
     bytes4[] memory selectors = wrapper.getHubConfiguratorCapsBrakeRoleSelectors();
     assertEq(selectors.length, 2);
-    assertEq(selectors[0], IHubConfigurator.zeroAssetCaps.selector);
-    assertEq(selectors[1], IHubConfigurator.zeroSpokeCaps.selector);
+    assertEq(selectors[0], IHubConfigurator.resetAssetCaps.selector);
+    assertEq(selectors[1], IHubConfigurator.resetSpokeCaps.selector);
   }
 
-  function test_getHubConfiguratorReleaseRoleSelectors() public view {
-    bytes4[] memory selectors = wrapper.getHubConfiguratorReleaseRoleSelectors();
-    assertEq(selectors.length, 6);
-    assertEq(selectors[0], IHubConfigurator.restoreAssetCaps.selector);
-    assertEq(selectors[1], IHubConfigurator.unhaltAsset.selector);
-    assertEq(selectors[2], IHubConfigurator.updateSpokeHalted.selector);
-    assertEq(selectors[3], IHubConfigurator.unhaltSpoke.selector);
-    assertEq(selectors[4], IHubConfigurator.restoreSpokeCaps.selector);
-    assertEq(selectors[5], IHubConfigurator.unhaltHub.selector);
+  function test_getHubConfiguratorHaltFlagRoleSelectors() public view {
+    bytes4[] memory selectors = wrapper.getHubConfiguratorHaltFlagRoleSelectors();
+    assertEq(selectors.length, 1);
+    assertEq(selectors[0], IHubConfigurator.updateSpokeHalted.selector);
   }
 
   function test_getHubConfiguratorRatesRoleSelectors() public view {

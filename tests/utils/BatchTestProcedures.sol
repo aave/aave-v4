@@ -528,8 +528,8 @@ contract BatchTestProcedures is Test, Create2TestHelper, WETHDeployProcedure {
       'HUB_CONFIGURATOR_CAPS_BRAKE_ROLE'
     );
     assertEq(
-      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_RELEASE_ROLE),
-      'HUB_CONFIGURATOR_RELEASE_ROLE'
+      accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_HALT_FLAG_ROLE),
+      'HUB_CONFIGURATOR_HALT_FLAG_ROLE'
     );
     assertEq(
       accessManager.getLabelOfRole(Roles.HUB_CONFIGURATOR_RATES_ROLE),

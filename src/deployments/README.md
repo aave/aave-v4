@@ -136,16 +136,16 @@ See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All
 
 #### `HubConfigurator` Roles
 
-| ID  | Name                               | Granted To           | Functions                                                                                                                                                                         |
-| --- | ---------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 200 | HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE | hubConfiguratorAdmin | updateLiquidityFee, updateFeeReceiver, updateFeeConfig, updateInterestRateStrategy, updateReinvestmentController, resetAssetCaps, updateSpokeRiskPremiumThreshold, resetSpokeCaps |
-| 201 | HUB_CONFIGURATOR_LISTING_ROLE      | hubConfiguratorAdmin | addAsset, addAssetWithDecimals, addSpoke, addSpokeToAssets                                                                                                                        |
-| 202 | HUB_CONFIGURATOR_HALT_ROLE         | hubConfiguratorAdmin | haltAsset, haltSpoke, haltHub                                                                                                                                                     |
-| 203 | HUB_CONFIGURATOR_CAPS_BRAKE_ROLE   | hubConfiguratorAdmin | zeroAssetCaps, zeroSpokeCaps                                                                                                                                                      |
-| 204 | HUB_CONFIGURATOR_RELEASE_ROLE      | hubConfiguratorAdmin | restoreAssetCaps, unhaltAsset, updateSpokeHalted, unhaltSpoke, restoreSpokeCaps, unhaltHub                                                                                        |
-| 205 | HUB_CONFIGURATOR_RATES_ROLE        | hubConfiguratorAdmin | updateInterestRateData                                                                                                                                                            |
-| 206 | HUB_CONFIGURATOR_CAPS_ROLE         | hubConfiguratorAdmin | updateSpokeAddCap, updateSpokeDrawCap, updateSpokeCaps                                                                                                                            |
-| 207 | HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE  | hubConfiguratorAdmin | deactivateAsset, updateSpokeActive, deactivateSpoke                                                                                                                               |
+| ID  | Name                               | Granted To           | Functions                                                                                                                                         |
+| --- | ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200 | HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE | hubConfiguratorAdmin | updateLiquidityFee, updateFeeReceiver, updateFeeConfig, updateInterestRateStrategy, updateReinvestmentController, updateSpokeRiskPremiumThreshold |
+| 201 | HUB_CONFIGURATOR_LISTING_ROLE      | hubConfiguratorAdmin | addAsset, addAssetWithDecimals, addSpoke, addSpokeToAssets                                                                                        |
+| 202 | HUB_CONFIGURATOR_HALT_ROLE         | hubConfiguratorAdmin | haltAsset, haltSpoke, haltHub                                                                                                                     |
+| 203 | HUB_CONFIGURATOR_CAPS_BRAKE_ROLE   | hubConfiguratorAdmin | resetAssetCaps, resetSpokeCaps                                                                                                                    |
+| 204 | HUB_CONFIGURATOR_HALT_FLAG_ROLE    | hubConfiguratorAdmin | updateSpokeHalted                                                                                                                                 |
+| 205 | HUB_CONFIGURATOR_RATES_ROLE        | hubConfiguratorAdmin | updateInterestRateData                                                                                                                            |
+| 206 | HUB_CONFIGURATOR_CAPS_ROLE         | hubConfiguratorAdmin | updateSpokeAddCap, updateSpokeDrawCap, updateSpokeCaps                                                                                            |
+| 207 | HUB_CONFIGURATOR_ACTIVE_FLAG_ROLE  | hubConfiguratorAdmin | deactivateAsset, updateSpokeActive, deactivateSpoke                                                                                               |
 
 #### `Spoke` Roles (on Spoke contract)
 
@@ -174,9 +174,11 @@ See `Roles.sol` NatSpec for the full role strategy and evolution guidelines. All
 
 The EmergencySteward holds 403 so `disableAssetBorrowing` can call `disableBorrowing`. That also lets it call `freezeReserve`, `zeroCollateralFactor` and its own freeze levers, which its code never does.
 
-`restoreCollateralFactor` and the EmergencySteward's unfreeze, unpause and collateral factor restores (404) write back the whole saved dynamic config. A liquidation fee or max liquidation bonus changed on the zero collateral factor config while it was zero is rolled back. A change made on the saved config survives the restore.
+The collateral factor restores (`restoreCollateralFactor`, `restoreAssetCollateralFactor` and `restoreSpokeCollateralFactor`, all 404) write back the whole saved dynamic config, including changes made to it since. Once a liquidation fee or max liquidation bonus is added while the collateral factor is zero, the restores skip that reserve and its collateral factor stays at zero until a collateral factor setter changes it.
 
 `addDynamicReserveConfig` and `updateDynamicReserveConfig` (405) write the whole dynamic config: collateral factor, max liquidation bonus and liquidation fee. Grant 405 only to the DAO or to a contract that bounds every field, since it bypasses the field setters on 400, 409 and 410.
+
+`updateFrozen` and `updateBorrowable` (409) are two-way, so a 409 holder can lift a Guardian freeze or `disableBorrowing`. Grant 409 only to the DAO.
 
 The listing roles set every initial value of what they list: `addAsset` (201) the fees and interest rates, `addSpoke` / `addSpokeToAssets` (201) the caps, risk premium threshold and active and halted flags, and `addReserve` (407) the price source, reserve flags and dynamic config. Grant 201 and 407 only to accounts trusted with every role that later controls those values, i.e. the DAO.
 
