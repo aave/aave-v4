@@ -5,7 +5,7 @@ import 'tests/utils/BatchTestProcedures.sol';
 import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
 import {ISpokeConfigurator} from 'src/spoke/interfaces/ISpokeConfigurator.sol';
 
-/// @dev Rule 16 on the roles a full deployment grants.
+/// @dev Checks the roles a full deployment grants.
 contract EmergencyLeversRoleRulesTest is BatchTestProcedures {
   struct Lift {
     address pullTarget;
@@ -62,7 +62,7 @@ contract EmergencyLeversRoleRulesTest is BatchTestProcedures {
   }
 
   /// @dev Every holder of a role that can pull a pause, halt or deactivation can also lift it.
-  function test_rule16_whoeverPullsAFullStopCanLiftIt() public view {
+  function test_fullStops_whoeverPullsCanLift() public view {
     Lift[] memory lifts = _fullStops();
     uint256 violations;
     for (uint256 k; k < lifts.length; ++k) {
@@ -73,7 +73,6 @@ contract EmergencyLeversRoleRulesTest is BatchTestProcedures {
         if (allowed && delay == 0) continue;
         console.log(
           string.concat(
-            'R16 ',
             vm.getLabel(member),
             ' can call ',
             lifts[k].pullName,

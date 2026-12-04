@@ -44,13 +44,11 @@ contract EmergencyLeversHubRulesTest is Base {
 
   struct Found {
     uint256 count;
-    uint256[] rules;
     string[] keys;
     string[] details;
   }
 
   struct Finding {
-    uint256 rule;
     string key;
     string detail;
     bytes path;
@@ -107,19 +105,19 @@ contract EmergencyLeversHubRulesTest is Base {
     assertTrue(_originalTarget.addCap != 0 && _originalTarget.drawCap != 0, 'target caps');
   }
 
-  /// @dev Rules 1, 4, 8 and 10: every action changes exactly what the rules say on every pair.
-  function test_rulesModel() public {
+  /// @dev Every action changes exactly what the model expects on every pair.
+  function test_hubLevers_matchModel() public {
     (Report memory report, uint256 states) = _walk(Walk.Model);
     _assertNoFindings(report, states);
   }
 
-  function test_rule07_orderDoesNotMatter() public {
+  function test_hubLevers_orderDoesNotMatter() public {
     (Report memory report, uint256 states) = _walk(Walk.Order);
     _assertNoFindings(report, states);
   }
 
   /// @dev Oracles and tokens revert throughout, so a lever that reads one fails here.
-  function test_rule09_leversNeverRevert() public {
+  function test_hubLevers_neverRevert() public {
     address[3] memory oracles = [address(oracle1), address(oracle2), address(oracle3)];
     for (uint256 i; i < oracles.length; ++i) {
       vm.mockCallRevert(oracles[i], bytes(''), bytes('oracle down'));
@@ -131,12 +129,12 @@ contract EmergencyLeversHubRulesTest is Base {
     _assertNoFindings(report, states);
   }
 
-  function test_rule11_eventsListExactChanges() public {
+  function test_hubLevers_eventsListExactChanges() public {
     (Report memory report, uint256 states) = _walk(Walk.Events);
     _assertNoFindings(report, states);
   }
 
-  function test_rule13_oneWayLeversUndoneFromEvents() public {
+  function test_hubLevers_undoneFromEvents() public {
     (Report memory report, uint256 states) = _walk(Walk.Undo);
     _assertNoFindings(report, states);
   }
@@ -247,8 +245,7 @@ contract EmergencyLeversHubRulesTest is Base {
   ) internal view {
     IHub.SpokeConfig memory e = _expected(action, i, b);
     if (_sameConfig(e, p)) return;
-    (uint256 rule, string memory key) = _divergenceKey(action, i, b, p);
-    _add(found, rule, key, _modelDetail(i, b, e, p));
+    _add(found, _divergenceKey(action, i, b, p), _modelDetail(i, b, e, p));
   }
 
   function _divergenceKey(
@@ -256,23 +253,21 @@ contract EmergencyLeversHubRulesTest is Base {
     uint256 i,
     IHub.SpokeConfig memory b,
     IHub.SpokeConfig memory p
-  ) internal view returns (uint256 rule, string memory) {
+  ) internal view returns (string memory) {
     string memory why;
     if (!_inScope(action, i)) {
-      (rule, why) = (_isLever(action) ? 10 : 1, 'changed a pair outside its scope');
+      why = 'changed a pair outside its scope';
     } else if (!_namedFieldsMatch(action, _expected(action, i, b), p)) {
-      (rule, why) = _isLever(action)
-        ? (10, 'left a pair in scope unbraked')
-        : (1, 'decision did not go through');
+      why = _isLever(action) ? 'left a pair in scope unbraked' : 'decision did not go through';
     } else if (!_isLever(action)) {
-      (rule, why) = (1, 'decision changed another field');
+      why = 'decision changed another field';
     } else if (_lifted(b, p)) {
-      (rule, why) = (8, 'lever lifted a one-way brake');
+      why = 'lever lifted a one-way brake';
     } else {
-      (rule, why) = (4, 'lever changed a field it is not named for');
+      why = 'lever changed a field it is not named for';
     }
     string memory where = string.concat(_name(action), ', ', _role(i));
-    return (rule, _ruleKey(rule, string.concat(why, ' [', where, ']')));
+    return string.concat(why, ' [', where, ']');
   }
 
   function _modelDetail(
@@ -365,11 +360,7 @@ contract EmergencyLeversHubRulesTest is Base {
         if (xFirst == yFirst) continue;
         _recordOne(
           report,
-          7,
-          _ruleKey(
-            7,
-            string.concat(_name(Action(x)), ' and ', _name(Action(y)), ' end in different states')
-          ),
+          string.concat(_name(Action(x)), ' and ', _name(Action(y)), ' end in different states'),
           string.concat('target ', xFirstState, ' | ', yFirstState),
           path
         );
@@ -384,15 +375,7 @@ contract EmergencyLeversHubRulesTest is Base {
       if (bytes(failure).length == 0) continue;
       _recordOne(
         report,
-        13,
-        _ruleKey(
-          13,
-          string.concat(
-            'decisions built from the ',
-            _name(Action(lever)),
-            ' events did not undo it'
-          )
-        ),
+        string.concat('decisions built from the ', _name(Action(lever)), ' events did not undo it'),
         failure,
         bytes.concat(path, bytes1(lever))
       );
@@ -665,19 +648,12 @@ contract EmergencyLeversHubRulesTest is Base {
   }
 
   function _newFound() internal pure returns (Found memory found) {
-    found.rules = new uint256[](MAX_FOUND_PER_STEP);
     found.keys = new string[](MAX_FOUND_PER_STEP);
     found.details = new string[](MAX_FOUND_PER_STEP);
   }
 
-  function _add(
-    Found memory found,
-    uint256 rule,
-    string memory key,
-    string memory detail
-  ) internal pure {
+  function _add(Found memory found, string memory key, string memory detail) internal pure {
     if (found.count == MAX_FOUND_PER_STEP) return;
-    found.rules[found.count] = rule;
     found.keys[found.count] = key;
     found.details[found.count] = detail;
     ++found.count;
@@ -689,31 +665,23 @@ contract EmergencyLeversHubRulesTest is Base {
     string memory what,
     string memory where
   ) internal pure {
-    _add(found, 11, _ruleKey(11, string.concat(_name(action), ' ', what)), where);
+    _add(found, string.concat(_name(action), ' ', what), where);
   }
 
   function _addRevert(Found memory found, Action action, bytes memory reason) internal pure {
-    uint256 rule = _isLever(action) ? 9 : 1;
-    _add(
-      found,
-      rule,
-      _ruleKey(rule, string.concat(_name(action), ' reverted with ', _errorName(reason))),
-      ''
-    );
+    _add(found, string.concat(_name(action), ' reverted with ', _errorName(reason)), '');
   }
 
   function _encode(Found memory found) internal pure returns (bytes memory) {
     if (found.count == 0) return '';
     uint256 count = found.count;
-    uint256[] memory rules = found.rules;
     string[] memory keys = found.keys;
     string[] memory details = found.details;
     assembly ('memory-safe') {
-      mstore(rules, count)
       mstore(keys, count)
       mstore(details, count)
     }
-    return abi.encode(rules, keys, details);
+    return abi.encode(keys, details);
   }
 
   function _newReport() internal pure returns (Report memory report) {
@@ -722,17 +690,13 @@ contract EmergencyLeversHubRulesTest is Base {
 
   function _record(Report memory report, bytes memory found, bytes memory path) internal pure {
     if (found.length == 0) return;
-    (uint256[] memory rules, string[] memory keys, string[] memory details) = abi.decode(
-      found,
-      (uint256[], string[], string[])
-    );
-    for (uint256 k; k < keys.length; ++k) _recordOne(report, rules[k], keys[k], details[k], path);
+    (string[] memory keys, string[] memory details) = abi.decode(found, (string[], string[]));
+    for (uint256 k; k < keys.length; ++k) _recordOne(report, keys[k], details[k], path);
   }
 
   /// @dev Keeps the first path for each finding, which is a shortest one since the walk is breadth first.
   function _recordOne(
     Report memory report,
-    uint256 rule,
     string memory key,
     string memory detail,
     bytes memory path
@@ -745,26 +709,19 @@ contract EmergencyLeversHubRulesTest is Base {
       }
     }
     if (report.count == report.items.length) return;
-    report.items[report.count++] = Finding(rule, key, detail, path, 1);
+    report.items[report.count++] = Finding(key, detail, path, 1);
   }
 
   function _assertNoFindings(Report memory report, uint256 states) internal pure {
     console.log('states:', states);
-    for (uint256 rule = 1; rule <= 16; ++rule) {
-      for (uint256 j; j < report.count; ++j) {
-        Finding memory item = report.items[j];
-        if (item.rule != rule) continue;
-        console.log(item.key);
-        console.log(string.concat('  path: ', _pathName(item.path)));
-        if (bytes(item.detail).length != 0) console.log(string.concat('  ', item.detail));
-        console.log(string.concat('  seen ', vm.toString(item.count), ' times'));
-      }
+    for (uint256 j; j < report.count; ++j) {
+      Finding memory item = report.items[j];
+      console.log(item.key);
+      console.log(string.concat('  path: ', _pathName(item.path)));
+      if (bytes(item.detail).length != 0) console.log(string.concat('  ', item.detail));
+      console.log(string.concat('  seen ', vm.toString(item.count), ' times'));
     }
     assertEq(report.count, 0, 'rule violations');
-  }
-
-  function _ruleKey(uint256 rule, string memory what) internal pure returns (string memory) {
-    return string.concat(rule < 10 ? 'R0' : 'R', vm.toString(rule), ' ', what);
   }
 
   function _pathName(bytes memory path) internal pure returns (string memory name) {

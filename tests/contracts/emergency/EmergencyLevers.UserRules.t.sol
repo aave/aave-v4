@@ -3,7 +3,7 @@ pragma solidity ^0.8.0;
 
 import 'tests/setup/Base.t.sol';
 
-/// @dev Rule 16: every brake other than pause, halt and deactivation keeps repay, liquidation and deficit reporting
+/// @dev Every brake other than pause, halt and deactivation keeps repay, liquidation and deficit reporting
 /// working for existing positions. bob has WETH collateral and DAI debt on spoke1. Every mix of the brakes below
 /// is pulled, smallest mixes first, and each failure is reported with the first mix that shows it.
 contract EmergencyLeversUserRulesTest is Base {
@@ -52,7 +52,7 @@ contract EmergencyLeversUserRulesTest is Base {
     tokenList.dai.approve(address(spoke1), type(uint256).max);
   }
 
-  function test_rule16_brakesKeepRepayLiquidationAndDeficitReporting() public {
+  function test_brakes_keepRepayLiquidationAndDeficitReporting() public {
     Finding[] memory findings = new Finding[](MAX_FINDINGS);
     uint256 count;
     uint256 initial = vm.snapshotState();
@@ -64,7 +64,6 @@ contract EmergencyLeversUserRulesTest is Base {
         for (uint256 k; k < failures.length; ++k) {
           if (bytes(failures[k]).length == 0) continue;
           string memory key = string.concat(
-            'R16 ',
             ['repay', 'liquidation', 'deficit liquidation'][k],
             ' failed: ',
             failures[k]

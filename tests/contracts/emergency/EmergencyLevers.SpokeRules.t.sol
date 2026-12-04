@@ -113,13 +113,11 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
 
   struct Found {
     uint256 count;
-    uint256[] rules;
     string[] keys;
     string[] details;
   }
 
   struct Finding {
-    uint256 rule;
     string key;
     string detail;
     bytes path;
@@ -174,25 +172,25 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     _track(spoke3, _wethReserveId(spoke3));
   }
 
-  /// @dev Rules 1, 2, 3, 5, 6, 8, 10 and 12: fields and records follow the rules model in every reachable state.
-  function test_rulesModel() public {
+  /// @dev Fields and records match the model in every reachable state.
+  function test_spokeLevers_matchModel() public {
     (Report memory report, uint256 states) = _walk(Walk.Model);
     _assertNoFindings(report, states);
   }
 
-  function test_rule04_leversWriteOnlyTheirFields() public {
+  function test_spokeLevers_writeOnlyTheirFields() public {
     (Report memory report, uint256 states) = _walk(Walk.Fields);
     _assertNoFindings(report, states);
   }
 
-  function test_rule07_orderDoesNotMatter() public {
+  function test_spokeLevers_orderDoesNotMatter() public {
     (Report memory report, uint256 states) = _walk(Walk.Order);
     _assertNoFindings(report, states);
   }
 
   /// @dev Oracles and tokens revert throughout, so a lever that reads one fails here. Single-reserve levers may
   /// revert on the reserve's state.
-  function test_rule09_leversNeverRevert() public {
+  function test_spokeLevers_neverRevert() public {
     address[3] memory oracles = [address(oracle1), address(oracle2), address(oracle3)];
     for (uint256 i; i < oracles.length; ++i)
       vm.mockCallRevert(oracles[i], bytes(''), bytes('oracle down'));
@@ -210,12 +208,12 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     _assertNoFindings(report, states);
   }
 
-  function test_rule11_eventsListExactChanges() public {
+  function test_spokeLevers_eventsListExactChanges() public {
     (Report memory report, uint256 states) = _walk(Walk.Events);
     _assertNoFindings(report, states);
   }
 
-  function test_rule12_recordsSurviveUpgrade() public {
+  function test_spokeLevers_recordsSurviveUpgrade() public {
     ISpoke.DynamicReserveConfig memory original = _tracked[0].rules.latest;
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
     spokeConfigurator.zeroCollateralFactor(spokeAddr, hubAddr, underlying);
@@ -260,13 +258,13 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     assertEq(released.cfRecord, 0, 'CF record');
   }
 
-  function test_rule13_oneWayPauseUndoneFromEvents() public {
+  function test_spokeLevers_oneWayPauseUndoneFromEvents() public {
     (Report memory report, uint256 states) = _walk(Walk.Undo);
     _assertNoFindings(report, states);
   }
 
-  /// @dev Rules 1, 4, 8, 9, 10, 11 and 13 for `disableBorrowing` and `disableAssetBorrowing`, from every mix of
-  /// borrowable flags on the target, the other USDY reserve and a reserve outside both scopes.
+  /// @dev Checks `disableBorrowing` and `disableAssetBorrowing` from every mix of borrowable flags on the target,
+  /// the other USDY reserve and a reserve outside both scopes.
   function test_borrowingLevers() public {
     Report memory report = _newReport();
     uint256[3] memory reserves = [0, _indexOf(address(spoke2), underlying), 1];
@@ -285,8 +283,8 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     _assertNoFindings(report, 8);
   }
 
-  /// @dev Rules 1, 4, 8, 9, 10, 11 and 13 for `deactivatePositionManager`, from every mix of active flags on the
-  /// three Spokes. A second position manager must not change.
+  /// @dev Checks `deactivatePositionManager` from every mix of active flags on the three Spokes. A second position
+  /// manager must not change.
   function test_positionManagerLever() public {
     Report memory report = _newReport();
     address[3] memory spokes = _threeSpokes();
@@ -351,7 +349,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     }
     t.post = _observeAll(t.before.length);
     if (walk == Walk.Model) {
-      _checkModel(t, path, found);
+      _checkModel(t, found);
       for (uint256 i; i < t.post.length; ++i) _resync(t.next[i], t.post[i]);
     } else if (walk == Walk.Fields) {
       _checkFields(t, found);
@@ -428,13 +426,13 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     (bool ok, bytes memory reason) = to.call(data);
     Vm.Log[] memory logs = vm.getRecordedLogs();
     if (!ok) {
-      _addRevert(found, lever < 2 ? 9 : 1, name, reason);
+      _addRevert(found, name, reason);
       return _encode(found);
     }
     Observed[] memory post = _observeAll(_tracked.length);
     if (lever >= 2) {
       if (post[0].config.borrowable != (lever == 2)) {
-        _add(found, 1, _ruleKey(1, string.concat(name, ' did not set borrowable')), '');
+        _add(found, string.concat(name, ' did not set borrowable'), '');
       }
       return _encode(found);
     }
@@ -459,13 +457,13 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     (bool ok, bytes memory reason) = address(spokeConfigurator).call(data);
     Vm.Log[] memory logs = vm.getRecordedLogs();
     if (!ok) {
-      _addRevert(found, lever < 2 ? 9 : 1, name, reason);
+      _addRevert(found, name, reason);
       return _encode(found);
     }
     bool[6] memory post = _positionManagerFlags();
     if (lever >= 2) {
       if (post[0] != (lever == 2)) {
-        _add(found, 1, _ruleKey(1, string.concat(name, ' did not set the flag')), '');
+        _add(found, string.concat(name, ' did not set the flag'), '');
       }
       return _encode(found);
     }
@@ -547,29 +545,18 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       bool inScope = assetScope ? _tracked[i].asset == underlying : i == 0;
       bool changed = before[i].config.borrowable != post[i].config.borrowable;
       if (post[i].config.borrowable && !before[i].config.borrowable) {
-        _add(found, 8, _ruleKey(8, string.concat(name, ' enabled borrowing')), _tracked[i].label);
+        _add(found, string.concat(name, ' enabled borrowing'), _tracked[i].label);
       } else if (inScope && post[i].config.borrowable) {
         _add(
           found,
-          10,
-          _ruleKey(10, string.concat(name, ' left borrowing on for a reserve in scope')),
+          string.concat(name, ' left borrowing on for a reserve in scope'),
           _tracked[i].label
         );
       } else if (!inScope && changed) {
-        _add(
-          found,
-          4,
-          _ruleKey(4, string.concat(name, ' changed a reserve outside its scope')),
-          _tracked[i].label
-        );
+        _add(found, string.concat(name, ' changed a reserve outside its scope'), _tracked[i].label);
       }
       if (_otherReserveFieldsChanged(before[i], post[i])) {
-        _add(
-          found,
-          4,
-          _ruleKey(4, string.concat(name, ' changed a field it is not named for')),
-          _tracked[i].label
-        );
+        _add(found, string.concat(name, ' changed a field it is not named for'), _tracked[i].label);
       }
       if (changed && events[i] != 1) {
         _addEvent(found, name, 'changed borrowable without exactly one event', _tracked[i].label);
@@ -614,8 +601,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       ) {
         _add(
           found,
-          13,
-          _ruleKey(13, string.concat('decisions built from the ', name, ' events did not undo it')),
+          string.concat('decisions built from the ', name, ' events did not undo it'),
           _tracked[i].label
         );
       }
@@ -674,14 +660,14 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     for (uint256 j; j < 3; ++j) {
       bool inScope = everySpoke || j < 2;
       if (post[j] && !before[j]) {
-        _add(found, 8, _ruleKey(8, string.concat(name, ' activated a position manager')), '');
+        _add(found, string.concat(name, ' activated a position manager'), '');
       } else if (inScope && post[j]) {
-        _add(found, 10, _ruleKey(10, string.concat(name, ' left a Spoke in scope active')), '');
+        _add(found, string.concat(name, ' left a Spoke in scope active'), '');
       } else if (!inScope && post[j] != before[j]) {
-        _add(found, 4, _ruleKey(4, string.concat(name, ' changed a Spoke outside its scope')), '');
+        _add(found, string.concat(name, ' changed a Spoke outside its scope'), '');
       }
       if (post[j + 3] != before[j + 3]) {
-        _add(found, 4, _ruleKey(4, string.concat(name, ' changed another position manager')), '');
+        _add(found, string.concat(name, ' changed another position manager'), '');
       }
       if (post[j] != before[j] && events[j] != 1) {
         _addEvent(found, name, 'changed a flag without exactly one event', '');
@@ -711,26 +697,15 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       if (undone[j] != before[j]) {
         _add(
           found,
-          13,
-          _ruleKey(13, string.concat('decisions built from the ', name, ' events did not undo it')),
+          string.concat('decisions built from the ', name, ' events did not undo it'),
           ''
         );
       }
     }
   }
 
-  function _addRevert(
-    Found memory found,
-    uint256 rule,
-    string memory name,
-    bytes memory reason
-  ) internal pure {
-    _add(
-      found,
-      rule,
-      _ruleKey(rule, string.concat(name, ' reverted with ', _errorName(reason))),
-      ''
-    );
+  function _addRevert(Found memory found, string memory name, bytes memory reason) internal pure {
+    _add(found, string.concat(name, ' reverted with ', _errorName(reason)), '');
   }
 
   function _walk(Walk walk) internal returns (Report memory, uint256) {
@@ -783,13 +758,10 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     (, bytes memory found) = this.step(choice, path, search.walk, true);
     assertTrue(vm.revertToState(here));
     bytes memory nextPath = bytes.concat(path, bytes1(choice));
-    (uint256[] memory rules, string[] memory keys, string[] memory details) = abi.decode(
-      found,
-      (uint256[], string[], string[])
-    );
+    (string[] memory keys, string[] memory details) = abi.decode(found, (string[], string[]));
     for (uint256 k; k < keys.length; ++k) {
       if (_findingIndex(search.report, keccak256(bytes(keys[k]))) == NOT_TRACKED) {
-        _recordOne(search.report, rules[k], keys[k], details[k], nextPath);
+        _recordOne(search.report, keys[k], details[k], nextPath);
       }
     }
   }
@@ -870,8 +842,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     string memory pair = string.concat(_name(x), ' and ', _name(y));
     _recordOne(
       report,
-      7,
-      _ruleKey(7, string.concat(pair, ' end in different states')),
+      string.concat(pair, ' end in different states'),
       _orderDetail(x, xFirstState, y, yFirstState),
       path
     );
@@ -895,11 +866,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       if (bytes(failure).length == 0) continue;
       _recordOne(
         report,
-        13,
-        _ruleKey(
-          13,
-          string.concat('decisions built from the ', _name(oneWay[k]), ' events did not undo it')
-        ),
+        string.concat('decisions built from the ', _name(oneWay[k]), ' events did not undo it'),
         failure,
         bytes.concat(path, bytes1(uint8(oneWay[k])))
       );
@@ -910,11 +877,9 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     bool decision = t.action >= Action.DaoFreeze;
     if (decision ? walk != Walk.Model : walk != Walk.Reverts) return;
     if (!decision && !_isBulk(t.action) && _isStateError(t.reason)) return;
-    uint256 rule = decision ? 1 : 9;
     _add(
       found,
-      rule,
-      _ruleKey(rule, string.concat(_name(t.action), ' reverted with ', _errorName(t.reason))),
+      string.concat(_name(t.action), ' reverted with ', _errorName(t.reason)),
       string.concat('target before: ', _describe(t.before[0]))
     );
   }
@@ -934,15 +899,14 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       selector == ISpokeConfigurator.InvalidSavedCollateralFactor.selector;
   }
 
-  function _checkModel(Transition memory t, bytes memory path, Found memory found) internal view {
+  function _checkModel(Transition memory t, Found memory found) internal view {
     for (uint256 i; i < t.before.length; ++i) {
-      for (uint8 group; group < 3; ++group) _checkGroup(t, path, found, i, group);
+      for (uint8 group; group < 3; ++group) _checkGroup(t, found, i, group);
     }
   }
 
   function _checkGroup(
     Transition memory t,
-    bytes memory path,
     Found memory found,
     uint256 i,
     uint8 group
@@ -958,29 +922,20 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
         record = true;
       }
     }
-    (uint256 rule, string memory key) = _divergenceKey(t, path, i, group, record);
-    _add(found, rule, key, _modelDetail(t, i, group));
+    _add(found, _divergenceKey(t, i, group, record), _modelDetail(t, i, group));
   }
 
   function _divergenceKey(
     Transition memory t,
-    bytes memory path,
     uint256 i,
     uint8 group,
     bool record
-  ) internal view returns (uint256 rule, string memory) {
+  ) internal view returns (string memory) {
     string memory why;
     if (_inScope(t.action, i)) {
-      (rule, why) = _classify(
-        t.action,
-        group,
-        _tracked[i].rules,
-        _recordOf(t.post[i], group),
-        path,
-        record
-      );
+      why = _classify(t.action, group, _tracked[i].rules, _recordOf(t.post[i], group), record);
     } else {
-      (rule, why) = (_isBulk(t.action) ? 10 : 4, 'changed a reserve outside its scope');
+      why = 'changed a reserve outside its scope';
     }
     string memory where = string.concat(
       _name(t.action),
@@ -990,7 +945,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       ', ',
       _role(i)
     );
-    return (rule, _ruleKey(rule, string.concat(why, ' [', where, ']')));
+    return string.concat(why, ' [', where, ']');
   }
 
   function _modelDetail(
@@ -1015,80 +970,57 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
       );
   }
 
-  /// @dev Names the rule a divergence breaks, from the action's effect on the field and the field's holds before.
+  /// @dev Names the divergence from the action's effect on the field and the field's holds before.
   function _classify(
     Action action,
     uint8 group,
     Rules memory before,
     uint8 postRecord,
-    bytes memory path,
     bool record
-  ) internal pure returns (uint256, string memory) {
+  ) internal pure returns (string memory) {
     Effect effect = _effect(action, group);
     if (effect == Effect.Decide) {
-      return (1, record ? 'decision did not end the holds' : 'decision did not set the field');
+      return record ? 'decision did not end the holds' : 'decision did not set the field';
     }
     if (effect == Effect.None) {
       if (action >= Action.DaoFreeze) {
-        return (
-          1,
-          record ? 'decision changed the holds on another field' : 'decision changed another field'
-        );
+        return
+          record ? 'decision changed the holds on another field' : 'decision changed another field';
       }
-      if (_isRelease(action)) return (6, 'release changed a field it does not release');
-      return (4, 'brake changed a field it is not named for');
+      if (_isRelease(action)) return 'release changed a field it does not release';
+      return 'brake changed a field it is not named for';
     }
     if (effect == Effect.OneWay) {
-      return (
-        8,
-        record ? 'one-way brake left a releasable hold' : 'one-way brake did not set the field'
-      );
+      return
+        record ? 'one-way brake left a releasable hold' : 'one-way brake did not set the field';
     }
     uint8 holds = _holdsOf(before, group);
     uint8 tag = _scope(action);
     if (effect == Effect.Brake) {
       if (_isSafe(before, group) && holds == 0) {
-        return (
-          group == PAUSED && before.pausedOneWay ? 8 : 2,
-          'brake recorded a hold on a field already at its safe value'
-        );
+        return 'brake recorded a hold on a field already at its safe value';
       }
-      if (!record) return (_isBulk(action) ? 10 : 4, 'brake did not set the safe value');
-      if ((holds & ~postRecord) != 0) return (5, "brake dropped another brake's hold");
-      return (12, 'brake did not record its hold');
+      if (!record) return 'brake did not set the safe value';
+      if ((holds & ~postRecord) != 0) return "brake dropped another brake's hold";
+      return 'brake did not record its hold';
     }
     if ((holds & tag) == 0) {
       if (!_isSafe(before, group) || holds != 0) {
-        return (
-          6,
+        return
           record
             ? 'release changed holds it does not own'
-            : 'release changed a field it does not hold'
-        );
+            : 'release changed a field it does not hold';
       }
-      if (group == PAUSED && before.pausedOneWay) return (8, 'release lifted a one-way brake');
-      return (
-        _brakedSinceDecision(path, group) ? 2 : 1,
-        record ? 'release changed the holds on a decided field' : 'release lifted a decided field'
-      );
+      if (group == PAUSED && before.pausedOneWay) return 'release lifted a one-way brake';
+      return
+        record ? 'release changed the holds on a decided field' : 'release lifted a decided field';
     }
     if (record) {
-      if ((postRecord & tag) != 0) return (3, 'release kept its own hold');
-      return (5, "release dropped another brake's hold");
+      if ((postRecord & tag) != 0) return 'release kept its own hold';
+      return "release dropped another brake's hold";
     }
-    if (holds != tag) return (5, 'release lifted a field another brake still holds');
-    return (3, 'last release did not return the field to its value before the brakes');
-  }
-
-  /// @dev True if a brake reached the field after its last decision, so the release loosened a field the brake
-  /// found already safe (rule 2) rather than one a decision should have freed from every hold (rule 1).
-  function _brakedSinceDecision(bytes memory path, uint8 group) internal pure returns (bool) {
-    for (uint256 j = path.length; j > 0; --j) {
-      Effect effect = _effect(Action(uint8(path[j - 1])), group);
-      if (effect == Effect.Decide) return false;
-      if (effect == Effect.Brake || effect == Effect.OneWay) return true;
-    }
-    return true;
+    if (holds != tag) return 'release lifted a field another brake still holds';
+    return 'last release did not return the field to its value before the brakes';
   }
 
   function _checkFields(Transition memory t, Found memory found) internal view {
@@ -1140,12 +1072,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     uint256 i,
     string memory what
   ) internal view {
-    _add(
-      found,
-      4,
-      _ruleKey(4, string.concat(_name(action), ' ', what, ' [', _role(i), ']')),
-      _tracked[i].label
-    );
+    _add(found, string.concat(_name(action), ' ', what, ' [', _role(i), ']'), _tracked[i].label);
   }
 
   function _checkEvents(Transition memory t, Found memory found) internal view {
@@ -1268,7 +1195,7 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     string memory what,
     string memory where
   ) internal pure {
-    _add(found, 11, _ruleKey(11, string.concat(name, ' ', what)), where);
+    _add(found, string.concat(name, ' ', what), where);
   }
 
   /// @dev Index of the field the event reports, in the order of `_changedFields`.
@@ -1814,19 +1741,12 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
   }
 
   function _newFound() internal pure returns (Found memory found) {
-    found.rules = new uint256[](MAX_FOUND_PER_STEP);
     found.keys = new string[](MAX_FOUND_PER_STEP);
     found.details = new string[](MAX_FOUND_PER_STEP);
   }
 
-  function _add(
-    Found memory found,
-    uint256 rule,
-    string memory key,
-    string memory detail
-  ) internal pure {
+  function _add(Found memory found, string memory key, string memory detail) internal pure {
     if (found.count == MAX_FOUND_PER_STEP) return;
-    found.rules[found.count] = rule;
     found.keys[found.count] = key;
     found.details[found.count] = detail;
     ++found.count;
@@ -1839,15 +1759,13 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
   function _encode(Found memory found, bool full) internal pure returns (bytes memory) {
     if (found.count == 0) return '';
     uint256 count = found.count;
-    uint256[] memory rules = found.rules;
     string[] memory keys = found.keys;
     string[] memory details = found.details;
     assembly ('memory-safe') {
-      mstore(rules, count)
       mstore(keys, count)
       mstore(details, count)
     }
-    if (full) return abi.encode(rules, keys, details);
+    if (full) return abi.encode(keys, details);
     bytes32[] memory hashes = new bytes32[](count);
     for (uint256 k; k < count; ++k) hashes[k] = keccak256(bytes(keys[k]));
     return abi.encode(hashes);
@@ -1867,17 +1785,13 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
 
   function _record(Report memory report, bytes memory found, bytes memory path) internal pure {
     if (found.length == 0) return;
-    (uint256[] memory rules, string[] memory keys, string[] memory details) = abi.decode(
-      found,
-      (uint256[], string[], string[])
-    );
-    for (uint256 k; k < keys.length; ++k) _recordOne(report, rules[k], keys[k], details[k], path);
+    (string[] memory keys, string[] memory details) = abi.decode(found, (string[], string[]));
+    for (uint256 k; k < keys.length; ++k) _recordOne(report, keys[k], details[k], path);
   }
 
   /// @dev Keeps the first path for each finding, which is a shortest one since the walk is breadth first.
   function _recordOne(
     Report memory report,
-    uint256 rule,
     string memory key,
     string memory detail,
     bytes memory path
@@ -1890,26 +1804,19 @@ contract EmergencyLeversSpokeRulesTest is SpokeConfiguratorBaseTest {
     }
     if (report.count == report.items.length) return;
     report.hashes[report.count] = hash;
-    report.items[report.count++] = Finding(rule, key, detail, path, 1);
+    report.items[report.count++] = Finding(key, detail, path, 1);
   }
 
   function _assertNoFindings(Report memory report, uint256 states) internal pure {
     console.log('states:', states);
-    for (uint256 rule = 1; rule <= 16; ++rule) {
-      for (uint256 j; j < report.count; ++j) {
-        Finding memory item = report.items[j];
-        if (item.rule != rule) continue;
-        console.log(item.key);
-        console.log(string.concat('  path: ', _pathName(item.path)));
-        if (bytes(item.detail).length != 0) console.log(string.concat('  ', item.detail));
-        console.log(string.concat('  seen ', vm.toString(item.count), ' times'));
-      }
+    for (uint256 j; j < report.count; ++j) {
+      Finding memory item = report.items[j];
+      console.log(item.key);
+      console.log(string.concat('  path: ', _pathName(item.path)));
+      if (bytes(item.detail).length != 0) console.log(string.concat('  ', item.detail));
+      console.log(string.concat('  seen ', vm.toString(item.count), ' times'));
     }
     assertEq(report.count, 0, 'rule violations');
-  }
-
-  function _ruleKey(uint256 rule, string memory what) internal pure returns (string memory) {
-    return string.concat(rule < 10 ? 'R0' : 'R', vm.toString(rule), ' ', what);
   }
 
   function _pathName(bytes memory path) internal pure returns (string memory name) {
