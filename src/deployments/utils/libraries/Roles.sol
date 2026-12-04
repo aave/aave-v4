@@ -98,7 +98,7 @@ library Roles {
 
   /// @notice Returns the function selectors associated with the HubConfigurator Domain Admin role.
   function getHubConfiguratorDomainAdminRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](25);
+    bytes4[] memory selectors = new bytes4[](23);
     selectors[0] = IHubConfigurator.addAsset.selector;
     selectors[1] = IHubConfigurator.addAssetWithDecimals.selector;
     selectors[2] = IHubConfigurator.updateLiquidityFee.selector;
@@ -107,23 +107,21 @@ library Roles {
     selectors[5] = IHubConfigurator.updateInterestRateStrategy.selector;
     selectors[6] = IHubConfigurator.updateReinvestmentController.selector;
     selectors[7] = IHubConfigurator.resetAssetCaps.selector;
-    selectors[8] = IHubConfigurator.zeroAssetCaps.selector;
-    selectors[9] = IHubConfigurator.deactivateAsset.selector;
-    selectors[10] = IHubConfigurator.haltAsset.selector;
-    selectors[11] = IHubConfigurator.addSpoke.selector;
-    selectors[12] = IHubConfigurator.addSpokeToAssets.selector;
-    selectors[13] = IHubConfigurator.updateSpokeActive.selector;
-    selectors[14] = IHubConfigurator.updateSpokeHalted.selector;
-    selectors[15] = IHubConfigurator.updateSpokeAddCap.selector;
-    selectors[16] = IHubConfigurator.updateSpokeDrawCap.selector;
-    selectors[17] = IHubConfigurator.updateSpokeRiskPremiumThreshold.selector;
-    selectors[18] = IHubConfigurator.updateSpokeCaps.selector;
-    selectors[19] = IHubConfigurator.deactivateSpoke.selector;
-    selectors[20] = IHubConfigurator.haltSpoke.selector;
-    selectors[21] = IHubConfigurator.resetSpokeCaps.selector;
-    selectors[22] = IHubConfigurator.zeroSpokeCaps.selector;
-    selectors[23] = IHubConfigurator.updateInterestRateData.selector;
-    selectors[24] = IHubConfigurator.haltHub.selector;
+    selectors[8] = IHubConfigurator.deactivateAsset.selector;
+    selectors[9] = IHubConfigurator.haltAsset.selector;
+    selectors[10] = IHubConfigurator.addSpoke.selector;
+    selectors[11] = IHubConfigurator.addSpokeToAssets.selector;
+    selectors[12] = IHubConfigurator.updateSpokeActive.selector;
+    selectors[13] = IHubConfigurator.updateSpokeHalted.selector;
+    selectors[14] = IHubConfigurator.updateSpokeAddCap.selector;
+    selectors[15] = IHubConfigurator.updateSpokeDrawCap.selector;
+    selectors[16] = IHubConfigurator.updateSpokeRiskPremiumThreshold.selector;
+    selectors[17] = IHubConfigurator.updateSpokeCaps.selector;
+    selectors[18] = IHubConfigurator.deactivateSpoke.selector;
+    selectors[19] = IHubConfigurator.haltSpoke.selector;
+    selectors[20] = IHubConfigurator.resetSpokeCaps.selector;
+    selectors[21] = IHubConfigurator.updateInterestRateData.selector;
+    selectors[22] = IHubConfigurator.haltHub.selector;
     return selectors;
   }
 

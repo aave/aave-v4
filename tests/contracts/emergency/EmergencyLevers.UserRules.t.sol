@@ -168,20 +168,20 @@ contract EmergencyLeversUserRulesTest is Base {
     if (b == 3) {
       return (
         configurator,
-        abi.encodeCall(IHubConfigurator.zeroAssetCaps, (hub, collateral)),
+        abi.encodeCall(IHubConfigurator.resetAssetCaps, (hub, collateral)),
         HUB_CONFIGURATOR_ADMIN
       );
     }
     if (b == 6) {
       return (
         configurator,
-        abi.encodeCall(IHubConfigurator.zeroAssetCaps, (hub, debt)),
+        abi.encodeCall(IHubConfigurator.resetAssetCaps, (hub, debt)),
         HUB_CONFIGURATOR_ADMIN
       );
     }
     return (
       configurator,
-      abi.encodeCall(IHubConfigurator.zeroSpokeCaps, (hub, spoke)),
+      abi.encodeCall(IHubConfigurator.resetSpokeCaps, (hub, spoke)),
       HUB_CONFIGURATOR_ADMIN
     );
   }
@@ -197,11 +197,11 @@ contract EmergencyLeversUserRulesTest is Base {
         string('freezeReserve(WETH)'),
         'zeroCollateralFactor(WETH)',
         'disableBorrowing(WETH)',
-        'zeroAssetCaps(WETH)',
+        'resetAssetCaps(WETH)',
         'freezeReserve(DAI)',
         'disableBorrowing(DAI)',
-        'zeroAssetCaps(DAI)',
-        'zeroSpokeCaps(spoke1)'
+        'resetAssetCaps(DAI)',
+        'resetSpokeCaps(spoke1)'
       ][b];
   }
 

@@ -259,12 +259,6 @@ interface IHubConfigurator {
   /// @param underlying The address of the underlying asset.
   function resetAssetCaps(address hub, address underlying) external;
 
-  /// @notice Sets all Spokes' add and draw caps to zero for an asset on a specified Hub.
-  /// @dev Skips caps that are already zero.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
-  function zeroAssetCaps(address hub, address underlying) external;
-
   /// @notice Deactivates an asset on a specified Hub.
   /// @dev Skips Spokes that are already inactive.
   /// @param hub The address of the Hub.
@@ -382,12 +376,6 @@ interface IHubConfigurator {
   /// @param hub The address of the Hub.
   /// @param spoke The address of the Spoke.
   function resetSpokeCaps(address hub, address spoke) external;
-
-  /// @notice Sets draw cap and add cap to zero for a Spoke on a specified Hub.
-  /// @dev Skips caps that are already zero.
-  /// @param hub The address of the Hub.
-  /// @param spoke The address of the Spoke.
-  function zeroSpokeCaps(address hub, address spoke) external;
 
   /// @notice Updates the interest rate data for an asset.
   /// @dev The current strategy must implement `IAssetInterestRateStrategy`.

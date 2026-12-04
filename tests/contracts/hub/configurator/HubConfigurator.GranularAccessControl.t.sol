@@ -40,7 +40,7 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     manager.grantRole(SPOKE_MANAGER_ROLE, SPOKE_MANAGER, 0);
 
     // Set up ASSET_MANAGER_ROLE permissions
-    bytes4[] memory assetSelectors = new bytes4[](13);
+    bytes4[] memory assetSelectors = new bytes4[](12);
     assetSelectors[0] = IHubConfigurator.addAsset.selector;
     assetSelectors[1] = IHubConfigurator.addAssetWithDecimals.selector;
     assetSelectors[2] = IHubConfigurator.updateLiquidityFee.selector;
@@ -50,14 +50,13 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     assetSelectors[6] = IHubConfigurator.updateReinvestmentController.selector;
     assetSelectors[7] = IHubConfigurator.updateInterestRateData.selector;
     assetSelectors[8] = IHubConfigurator.resetAssetCaps.selector;
-    assetSelectors[9] = IHubConfigurator.zeroAssetCaps.selector;
-    assetSelectors[10] = IHubConfigurator.deactivateAsset.selector;
-    assetSelectors[11] = IHubConfigurator.haltAsset.selector;
-    assetSelectors[12] = IHubConfigurator.haltHub.selector;
+    assetSelectors[9] = IHubConfigurator.deactivateAsset.selector;
+    assetSelectors[10] = IHubConfigurator.haltAsset.selector;
+    assetSelectors[11] = IHubConfigurator.haltHub.selector;
     manager.setTargetFunctionRole(address(hubConfigurator), assetSelectors, ASSET_MANAGER_ROLE);
 
     // Set up SPOKE_MANAGER_ROLE permissions
-    bytes4[] memory spokeSelectors = new bytes4[](12);
+    bytes4[] memory spokeSelectors = new bytes4[](11);
     spokeSelectors[0] = IHubConfigurator.addSpoke.selector;
     spokeSelectors[1] = IHubConfigurator.addSpokeToAssets.selector;
     spokeSelectors[2] = IHubConfigurator.updateSpokeActive.selector;
@@ -69,7 +68,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     spokeSelectors[8] = IHubConfigurator.deactivateSpoke.selector;
     spokeSelectors[9] = IHubConfigurator.haltSpoke.selector;
     spokeSelectors[10] = IHubConfigurator.resetSpokeCaps.selector;
-    spokeSelectors[11] = IHubConfigurator.zeroSpokeCaps.selector;
     manager.setTargetFunctionRole(address(hubConfigurator), spokeSelectors, SPOKE_MANAGER_ROLE);
 
     vm.stopPrank();
@@ -133,9 +131,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     );
     assetManagerCalldata.push(
       abi.encodeCall(IHubConfigurator.resetAssetCaps, (address(hub1), underlying))
-    );
-    assetManagerCalldata.push(
-      abi.encodeCall(IHubConfigurator.zeroAssetCaps, (address(hub1), underlying))
     );
     assetManagerCalldata.push(
       abi.encodeCall(IHubConfigurator.deactivateAsset, (address(hub1), underlying))
@@ -214,9 +209,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     );
     spokeManagerCalldata.push(
       abi.encodeCall(IHubConfigurator.resetSpokeCaps, (address(hub1), spokeAddr))
-    );
-    spokeManagerCalldata.push(
-      abi.encodeCall(IHubConfigurator.zeroSpokeCaps, (address(hub1), spokeAddr))
     );
   }
 
@@ -317,15 +309,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
     }
   }
 
-  function test_assetManager_canCall_zeroAssetCaps() public {
-    vm.prank(ASSET_MANAGER);
-    hubConfigurator.zeroAssetCaps(address(hub1), underlying);
-
-    IHub.SpokeConfig memory config = hub1.getSpokeConfig(assetId, spokeAddr);
-    assertEq(config.addCap, 0);
-    assertEq(config.drawCap, 0);
-  }
-
   function test_spokeManager_canCall_addSpoke() public {
     address newSpoke = makeAddr('NEW_SPOKE_TEST');
     IHub.SpokeConfig memory config = IHub.SpokeConfig({
@@ -379,19 +362,6 @@ contract HubConfiguratorGranularAccessControlTest is Base {
   function test_spokeManager_canCall_resetSpokeCaps() public {
     vm.prank(SPOKE_MANAGER);
     hubConfigurator.resetSpokeCaps(address(hub1), spokeAddr);
-
-    for (uint256 i = 0; i < hub1.getAssetCount(); ++i) {
-      if (hub1.isSpokeListed(i, spokeAddr)) {
-        IHub.SpokeConfig memory config = hub1.getSpokeConfig(i, spokeAddr);
-        assertEq(config.addCap, 0);
-        assertEq(config.drawCap, 0);
-      }
-    }
-  }
-
-  function test_spokeManager_canCall_zeroSpokeCaps() public {
-    vm.prank(SPOKE_MANAGER);
-    hubConfigurator.zeroSpokeCaps(address(hub1), spokeAddr);
 
     for (uint256 i = 0; i < hub1.getAssetCount(); ++i) {
       if (hub1.isSpokeListed(i, spokeAddr)) {

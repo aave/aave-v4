@@ -776,72 +776,6 @@ contract HubConfiguratorTest is Base {
     }
   }
 
-  function test_zeroAssetCaps_revertsWith_AccessManagedUnauthorized() public {
-    vm.expectRevert(
-      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
-    );
-    vm.prank(alice);
-    hubConfigurator.zeroAssetCaps(address(hub1), _assetUnderlying);
-  }
-
-  function test_zeroAssetCaps() public {
-    (uint256[] memory addCaps, uint256[] memory drawCaps) = _capsOfAsset(_assetId);
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.zeroAssetCaps(address(hub1), _assetUnderlying);
-
-    for (uint256 i; i < addCaps.length; ++i) {
-      assertTrue(addCaps[i] != 0 || drawCaps[i] != 0, 'caps zero before zeroAssetCaps');
-      _assertCaps(_assetId, hub1.getSpokeAddress(_assetId, i), 0, 0);
-    }
-  }
-
-  function test_zeroAssetCaps_skipsSpokesWithZeroCaps() public {
-    address zeroCapsSpoke = spokeAddresses[0];
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeCaps(address(hub1), _assetUnderlying, zeroCapsSpoke, 0, 0);
-
-    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(_assetId, zeroCapsSpoke);
-    vm.expectCall(
-      address(hub1),
-      abi.encodeCall(IHub.updateSpokeConfig, (_assetId, zeroCapsSpoke, spokeConfig)),
-      0
-    );
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.zeroAssetCaps(address(hub1), _assetUnderlying);
-  }
-
-  function test_zeroAssetCaps_zeroesSingleNonZeroCap() public {
-    address addCapSpoke = spokeAddresses[0];
-    address drawCapSpoke = spokeAddresses[1];
-
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeCaps(address(hub1), _assetUnderlying, addCapSpoke, 100, 0);
-    hubConfigurator.updateSpokeCaps(address(hub1), _assetUnderlying, drawCapSpoke, 0, 200);
-    hubConfigurator.zeroAssetCaps(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    _assertCaps(_assetId, addCapSpoke, 0, 0);
-    _assertCaps(_assetId, drawCapSpoke, 0, 0);
-  }
-
-  function test_zeroAssetCaps_emitsOnlyForNonZeroCaps() public {
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeCaps(address(hub1), _assetUnderlying, spokeAddresses[0], 100, 0);
-    hubConfigurator.updateSpokeCaps(address(hub1), _assetUnderlying, spokeAddresses[1], 0, 200);
-
-    uint256 expectedEvents;
-    for (uint256 i; i < spokeAddresses.length; i++) {
-      expectedEvents += _expectZeroCapsEvents(_assetId, hub1.getSpokeAddress(_assetId, i));
-    }
-    vm.recordLogs();
-    hubConfigurator.zeroAssetCaps(address(hub1), _assetUnderlying);
-    vm.stopPrank();
-
-    assertEq(_hubConfiguratorLogCount(), expectedEvents, 'event count');
-  }
-
   function test_deactivateAsset_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1460,8 +1394,8 @@ contract HubConfiguratorTest is Base {
     HaltAsset,
     HaltSpoke,
     HaltHub,
-    ZeroAssetCaps,
-    ZeroSpokeCaps
+    ResetAssetCaps,
+    ResetSpokeCaps
   }
 
   function test_overlappingBrakes_recoverFromEvents() public {
@@ -1507,11 +1441,11 @@ contract HubConfiguratorTest is Base {
       IHub.SpokeConfig memory config = hub1.getSpokeConfig(ids[i], markets[i]);
       expected[i] = config;
       if (
-        (brake == Brake.ZeroAssetCaps && ids[i] == _assetId) ||
-        (brake == Brake.ZeroSpokeCaps && markets[i] == spoke)
+        (brake == Brake.ResetAssetCaps && ids[i] == _assetId) ||
+        (brake == Brake.ResetSpokeCaps && markets[i] == spoke)
       ) {
-        if (config.addCap == 0 && config.drawCap == 0) continue;
-        expectedEvents += _expectZeroCapsEvents(ids[i], markets[i]);
+        _expectSpokeCapsEvents(ids[i], markets[i], 0, 0);
+        expectedEvents += 2;
         expected[i].addCap = 0;
         expected[i].drawCap = 0;
       } else if (
@@ -1530,9 +1464,9 @@ contract HubConfiguratorTest is Base {
     if (brake == Brake.HaltAsset) hubConfigurator.haltAsset(address(hub1), _assetUnderlying);
     else if (brake == Brake.HaltSpoke) hubConfigurator.haltSpoke(address(hub1), spoke);
     else if (brake == Brake.HaltHub) hubConfigurator.haltHub(address(hub1));
-    else if (brake == Brake.ZeroAssetCaps)
-      hubConfigurator.zeroAssetCaps(address(hub1), _assetUnderlying);
-    else hubConfigurator.zeroSpokeCaps(address(hub1), spoke);
+    else if (brake == Brake.ResetAssetCaps)
+      hubConfigurator.resetAssetCaps(address(hub1), _assetUnderlying);
+    else hubConfigurator.resetSpokeCaps(address(hub1), spoke);
     logs = vm.getRecordedLogs();
     uint256 count;
     for (uint256 i; i < logs.length; ++i) if (logs[i].emitter == address(hubConfigurator)) ++count;
@@ -1638,13 +1572,6 @@ contract HubConfiguratorTest is Base {
     assertEq(found, count, 'SpokeActiveUpdated count');
   }
 
-  function _hubConfiguratorLogCount() internal view returns (uint256 count) {
-    Vm.Log[] memory logs = vm.getRecordedLogs();
-    for (uint256 i; i < logs.length; ++i) {
-      if (logs[i].emitter == address(hubConfigurator)) ++count;
-    }
-  }
-
   function test_resetSpokeCaps_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1686,50 +1613,6 @@ contract HubConfiguratorTest is Base {
       assertEq(spokeConfig.drawCap, 0);
       assertEq(spokeConfig.riskPremiumThreshold, riskPremiumThresholdsPerAsset[assetId]);
     }
-  }
-
-  function test_zeroSpokeCaps_revertsWith_AccessManagedUnauthorized() public {
-    vm.expectRevert(
-      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
-    );
-    vm.prank(alice);
-    hubConfigurator.zeroSpokeCaps(address(hub1), address(spoke3));
-  }
-
-  function test_zeroSpokeCaps() public {
-    address spokeAddress = address(spoke3);
-    (uint256[] memory addCaps, uint256[] memory drawCaps) = _capsOfSpoke(spokeAddress);
-
-    vm.prank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.zeroSpokeCaps(address(hub1), spokeAddress);
-
-    for (uint256 assetId; assetId < addCaps.length; ++assetId) {
-      if (hub1.isSpokeListed(assetId, spokeAddress)) {
-        assertTrue(
-          addCaps[assetId] != 0 || drawCaps[assetId] != 0,
-          'caps zero before zeroSpokeCaps'
-        );
-        _assertCaps(assetId, spokeAddress, 0, 0);
-      }
-    }
-  }
-
-  function test_zeroSpokeCaps_emitsOnlyForNonZeroCaps() public {
-    address spokeAddress = address(spoke3);
-    vm.startPrank(HUB_CONFIGURATOR_ADMIN);
-    hubConfigurator.updateSpokeCaps(address(hub1), _assetUnderlying, spokeAddress, 0, 200);
-
-    uint256 expectedEvents;
-    for (uint256 assetId; assetId < hub1.getAssetCount(); ++assetId) {
-      if (hub1.isSpokeListed(assetId, spokeAddress)) {
-        expectedEvents += _expectZeroCapsEvents(assetId, spokeAddress);
-      }
-    }
-    vm.recordLogs();
-    hubConfigurator.zeroSpokeCaps(address(hub1), spokeAddress);
-    vm.stopPrank();
-
-    assertEq(_hubConfiguratorLogCount(), expectedEvents, 'event count');
   }
 
   function test_updateInterestRateData_revertsWith_AccessManagedUnauthorized() public {
@@ -1830,7 +1713,7 @@ contract HubConfiguratorTest is Base {
     assertFalse(hub1.isUnderlyingListed(unlisted));
     IHub.SpokeConfig memory spokeConfig;
 
-    bytes[] memory calls = new bytes[](17);
+    bytes[] memory calls = new bytes[](16);
     calls[0] = abi.encodeCall(IHubConfigurator.updateLiquidityFee, (address(hub1), unlisted, 1));
     calls[1] = abi.encodeCall(
       IHubConfigurator.updateFeeReceiver,
@@ -1853,34 +1736,33 @@ contract HubConfiguratorTest is Base {
       (address(hub1), unlisted, _encodedIrData)
     );
     calls[6] = abi.encodeCall(IHubConfigurator.resetAssetCaps, (address(hub1), unlisted));
-    calls[7] = abi.encodeCall(IHubConfigurator.zeroAssetCaps, (address(hub1), unlisted));
-    calls[8] = abi.encodeCall(IHubConfigurator.deactivateAsset, (address(hub1), unlisted));
-    calls[9] = abi.encodeCall(IHubConfigurator.haltAsset, (address(hub1), unlisted));
-    calls[10] = abi.encodeCall(
+    calls[7] = abi.encodeCall(IHubConfigurator.deactivateAsset, (address(hub1), unlisted));
+    calls[8] = abi.encodeCall(IHubConfigurator.haltAsset, (address(hub1), unlisted));
+    calls[9] = abi.encodeCall(
       IHubConfigurator.addSpoke,
       (address(hub1), makeAddr('newSpoke'), unlisted, spokeConfig)
     );
-    calls[11] = abi.encodeCall(
+    calls[10] = abi.encodeCall(
       IHubConfigurator.updateSpokeActive,
       (address(hub1), unlisted, spoke, false)
     );
-    calls[12] = abi.encodeCall(
+    calls[11] = abi.encodeCall(
       IHubConfigurator.updateSpokeHalted,
       (address(hub1), unlisted, spoke, true)
     );
-    calls[13] = abi.encodeCall(
+    calls[12] = abi.encodeCall(
       IHubConfigurator.updateSpokeAddCap,
       (address(hub1), unlisted, spoke, 1)
     );
-    calls[14] = abi.encodeCall(
+    calls[13] = abi.encodeCall(
       IHubConfigurator.updateSpokeDrawCap,
       (address(hub1), unlisted, spoke, 1)
     );
-    calls[15] = abi.encodeCall(
+    calls[14] = abi.encodeCall(
       IHubConfigurator.updateSpokeRiskPremiumThreshold,
       (address(hub1), unlisted, spoke, 1)
     );
-    calls[16] = abi.encodeCall(
+    calls[15] = abi.encodeCall(
       IHubConfigurator.updateSpokeCaps,
       (address(hub1), unlisted, spoke, 1, 1)
     );
@@ -2077,37 +1959,6 @@ contract HubConfiguratorTest is Base {
     );
   }
 
-  /// @dev Expects an event for each cap that is not zero yet and returns how many. Reads the old values from
-  /// the current hub state, so call before the configurator call.
-  function _expectZeroCapsEvents(uint256 assetId, address spoke_) internal returns (uint256 count) {
-    IHub.SpokeConfig memory oldConfig = hub1.getSpokeConfig(assetId, spoke_);
-    address underlying = _hub1Underlying(assetId);
-    if (oldConfig.addCap != 0) {
-      vm.expectEmit(address(hubConfigurator));
-      emit IHubConfigurator.SpokeAddCapUpdated(
-        address(hub1),
-        underlying,
-        assetId,
-        spoke_,
-        oldConfig.addCap,
-        0
-      );
-      ++count;
-    }
-    if (oldConfig.drawCap != 0) {
-      vm.expectEmit(address(hubConfigurator));
-      emit IHubConfigurator.SpokeDrawCapUpdated(
-        address(hub1),
-        underlying,
-        assetId,
-        spoke_,
-        oldConfig.drawCap,
-        0
-      );
-      ++count;
-    }
-  }
-
   /// @dev Reads the old value from the current hub state, so call before the configurator call.
   function _expectSpokeActiveEvent(uint256 assetId, address spoke_, bool newActive) internal {
     address underlying = _hub1Underlying(assetId);
@@ -2198,49 +2049,5 @@ contract HubConfiguratorTest is Base {
         caller != HUB_ADMIN &&
         caller != _getProxyAdminAddress(address(hubConfigurator))
     );
-  }
-
-  /// @dev Returns the caps of every Spoke of `assetId` on hub1, in Hub order.
-  function _capsOfAsset(
-    uint256 assetId
-  ) internal view returns (uint256[] memory addCaps, uint256[] memory drawCaps) {
-    uint256 spokeCount = hub1.getSpokeCount(assetId);
-    addCaps = new uint256[](spokeCount);
-    drawCaps = new uint256[](spokeCount);
-    for (uint256 i; i < spokeCount; ++i) {
-      IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(
-        assetId,
-        hub1.getSpokeAddress(assetId, i)
-      );
-      addCaps[i] = spokeConfig.addCap;
-      drawCaps[i] = spokeConfig.drawCap;
-    }
-  }
-
-  /// @dev Returns the caps of `spokeAddress` on hub1, indexed by asset identifier, with zero for unlisted assets.
-  function _capsOfSpoke(
-    address spokeAddress
-  ) internal view returns (uint256[] memory addCaps, uint256[] memory drawCaps) {
-    uint256 assetCount = hub1.getAssetCount();
-    addCaps = new uint256[](assetCount);
-    drawCaps = new uint256[](assetCount);
-    for (uint256 assetId; assetId < assetCount; ++assetId) {
-      if (hub1.isSpokeListed(assetId, spokeAddress)) {
-        IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(assetId, spokeAddress);
-        addCaps[assetId] = spokeConfig.addCap;
-        drawCaps[assetId] = spokeConfig.drawCap;
-      }
-    }
-  }
-
-  function _assertCaps(
-    uint256 assetId,
-    address spokeAddress,
-    uint256 addCap,
-    uint256 drawCap
-  ) internal view {
-    IHub.SpokeConfig memory spokeConfig = hub1.getSpokeConfig(assetId, spokeAddress);
-    assertEq(spokeConfig.addCap, addCap, 'add cap');
-    assertEq(spokeConfig.drawCap, drawCap, 'draw cap');
   }
 }

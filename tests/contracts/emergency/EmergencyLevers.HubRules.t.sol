@@ -12,8 +12,6 @@ contract EmergencyLeversHubRulesTest is Base {
     HaltAsset,
     HaltSpoke,
     HaltHub,
-    ZeroAssetCaps,
-    ZeroSpokeCaps,
     DeactivateAsset,
     DeactivateSpoke,
     DaoHalt,
@@ -68,7 +66,7 @@ contract EmergencyLeversHubRulesTest is Base {
     Report report;
   }
 
-  uint8 internal constant ACTION_COUNT = 16;
+  uint8 internal constant ACTION_COUNT = 14;
   uint256 internal constant MAX_STATES = 4096;
   uint256 internal constant STATE_TABLE_SIZE = 16384;
   uint256 internal constant MAX_FINDINGS = 128;
@@ -514,12 +512,6 @@ contract EmergencyLeversHubRulesTest is Base {
       return abi.encodeCall(IHubConfigurator.haltSpoke, (hub, targetSpoke));
     }
     if (action == Action.HaltHub) return abi.encodeCall(IHubConfigurator.haltHub, (hub));
-    if (action == Action.ZeroAssetCaps) {
-      return abi.encodeCall(IHubConfigurator.zeroAssetCaps, (hub, targetAsset));
-    }
-    if (action == Action.ZeroSpokeCaps) {
-      return abi.encodeCall(IHubConfigurator.zeroSpokeCaps, (hub, targetSpoke));
-    }
     if (action == Action.DeactivateAsset) {
       return abi.encodeCall(IHubConfigurator.deactivateAsset, (hub, targetAsset));
     }
@@ -572,13 +564,11 @@ contract EmergencyLeversHubRulesTest is Base {
   function _inScope(Action action, uint256 i) internal view returns (bool) {
     if (
       action == Action.HaltAsset ||
-      action == Action.ZeroAssetCaps ||
       action == Action.DeactivateAsset ||
       action == Action.DaoResetAssetCaps
     ) return _pairs[i].underlying == targetAsset;
     if (
       action == Action.HaltSpoke ||
-      action == Action.ZeroSpokeCaps ||
       action == Action.DeactivateSpoke ||
       action == Action.DaoResetSpokeCaps
     ) return _pairs[i].spoke == targetSpoke;
@@ -738,8 +728,6 @@ contract EmergencyLeversHubRulesTest is Base {
         string('haltAsset'),
         'haltSpoke',
         'haltHub',
-        'zeroAssetCaps',
-        'zeroSpokeCaps',
         'deactivateAsset',
         'deactivateSpoke',
         'updateSpokeHalted(true)',
