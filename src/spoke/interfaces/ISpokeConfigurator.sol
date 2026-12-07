@@ -526,63 +526,47 @@ interface ISpokeConfigurator {
 
   /// @notice Pauses a reserve and records `mask` as holding the paused flag, per `BulkLeversMap.brake`.
   /// @param spoke The address of the Spoke.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
+  /// @param reserveId The identifier of the reserve.
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `SPOKE_MASK`.
-  function holdPaused(address spoke, address hub, address underlying, uint8 mask) external;
+  function holdPaused(address spoke, uint256 reserveId, uint8 mask) external;
 
   /// @notice Releases the hold of `mask` on the paused flag of a reserve, and unpauses the reserve once no bulk
   /// lever holds it.
   /// @param spoke The address of the Spoke.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
+  /// @param reserveId The identifier of the reserve.
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `SPOKE_MASK`.
-  function releasePaused(address spoke, address hub, address underlying, uint8 mask) external;
+  function releasePaused(address spoke, uint256 reserveId, uint8 mask) external;
 
   /// @notice Freezes a reserve, zeroes its collateral factor and records `mask` as holding both, per
   /// `BulkLeversMap.brake`.
   /// @dev Unlike `freezeReserve`, does not revert if the reserve is already frozen with a zero collateral factor.
   /// @param spoke The address of the Spoke.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
+  /// @param reserveId The identifier of the reserve.
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function holdFrozen(address spoke, address hub, address underlying, uint8 mask) external;
+  function holdFrozen(address spoke, uint256 reserveId, uint8 mask) external;
 
   /// @notice Releases the hold of `mask` on the frozen flag of a reserve, and unfreezes the reserve once no bulk
   /// lever holds it.
   /// @dev Does not restore the collateral factor; see `releaseZeroCollateralFactor`.
   /// @param spoke The address of the Spoke.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
+  /// @param reserveId The identifier of the reserve.
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function releaseFrozen(address spoke, address hub, address underlying, uint8 mask) external;
+  function releaseFrozen(address spoke, uint256 reserveId, uint8 mask) external;
 
   /// @notice Zeroes the collateral factor of a reserve, saving the previous config, and records `mask` as holding
   /// it at zero, per `BulkLeversMap.brake`.
   /// @param spoke The address of the Spoke.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
+  /// @param reserveId The identifier of the reserve.
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function holdZeroCollateralFactor(
-    address spoke,
-    address hub,
-    address underlying,
-    uint8 mask
-  ) external;
+  function holdZeroCollateralFactor(address spoke, uint256 reserveId, uint8 mask) external;
 
   /// @notice Releases the hold of `mask` on the zero collateral factor of a reserve, and re-adds the saved config
   /// once no lever holds it, if the latest config is still the zero config a lever added.
   /// @dev Does nothing while the reserve is paused or a bulk lever holds it frozen, so a later call can restore it.
   /// @param spoke The address of the Spoke.
-  /// @param hub The address of the Hub.
-  /// @param underlying The address of the underlying asset.
+  /// @param reserveId The identifier of the reserve.
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function releaseZeroCollateralFactor(
-    address spoke,
-    address hub,
-    address underlying,
-    uint8 mask
-  ) external;
+  function releaseZeroCollateralFactor(address spoke, uint256 reserveId, uint8 mask) external;
 
   /// @notice Zeroes the collateral factor of a reserve without freezing it.
   /// @dev Saves the previous config for `restoreCollateralFactor`. Bulk releases leave it at zero, also when a bulk

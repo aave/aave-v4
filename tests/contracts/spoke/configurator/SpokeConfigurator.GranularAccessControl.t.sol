@@ -213,25 +213,25 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     reserveManagerCalldata.push(
       abi.encodeCall(
         ISpokeConfigurator.holdPaused,
-        (spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK)
+        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
       )
     );
     reserveManagerCalldata.push(
       abi.encodeCall(
         ISpokeConfigurator.releasePaused,
-        (spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK)
+        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
       )
     );
     reserveManagerCalldata.push(
       abi.encodeCall(
         ISpokeConfigurator.holdFrozen,
-        (spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK)
+        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
       )
     );
     reserveManagerCalldata.push(
       abi.encodeCall(
         ISpokeConfigurator.releaseFrozen,
-        (spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK)
+        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
       )
     );
     reserveManagerCalldata.push(
@@ -243,13 +243,13 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     reserveManagerCalldata.push(
       abi.encodeCall(
         ISpokeConfigurator.holdZeroCollateralFactor,
-        (spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK)
+        (spokeAddr, reserveId, BulkLeversMap.ASSET_MASK)
       )
     );
     reserveManagerCalldata.push(
       abi.encodeCall(
         ISpokeConfigurator.releaseZeroCollateralFactor,
-        (spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK)
+        (spokeAddr, reserveId, BulkLeversMap.ASSET_MASK)
       )
     );
     reserveManagerCalldata.push(
@@ -485,7 +485,7 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
 
   function test_reserveManager_canCall_holdFrozen() public {
     vm.prank(RESERVE_MANAGER);
-    spokeConfigurator.holdFrozen(spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.holdFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
 
     assertTrue(spoke.getReserveConfig(reserveId).frozen);
     (bool frozenByFreezeAsset, ) = spokeConfigurator.getFrozenByBulkLevers(
@@ -498,8 +498,8 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
 
   function test_reserveManager_canCall_releaseFrozen() public {
     vm.startPrank(RESERVE_MANAGER);
-    spokeConfigurator.holdFrozen(spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK);
-    spokeConfigurator.releaseFrozen(spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.holdFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.releaseFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
     vm.stopPrank();
 
     assertFalse(spoke.getReserveConfig(reserveId).frozen);
@@ -507,12 +507,7 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
 
   function test_reserveManager_canCall_holdZeroCollateralFactor() public {
     vm.prank(RESERVE_MANAGER);
-    spokeConfigurator.holdZeroCollateralFactor(
-      spokeAddr,
-      hubAddr,
-      underlying,
-      BulkLeversMap.ASSET_MASK
-    );
+    spokeConfigurator.holdZeroCollateralFactor(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
 
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, 0);
     (, bool byAsset, , ) = spokeConfigurator.getSavedCollateralFactor(
@@ -526,18 +521,8 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
   function test_reserveManager_canCall_releaseZeroCollateralFactor() public {
     uint256 collateralFactor = _getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor;
     vm.startPrank(RESERVE_MANAGER);
-    spokeConfigurator.holdZeroCollateralFactor(
-      spokeAddr,
-      hubAddr,
-      underlying,
-      BulkLeversMap.ASSET_MASK
-    );
-    spokeConfigurator.releaseZeroCollateralFactor(
-      spokeAddr,
-      hubAddr,
-      underlying,
-      BulkLeversMap.ASSET_MASK
-    );
+    spokeConfigurator.holdZeroCollateralFactor(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.releaseZeroCollateralFactor(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
     vm.stopPrank();
 
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, collateralFactor);
@@ -545,7 +530,7 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
 
   function test_reserveManager_canCall_holdPaused() public {
     vm.prank(RESERVE_MANAGER);
-    spokeConfigurator.holdPaused(spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK);
+    spokeConfigurator.holdPaused(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
 
     assertTrue(spoke.getReserveConfig(reserveId).paused);
     assertTrue(spokeConfigurator.getPausedByBulkLevers(spokeAddr, hubAddr, underlying));
@@ -553,8 +538,8 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
 
   function test_reserveManager_canCall_releasePaused() public {
     vm.startPrank(RESERVE_MANAGER);
-    spokeConfigurator.holdPaused(spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK);
-    spokeConfigurator.releasePaused(spokeAddr, hubAddr, underlying, BulkLeversMap.SPOKE_MASK);
+    spokeConfigurator.holdPaused(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
+    spokeConfigurator.releasePaused(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
     vm.stopPrank();
 
     assertFalse(spoke.getReserveConfig(reserveId).paused);

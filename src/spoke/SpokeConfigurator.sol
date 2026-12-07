@@ -475,20 +475,15 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   }
 
   /// @inheritdoc ISpokeConfigurator
-  function holdPaused(
-    address spoke,
-    address hub,
-    address underlying,
-    uint8 mask
-  ) external restricted {
+  function holdPaused(address spoke, uint256 reserveId, uint8 mask) external restricted {
     require(mask == BulkLeversMap.SPOKE_MASK, InvalidBulkLeverMask());
-    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    ReserveKey memory key = _getReserveKey(spoke, reserveId);
     ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
     bool pausedUpdated = !reserveConfig.paused;
     if (pausedUpdated) {
       reserveConfig.paused = true;
       key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
-      emit ReservePausedUpdated(spoke, hub, underlying, key.reserveId, false, true);
+      emit ReservePausedUpdated(spoke, key.hub, key.underlying, key.reserveId, false, true);
     }
     _pausedByBulkLevers[spoke][key.reserveId] = BulkLeversMap.brake(
       _pausedByBulkLevers[spoke][key.reserveId],
@@ -498,14 +493,9 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   }
 
   /// @inheritdoc ISpokeConfigurator
-  function releasePaused(
-    address spoke,
-    address hub,
-    address underlying,
-    uint8 mask
-  ) external restricted {
+  function releasePaused(address spoke, uint256 reserveId, uint8 mask) external restricted {
     require(mask == BulkLeversMap.SPOKE_MASK, InvalidBulkLeverMask());
-    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    ReserveKey memory key = _getReserveKey(spoke, reserveId);
     (uint8 bulkLevers, bool released) = BulkLeversMap.release(
       _pausedByBulkLevers[spoke][key.reserveId],
       mask
@@ -518,19 +508,14 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     if (reserveConfig.paused) {
       reserveConfig.paused = false;
       key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
-      emit ReservePausedUpdated(spoke, hub, underlying, key.reserveId, true, false);
+      emit ReservePausedUpdated(spoke, key.hub, key.underlying, key.reserveId, true, false);
     }
   }
 
   /// @inheritdoc ISpokeConfigurator
-  function holdFrozen(
-    address spoke,
-    address hub,
-    address underlying,
-    uint8 mask
-  ) external restricted {
+  function holdFrozen(address spoke, uint256 reserveId, uint8 mask) external restricted {
     _validateAssetOrSpokeMask(mask);
-    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    ReserveKey memory key = _getReserveKey(spoke, reserveId);
     (bool frozenUpdated, ) = _freezeReserve(key, mask);
     _frozenByBulkLevers[spoke][key.reserveId] = BulkLeversMap.brake(
       _frozenByBulkLevers[spoke][key.reserveId],
@@ -540,14 +525,9 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   }
 
   /// @inheritdoc ISpokeConfigurator
-  function releaseFrozen(
-    address spoke,
-    address hub,
-    address underlying,
-    uint8 mask
-  ) external restricted {
+  function releaseFrozen(address spoke, uint256 reserveId, uint8 mask) external restricted {
     _validateAssetOrSpokeMask(mask);
-    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    ReserveKey memory key = _getReserveKey(spoke, reserveId);
     (uint8 bulkLevers, bool released) = BulkLeversMap.release(
       _frozenByBulkLevers[spoke][key.reserveId],
       mask
@@ -561,23 +541,21 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
   /// @inheritdoc ISpokeConfigurator
   function holdZeroCollateralFactor(
     address spoke,
-    address hub,
-    address underlying,
+    uint256 reserveId,
     uint8 mask
   ) external restricted {
     _validateAssetOrSpokeMask(mask);
-    _zeroCollateralFactor(_resolveReserveKey(spoke, hub, underlying), mask);
+    _zeroCollateralFactor(_getReserveKey(spoke, reserveId), mask);
   }
 
   /// @inheritdoc ISpokeConfigurator
   function releaseZeroCollateralFactor(
     address spoke,
-    address hub,
-    address underlying,
+    uint256 reserveId,
     uint8 mask
   ) external restricted {
     _validateAssetOrSpokeMask(mask);
-    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    ReserveKey memory key = _getReserveKey(spoke, reserveId);
     SavedCollateralFactor memory saved = _savedCollateralFactor[spoke][key.reserveId];
     if (
       !BulkLeversMap.isHeld(saved.levers, mask) ||
@@ -926,6 +904,20 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
         hub: hub,
         underlying: underlying,
         reserveId: ISpoke(spoke).getReserveId(hub, IHubBase(hub).getAssetId(underlying))
+      });
+  }
+
+  function _getReserveKey(
+    address spoke,
+    uint256 reserveId
+  ) internal view returns (ReserveKey memory) {
+    ISpoke.Reserve memory reserve = ISpoke(spoke).getReserve(reserveId);
+    return
+      ReserveKey({
+        spoke: ISpoke(spoke),
+        hub: address(reserve.hub),
+        underlying: reserve.underlying,
+        reserveId: reserveId
       });
   }
 

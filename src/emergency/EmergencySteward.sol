@@ -29,13 +29,7 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
   function pauseAllReserves(address spoke) external restricted {
     uint256 reserveCount = ISpoke(spoke).getReserveCount();
     for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
-      (address hub, address underlying) = _getReserveAddresses(ISpoke(spoke), reserveId);
-      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdPaused(
-        spoke,
-        hub,
-        underlying,
-        BulkLeversMap.SPOKE_MASK
-      );
+      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdPaused(spoke, reserveId, BulkLeversMap.SPOKE_MASK);
     }
   }
 
@@ -43,17 +37,10 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
   function pauseAllReservesAndZeroCF(address spoke) external restricted {
     uint256 reserveCount = ISpoke(spoke).getReserveCount();
     for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
-      (address hub, address underlying) = _getReserveAddresses(ISpoke(spoke), reserveId);
-      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdPaused(
-        spoke,
-        hub,
-        underlying,
-        BulkLeversMap.SPOKE_MASK
-      );
+      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdPaused(spoke, reserveId, BulkLeversMap.SPOKE_MASK);
       ISpokeConfigurator(SPOKE_CONFIGURATOR).holdZeroCollateralFactor(
         spoke,
-        hub,
-        underlying,
+        reserveId,
         BulkLeversMap.SPOKE_MASK
       );
     }
@@ -63,11 +50,9 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
   function unpauseAllReserves(address spoke) external restricted {
     uint256 reserveCount = ISpoke(spoke).getReserveCount();
     for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
-      (address hub, address underlying) = _getReserveAddresses(ISpoke(spoke), reserveId);
       ISpokeConfigurator(SPOKE_CONFIGURATOR).releasePaused(
         spoke,
-        hub,
-        underlying,
+        reserveId,
         BulkLeversMap.SPOKE_MASK
       );
     }
@@ -77,13 +62,7 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
   function freezeSpoke(address spoke) external restricted {
     uint256 reserveCount = ISpoke(spoke).getReserveCount();
     for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
-      (address hub, address underlying) = _getReserveAddresses(ISpoke(spoke), reserveId);
-      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdFrozen(
-        spoke,
-        hub,
-        underlying,
-        BulkLeversMap.SPOKE_MASK
-      );
+      ISpokeConfigurator(SPOKE_CONFIGURATOR).holdFrozen(spoke, reserveId, BulkLeversMap.SPOKE_MASK);
     }
   }
 
@@ -91,11 +70,9 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
   function unfreezeSpoke(address spoke) external restricted {
     uint256 reserveCount = ISpoke(spoke).getReserveCount();
     for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
-      (address hub, address underlying) = _getReserveAddresses(ISpoke(spoke), reserveId);
       ISpokeConfigurator(SPOKE_CONFIGURATOR).releaseFrozen(
         spoke,
-        hub,
-        underlying,
+        reserveId,
         BulkLeversMap.SPOKE_MASK
       );
     }
@@ -105,11 +82,9 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
   function restoreSpokeCollateralFactor(address spoke) external restricted {
     uint256 reserveCount = ISpoke(spoke).getReserveCount();
     for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
-      (address hub, address underlying) = _getReserveAddresses(ISpoke(spoke), reserveId);
       ISpokeConfigurator(SPOKE_CONFIGURATOR).releaseZeroCollateralFactor(
         spoke,
-        hub,
-        underlying,
+        reserveId,
         BulkLeversMap.SPOKE_MASK
       );
     }
@@ -122,11 +97,11 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     uint256 spokeCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokeCount; ++i) {
       address spoke = targetHub.getSpokeAddress(assetId, i);
-      if (_isReserveListed(ISpoke(spoke), hub, assetId)) {
+      (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
+      if (listed) {
         ISpokeConfigurator(SPOKE_CONFIGURATOR).holdFrozen(
           spoke,
-          hub,
-          underlying,
+          reserveId,
           BulkLeversMap.ASSET_MASK
         );
       }
@@ -140,11 +115,11 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     uint256 spokeCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokeCount; ++i) {
       address spoke = targetHub.getSpokeAddress(assetId, i);
-      if (_isReserveListed(ISpoke(spoke), hub, assetId)) {
+      (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
+      if (listed) {
         ISpokeConfigurator(SPOKE_CONFIGURATOR).releaseFrozen(
           spoke,
-          hub,
-          underlying,
+          reserveId,
           BulkLeversMap.ASSET_MASK
         );
       }
@@ -158,11 +133,11 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     uint256 spokeCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokeCount; ++i) {
       address spoke = targetHub.getSpokeAddress(assetId, i);
-      if (_isReserveListed(ISpoke(spoke), hub, assetId)) {
+      (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
+      if (listed) {
         ISpokeConfigurator(SPOKE_CONFIGURATOR).holdZeroCollateralFactor(
           spoke,
-          hub,
-          underlying,
+          reserveId,
           BulkLeversMap.ASSET_MASK
         );
       }
@@ -176,11 +151,11 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     uint256 spokeCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokeCount; ++i) {
       address spoke = targetHub.getSpokeAddress(assetId, i);
-      if (_isReserveListed(ISpoke(spoke), hub, assetId)) {
+      (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
+      if (listed) {
         ISpokeConfigurator(SPOKE_CONFIGURATOR).releaseZeroCollateralFactor(
           spoke,
-          hub,
-          underlying,
+          reserveId,
           BulkLeversMap.ASSET_MASK
         );
       }
@@ -194,35 +169,28 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     uint256 spokeCount = targetHub.getSpokeCount(assetId);
     for (uint256 i = 0; i < spokeCount; ++i) {
       address spoke = targetHub.getSpokeAddress(assetId, i);
-      if (_isReserveListed(ISpoke(spoke), hub, assetId)) {
+      (bool listed, ) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
+      if (listed) {
         ISpokeConfigurator(SPOKE_CONFIGURATOR).disableBorrowing(spoke, hub, underlying);
       }
     }
   }
 
-  function _getReserveAddresses(
-    ISpoke spoke,
-    uint256 reserveId
-  ) internal view returns (address, address) {
-    ISpoke.Reserve memory reserve = spoke.getReserve(reserveId);
-    return (address(reserve.hub), reserve.underlying);
-  }
-
   /// @dev Returns false if the Spoke has no reserve for the asset or does not implement `getReserveId`. Bubbles up
   /// any other revert.
-  function _isReserveListed(
+  function _tryGetReserveId(
     ISpoke spoke,
     address hub,
     uint256 assetId
-  ) internal view returns (bool) {
-    try spoke.getReserveId(hub, assetId) {
-      return true;
+  ) internal view returns (bool, uint256) {
+    try spoke.getReserveId(hub, assetId) returns (uint256 reserveId) {
+      return (true, reserveId);
     } catch (bytes memory reason) {
       if (
         reason.length == 0 ||
         (reason.length == 4 && bytes4(reason) == ISpoke.ReserveNotListed.selector)
       ) {
-        return false;
+        return (false, 0);
       }
       assembly ('memory-safe') {
         revert(add(reason, 32), mload(reason))

@@ -290,12 +290,7 @@ contract SpokeEngineTest is BaseConfigEngineTest {
   {
     uint256 reserveId = _getReserveId(0, TOKEN_WETH);
     vm.prank(ADMIN);
-    spokeConfigurator.holdFrozen(
-      address(spoke1()),
-      address(hub1()),
-      address(weth),
-      BulkLeversMap.ASSET_MASK
-    );
+    spokeConfigurator.holdFrozen(address(spoke1()), reserveId, BulkLeversMap.ASSET_MASK);
     assertTrue(spoke1().getReserveConfig(reserveId).frozen);
     uint32 latestKeyBefore = spoke1().getReserve(reserveId).dynamicConfigKey;
     (uint32 savedKeyBefore, , , ) = spokeConfigurator.getSavedCollateralFactor(
@@ -347,16 +342,10 @@ contract SpokeEngineTest is BaseConfigEngineTest {
     assertFalse(frozenByFreezeSpoke);
 
     vm.startPrank(ADMIN);
-    spokeConfigurator.releaseFrozen(
-      address(spoke1()),
-      address(hub1()),
-      address(weth),
-      BulkLeversMap.ASSET_MASK
-    );
+    spokeConfigurator.releaseFrozen(address(spoke1()), reserveId, BulkLeversMap.ASSET_MASK);
     spokeConfigurator.releaseZeroCollateralFactor(
       address(spoke1()),
-      address(hub1()),
-      address(weth),
+      reserveId,
       BulkLeversMap.ASSET_MASK
     );
     vm.stopPrank();

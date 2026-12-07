@@ -1112,7 +1112,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     _assertSavedCollateralFactor(spoke, reserveId, savedKey, true, false, false);
 
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    spokeConfigurator.releaseFrozen(spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.releaseFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
     _releaseZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
     assertFalse(spoke.getReserveConfig(reserveId).frozen);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
@@ -1127,7 +1127,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, 0);
 
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    spokeConfigurator.releaseFrozen(spokeAddr, hubAddr, underlying, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.releaseFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
     _releaseZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
 
     assertTrue(spoke.getReserveConfig(reserveId).frozen);
@@ -1383,21 +1383,18 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
   }
 
   function _holdZeroCollateralFactor(uint256 id, uint8 mask) internal {
-    (address hub, address asset) = _reserveAddresses(id);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    spokeConfigurator.holdZeroCollateralFactor(spokeAddr, hub, asset, mask);
+    spokeConfigurator.holdZeroCollateralFactor(spokeAddr, id, mask);
   }
 
   function _releaseZeroCollateralFactor(uint256 id, uint8 mask) internal {
-    (address hub, address asset) = _reserveAddresses(id);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    spokeConfigurator.releaseZeroCollateralFactor(spokeAddr, hub, asset, mask);
+    spokeConfigurator.releaseZeroCollateralFactor(spokeAddr, id, mask);
   }
 
   function _holdFrozen(uint256 id, uint8 mask) internal {
-    (address hub, address asset) = _reserveAddresses(id);
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-    spokeConfigurator.holdFrozen(spokeAddr, hub, asset, mask);
+    spokeConfigurator.holdFrozen(spokeAddr, id, mask);
   }
 
   function _restoreCollateralFactor(uint256 id) internal returns (uint32) {

@@ -1080,6 +1080,56 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldDaiConfig);
   }
 
+  function test_spokeLevers_withUnavailableHub() public {
+    (IHub hub2, ) = _hub2Fixture();
+    vm.startPrank(ADMIN);
+    spoke.addReserve(
+      address(hub2),
+      daiAssetId,
+      _deployMockPriceFeed(spoke, 1e8),
+      _getDefaultReserveConfig(20_00),
+      ISpoke.DynamicReserveConfig({
+        collateralFactor: 78_00,
+        maxLiquidationBonus: 100_00,
+        liquidationFee: 0
+      })
+    );
+    vm.stopPrank();
+    uint256 reserveCount = spoke.getReserveCount();
+    ISpoke.DynamicReserveConfig[] memory oldConfigs = new ISpoke.DynamicReserveConfig[](
+      reserveCount
+    );
+    for (uint256 id; id < reserveCount; ++id) {
+      oldConfigs[id] = _getLatestDynamicReserveConfig(spoke, id);
+    }
+    bytes memory hubDown = bytes('hub down');
+    vm.mockCallRevert(address(hub2), bytes(''), hubDown);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.expectRevert(hubDown);
+    spokeConfigurator.pauseReserve(spokeAddr, address(hub2), address(tokenList.dai));
+
+    emergencySteward.freezeSpoke(spokeAddr);
+    _assertSpokeReserves(false, true, true, oldConfigs);
+    emergencySteward.unfreezeSpoke(spokeAddr);
+    _assertSpokeReserves(false, false, true, oldConfigs);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    _assertSpokeReserves(false, false, false, oldConfigs);
+
+    emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
+    _assertSpokeReserves(true, false, true, oldConfigs);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    _assertSpokeReserves(false, false, true, oldConfigs);
+    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    _assertSpokeReserves(false, false, false, oldConfigs);
+
+    emergencySteward.pauseAllReserves(spokeAddr);
+    _assertSpokeReserves(true, false, false, oldConfigs);
+    emergencySteward.unpauseAllReserves(spokeAddr);
+    vm.stopPrank();
+    _assertSpokeReserves(false, false, false, oldConfigs);
+  }
+
   function test_zeroAssetCollateralFactor_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1473,6 +1523,24 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
   function _assertOnlyReserveFrozen(uint256 frozenId) internal view {
     for (uint256 id; id < spoke.getReserveCount(); ++id) {
       assertEq(spoke.getReserveConfig(id).frozen, id == frozenId);
+    }
+  }
+
+  function _assertSpokeReserves(
+    bool paused,
+    bool frozen,
+    bool zeroCollateralFactor,
+    ISpoke.DynamicReserveConfig[] memory oldConfigs
+  ) internal view {
+    for (uint256 id; id < oldConfigs.length; ++id) {
+      ISpoke.ReserveConfig memory config = spoke.getReserveConfig(id);
+      assertEq(config.paused, paused, 'paused');
+      assertEq(config.frozen, frozen, 'frozen');
+      if (zeroCollateralFactor) {
+        assertEq(_getLatestDynamicReserveConfig(spoke, id).collateralFactor, 0);
+      } else {
+        assertEq(_getLatestDynamicReserveConfig(spoke, id), oldConfigs[id]);
+      }
     }
   }
 
