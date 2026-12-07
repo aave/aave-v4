@@ -8,12 +8,17 @@ import {IHubBase} from 'src/hub/interfaces/IHubBase.sol';
 import {IAaveOracle} from 'src/spoke/interfaces/IAaveOracle.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 import {ISpokeConfigurator} from 'src/spoke/interfaces/ISpokeConfigurator.sol';
+import {SpokeConfiguratorStorage} from 'src/spoke/SpokeConfiguratorStorage.sol';
 
 /// @title SpokeConfigurator
 /// @author Aave Labs
 /// @notice Handles administrative functions on the Spoke.
 /// @dev Must be granted permission by the Spoke.
-abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigurator {
+abstract contract SpokeConfigurator is
+  SpokeConfiguratorStorage,
+  AccessManagedUpgradeable,
+  ISpokeConfigurator
+{
   using SafeCast for uint256;
 
   /// @dev Identifies a reserve by both its addresses and its resolved identifier.
@@ -23,27 +28,6 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address underlying;
     uint256 reserveId;
   }
-
-  /// @dev Dynamic config key saved the last time the collateral factor went to zero, packed with the levers holding
-  /// the collateral factor at zero as a `BulkLeversMap` bitmap.
-  struct SavedCollateralFactor {
-    uint32 dynamicConfigKey;
-    uint8 levers;
-  }
-
-  /// @dev Map of Spoke addresses and reserve identifiers to the saved collateral factor.
-  mapping(address spoke => mapping(uint256 reserveId => SavedCollateralFactor))
-    internal _savedCollateralFactor;
-
-  /// @dev Map of Spoke addresses and reserve identifiers to the bulk levers holding the frozen flag, as a
-  /// `BulkLeversMap` bitmap.
-  mapping(address spoke => mapping(uint256 reserveId => uint8 bulkLevers))
-    internal _frozenByBulkLevers;
-
-  /// @dev Map of Spoke addresses and reserve identifiers to the bulk levers holding the paused flag, as a
-  /// `BulkLeversMap` bitmap.
-  mapping(address spoke => mapping(uint256 reserveId => uint8 bulkLevers))
-    internal _pausedByBulkLevers;
 
   /// @dev To be overridden by the inheriting SpokeConfigurator instance contract.
   function initialize(address authority) external virtual;
