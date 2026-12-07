@@ -51,6 +51,7 @@ interface IHubConfigurator {
   );
 
   /// @notice Emitted when the interest rate data of an asset is updated.
+  /// @dev Data from a strategy that does not implement `getInterestRateData` is empty.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   /// @param assetId The identifier of the asset.
@@ -232,7 +233,6 @@ interface IHubConfigurator {
   ) external;
 
   /// @notice Updates the interest rate strategy of an asset on a specified Hub.
-  /// @dev Both the current and the new strategy must implement `IAssetInterestRateStrategy`.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   /// @param irStrategy The new interest rate strategy.
@@ -378,7 +378,6 @@ interface IHubConfigurator {
   function resetSpokeCaps(address hub, address spoke) external;
 
   /// @notice Updates the interest rate data for an asset.
-  /// @dev The current strategy must implement `IAssetInterestRateStrategy`.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   /// @param irData The interest rate data to apply to the given asset, encoded in bytes.

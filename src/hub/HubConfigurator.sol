@@ -479,10 +479,15 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     (underlying, ) = hub.getAssetUnderlyingAndDecimals(assetId);
   }
 
+  /// @dev Returns empty data when `irStrategy` does not implement `getInterestRateData`.
   function _getInterestRateData(
     address irStrategy,
     uint256 assetId
-  ) internal view returns (IAssetInterestRateStrategy.InterestRateData memory) {
-    return IAssetInterestRateStrategy(irStrategy).getInterestRateData(assetId);
+  ) internal view returns (IAssetInterestRateStrategy.InterestRateData memory irData) {
+    try IAssetInterestRateStrategy(irStrategy).getInterestRateData(assetId) returns (
+      IAssetInterestRateStrategy.InterestRateData memory data
+    ) {
+      irData = data;
+    } catch {}
   }
 }

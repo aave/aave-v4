@@ -1645,6 +1645,99 @@ contract HubConfiguratorTest is Base {
     assertEq(IAssetInterestRateStrategy(newIrStrategy).getInterestRateData(_assetId), newIrData);
   }
 
+  function test_updateInterestRateStrategy_oldStrategyWithoutDataGetter() public {
+    address oldIrStrategy = hub1.getAssetConfig(_assetId).irStrategy;
+    address newIrStrategy = address(new AssetInterestRateStrategy(address(hub1)));
+    IAssetInterestRateStrategy.InterestRateData memory emptyIrData;
+    vm.mockCallRevert(oldIrStrategy, IAssetInterestRateStrategy.getInterestRateData.selector, '');
+
+    vm.expectEmit(address(hubConfigurator));
+    emit IHubConfigurator.InterestRateStrategyUpdated(
+      address(hub1),
+      _assetUnderlying,
+      _assetId,
+      oldIrStrategy,
+      newIrStrategy
+    );
+    vm.expectEmit(address(hubConfigurator));
+    emit IHubConfigurator.InterestRateDataUpdated(
+      address(hub1),
+      _assetUnderlying,
+      _assetId,
+      emptyIrData,
+      abi.decode(_encodedIrData, (IAssetInterestRateStrategy.InterestRateData))
+    );
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateInterestRateStrategy(
+      address(hub1),
+      _assetUnderlying,
+      newIrStrategy,
+      _encodedIrData
+    );
+
+    assertEq(hub1.getAssetConfig(_assetId).irStrategy, newIrStrategy);
+  }
+
+  function test_updateInterestRateStrategy_newStrategyWithoutDataGetter() public {
+    address oldIrStrategy = hub1.getAssetConfig(_assetId).irStrategy;
+    address newIrStrategy = address(new AssetInterestRateStrategy(address(hub1)));
+    IAssetInterestRateStrategy.InterestRateData memory oldIrData = IAssetInterestRateStrategy(
+      oldIrStrategy
+    ).getInterestRateData(_assetId);
+    IAssetInterestRateStrategy.InterestRateData memory emptyIrData;
+    vm.mockCallRevert(newIrStrategy, IAssetInterestRateStrategy.getInterestRateData.selector, '');
+
+    vm.expectEmit(address(hubConfigurator));
+    emit IHubConfigurator.InterestRateStrategyUpdated(
+      address(hub1),
+      _assetUnderlying,
+      _assetId,
+      oldIrStrategy,
+      newIrStrategy
+    );
+    vm.expectEmit(address(hubConfigurator));
+    emit IHubConfigurator.InterestRateDataUpdated(
+      address(hub1),
+      _assetUnderlying,
+      _assetId,
+      oldIrData,
+      emptyIrData
+    );
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateInterestRateStrategy(
+      address(hub1),
+      _assetUnderlying,
+      newIrStrategy,
+      _encodedIrData
+    );
+
+    assertEq(hub1.getAssetConfig(_assetId).irStrategy, newIrStrategy);
+  }
+
+  function test_updateInterestRateData_strategyWithoutDataGetter() public {
+    IAssetInterestRateStrategy.InterestRateData memory newIrData = _distinctIrData();
+    IAssetInterestRateStrategy.InterestRateData memory emptyIrData;
+    vm.mockCallRevert(
+      address(irStrategy),
+      IAssetInterestRateStrategy.getInterestRateData.selector,
+      ''
+    );
+
+    vm.expectEmit(address(hubConfigurator));
+    emit IHubConfigurator.InterestRateDataUpdated(
+      address(hub1),
+      _assetUnderlying,
+      _assetId,
+      emptyIrData,
+      emptyIrData
+    );
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateInterestRateData(address(hub1), _assetUnderlying, abi.encode(newIrData));
+
+    vm.clearMockedCalls();
+    assertEq(irStrategy.getInterestRateData(_assetId), newIrData);
+  }
+
   function test_assetFunctions_revertsWith_AssetNotListed() public {
     address unlisted = makeAddr('unlistedUnderlying');
     assertFalse(hub1.isUnderlyingListed(unlisted));
