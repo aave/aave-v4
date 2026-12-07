@@ -243,13 +243,13 @@ interface ISpokeConfigurator {
   /// @notice Thrown when restoring the collateral factor of a paused reserve.
   error CannotRestorePausedReserve();
 
-  /// @notice Thrown when zeroing the collateral factor of a reserve whose latest collateral factor is already zero.
+  /// @notice Thrown when zeroing a collateral factor that is already zero, unless only bulk levers hold it at zero.
   error CollateralFactorAlreadyZero();
 
   /// @notice Thrown when restoring the collateral factor of a reserve whose latest collateral factor is not zero.
   error CollateralFactorNotZero();
 
-  /// @notice Thrown when restoring a collateral factor that no lever holds at zero.
+  /// @notice Thrown when restoring a collateral factor whose latest config is not the zero config a lever holds.
   error InvalidSavedCollateralFactor();
 
   /// @notice Thrown when the mask is not a bulk lever mask the function accepts.
@@ -571,7 +571,7 @@ interface ISpokeConfigurator {
   ) external;
 
   /// @notice Releases the hold of `mask` on the zero collateral factor of a reserve, and re-adds the saved config
-  /// once no lever holds it, if the collateral factor is still zero.
+  /// once no lever holds it, if the latest config is still the zero config a lever added.
   /// @dev Does nothing while the reserve is paused or a bulk lever holds it frozen, so a later call can restore it.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
@@ -585,16 +585,16 @@ interface ISpokeConfigurator {
   ) external;
 
   /// @notice Zeroes the collateral factor of a reserve without freezing it.
-  /// @dev Saves the previous config for `restoreCollateralFactor`. Bulk releases leave it at zero. Existing
-  /// positions keep their collateral factor until refreshed.
+  /// @dev Saves the previous config for `restoreCollateralFactor`. Bulk releases leave it at zero, also when a bulk
+  /// lever zeroed it first. Existing positions keep their collateral factor until refreshed.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   function zeroCollateralFactor(address spoke, address hub, address underlying) external;
 
   /// @notice Restores the collateral factor of a reserve by re-adding the full dynamic config at the saved key.
-  /// @dev Reverts unless a lever zeroed the collateral factor and no dynamic config setter changed the latest config
-  /// since. The reserve must be unfrozen and unpaused first. Also clears the holds of bulk levers.
+  /// @dev Reverts unless a lever zeroed the collateral factor and the latest config is still the zero config it
+  /// added. The reserve must be unfrozen and unpaused first. Also clears the holds of bulk levers.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.

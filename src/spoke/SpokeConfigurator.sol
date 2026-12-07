@@ -593,7 +593,8 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     }
     _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
-    if (oldConfig.collateralFactor == 0) {
+    // a lever's zero config takes the key right after the saved one
+    if (oldKey == saved.dynamicConfigKey + 1 && oldConfig.collateralFactor == 0) {
       _addDynamicReserveConfig(
         key,
         oldKey,
@@ -609,8 +610,12 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     address hub,
     address underlying
   ) external restricted {
+    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    uint8 levers = _savedCollateralFactor[spoke][key.reserveId].levers;
+    // joining a hold of bulk levers is a change
     require(
-      _zeroCollateralFactor(_resolveReserveKey(spoke, hub, underlying), BulkLeversMap.RESERVE_MASK),
+      _zeroCollateralFactor(key, BulkLeversMap.RESERVE_MASK) ||
+        (levers != 0 && !BulkLeversMap.isHeld(levers, BulkLeversMap.RESERVE_MASK)),
       CollateralFactorAlreadyZero()
     );
   }
@@ -628,7 +633,11 @@ abstract contract SpokeConfigurator is AccessManagedUpgradeable, ISpokeConfigura
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     require(oldConfig.collateralFactor == 0, CollateralFactorNotZero());
     SavedCollateralFactor memory saved = _savedCollateralFactor[spoke][key.reserveId];
-    require(saved.levers != 0, InvalidSavedCollateralFactor());
+    // a lever's zero config takes the key right after the saved one
+    require(
+      saved.levers != 0 && oldKey == saved.dynamicConfigKey + 1,
+      InvalidSavedCollateralFactor()
+    );
     _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     return
       _addDynamicReserveConfig(

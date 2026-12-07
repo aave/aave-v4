@@ -414,7 +414,7 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
       return ISpokeConfigurator.ReserveNotFrozen.selector;
     if (action == Action.PauseReserveAndZeroCF && model.pause != Pause.None && zero)
       return ISpokeConfigurator.ReserveAlreadyPaused.selector;
-    if (action == Action.ZeroReserveCF && zero)
+    if (action == Action.ZeroReserveCF && zero && (model.reserveCF || !_hasCFHold(model)))
       return ISpokeConfigurator.CollateralFactorAlreadyZero.selector;
     if (action == Action.DaoUpdateFeeAtKey && zero && !_hasCFHold(model))
       return ISpoke.InvalidCollateralFactor.selector;

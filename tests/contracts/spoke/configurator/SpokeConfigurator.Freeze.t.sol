@@ -272,6 +272,35 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     spokeConfigurator.zeroCollateralFactor(spokeAddr, hubAddr, underlying);
   }
 
+  function test_zeroCollateralFactor_revertsWith_CollateralFactorAlreadyZero_notHeld() public {
+    _addCollateralFactor(reserveId, 0);
+
+    vm.expectRevert(ISpokeConfigurator.CollateralFactorAlreadyZero.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.zeroCollateralFactor(spokeAddr, hubAddr, underlying);
+  }
+
+  function test_zeroCollateralFactor_heldByBulkLever_joinsHold() public {
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    _holdZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
+    uint32 zeroKey = _latestKey(spoke, reserveId);
+
+    vm.recordLogs();
+    _zeroCollateralFactor(reserveId);
+
+    assertEq(_configuratorLogCount(), 0);
+    assertEq(_latestKey(spoke, reserveId), zeroKey);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, true, false, true);
+
+    _releaseZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
+    assertEq(_latestKey(spoke, reserveId), zeroKey);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, true);
+
+    vm.expectRevert(ISpokeConfigurator.CollateralFactorAlreadyZero.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.zeroCollateralFactor(spokeAddr, hubAddr, underlying);
+  }
+
   function test_addCollateralFactor_zero_clearsSavedCollateralFactor() public {
     uint32 firstSavedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _zeroCollateralFactor(reserveId);
@@ -819,6 +848,21 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     spokeConfigurator.restoreCollateralFactor(spokeAddr, hubAddr, underlying);
   }
 
+  function test_restoreCollateralFactor_revertsWith_InvalidSavedCollateralFactor_afterDirectSpokeZeroDuringHold()
+    public
+  {
+    _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    _zeroCollateralFactor(reserveId);
+
+    // a SPOKE_CONFIGURATOR_ROLE holder adds a zero collateral factor config directly on the Spoke
+    vm.prank(SPOKE_ADMIN);
+    spoke.addDynamicReserveConfig(reserveId, _config(0, 120_00, 8_00));
+
+    vm.expectRevert(ISpokeConfigurator.InvalidSavedCollateralFactor.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.restoreCollateralFactor(spokeAddr, hubAddr, underlying);
+  }
+
   function test_updateCollateralFactor_onZeroedKeyWhileFrozen_liftsCollateralFactor() public {
     uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _freezeReserve(reserveId);
@@ -1104,6 +1148,21 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
 
     assertEq(_configuratorLogCount(), 0);
     assertEq(_latestKey(spoke, reserveId), liftedKey);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
+  }
+
+  function test_releaseZeroCollateralFactor_zeroConfigAddedOnSpoke_clearsRecordOnly() public {
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    _holdZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
+    // a SPOKE_CONFIGURATOR_ROLE holder adds a zero collateral factor config directly on the Spoke
+    vm.prank(SPOKE_ADMIN);
+    uint32 addedKey = spoke.addDynamicReserveConfig(reserveId, _config(0, 120_00, 8_00));
+
+    vm.recordLogs();
+    _releaseZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
+
+    assertEq(_configuratorLogCount(), 0);
+    assertEq(_latestKey(spoke, reserveId), addedKey);
     _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
