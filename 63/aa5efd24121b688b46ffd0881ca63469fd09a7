@@ -1,0 +1,27 @@
+tests/helpers/mocks/MockSpokeConfiguratorInstance.sol
+  s_95114544a34549::t_6b5b9ad169afc5 1-22
+tests/contracts/spoke/configurator/SpokeConfigurator.Upgradeable.t.sol
+  s_95114544a34549::t_631a2682ba2d56 1-72
+tests/helpers/mocks/MockHubConfiguratorInstance.sol
+  s_95114544a34549::t_0c0256a7a17260 1-22
+tests/contracts/hub/configurator/HubConfigurator.Upgradeable.t.sol
+  s_95114544a34549::t_f52a09b116ac05 1-66
+tests/contracts/spoke/configurator/SpokeConfigurator.t.sol
+  s_95114544a34549::t_db5fe5b1089e03 2114-2173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "63aa5efd24121b688b46ffd0881ca63469fd09a7",
+  "prompts": {},
+  "sessions": {
+    "s_95114544a34549": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f704e646-de77-43fb-b581-13dbffd5be73",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
