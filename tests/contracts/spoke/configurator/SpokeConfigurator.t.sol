@@ -2111,6 +2111,66 @@ contract SpokeConfiguratorTest is SpokeConfiguratorBaseTest {
     }
   }
 
+  function test_implementation_initialize_revertsWith_InvalidInitialization() public {
+    ISpokeConfiguratorInstance impl = ISpokeConfiguratorInstance(
+      _getImplementationAddress(address(spokeConfigurator))
+    );
+    assertEq(_getProxyInitializedVersion(address(impl)), type(uint64).max);
+
+    address authority = spoke.authority();
+
+    vm.expectRevert(Initializable.InvalidInitialization.selector);
+    impl.initialize(authority);
+  }
+
+  function test_proxy_initialize_revertsWith_InvalidInitialization() public {
+    assertEq(_getProxyInitializedVersion(address(spokeConfigurator)), 1);
+    address authority = spoke.authority();
+
+    vm.expectRevert(Initializable.InvalidInitialization.selector);
+    ISpokeConfiguratorInstance(address(spokeConfigurator)).initialize(authority);
+  }
+
+  function test_revision() public view {
+    assertEq(
+      ISpokeConfiguratorInstance(address(spokeConfigurator)).SPOKE_CONFIGURATOR_REVISION(),
+      1
+    );
+  }
+
+  function test_proxy_constructor_revertsWith_InvalidAddress() public {
+    address impl = deployCode(
+      'src/spoke/instances/SpokeConfiguratorInstance.sol:SpokeConfiguratorInstance'
+    );
+
+    vm.expectRevert(ISpokeConfigurator.InvalidAddress.selector);
+    new TransparentUpgradeableProxy(
+      impl,
+      ADMIN,
+      abi.encodeCall(ISpokeConfiguratorInstance.initialize, (address(0)))
+    );
+  }
+
+  function test_initialize_revertsWith_InvalidAddress() public {
+    ISpokeConfiguratorInstance proxy = ISpokeConfiguratorInstance(
+      address(
+        new TransparentUpgradeableProxy(
+          deployCode('src/spoke/instances/SpokeConfiguratorInstance.sol:SpokeConfiguratorInstance'),
+          ADMIN,
+          ''
+        )
+      )
+    );
+    assertEq(_getProxyInitializedVersion(address(proxy)), 0);
+
+    vm.expectRevert(ISpokeConfigurator.InvalidAddress.selector);
+    proxy.initialize(address(0));
+
+    proxy.initialize(spoke.authority());
+    assertEq(_getProxyInitializedVersion(address(proxy)), 1);
+    assertEq(IAccessManaged(address(proxy)).authority(), spoke.authority());
+  }
+
   function _checkPositionManagerDeactivation(
     address[] memory spokes,
     uint256 scopeSize,
