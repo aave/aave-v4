@@ -93,6 +93,53 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     spokeConfigurator.freezeReserve(spokeAddr, hubAddr, underlying);
   }
 
+  function test_freezeReserve_frozenByBulkLever_takesOverHold() public {
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    _holdFrozen(reserveId, BulkLeversMap.SPOKE_MASK);
+    uint32 zeroKey = _latestKey(spoke, reserveId);
+
+    vm.recordLogs();
+    _freezeReserve(reserveId);
+
+    assertEq(_configuratorLogCount(), 0);
+    _assertFrozenByBulkLevers(spoke, reserveId, false, false);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, true, true);
+
+    vm.expectRevert(ISpokeConfigurator.ReserveAlreadyFrozen.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.freezeReserve(spokeAddr, hubAddr, underlying);
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.releaseFrozen(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
+    spokeConfigurator.releaseZeroCollateralFactor(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
+    vm.stopPrank();
+    assertTrue(spoke.getReserveConfig(reserveId).frozen);
+    assertEq(_latestKey(spoke, reserveId), zeroKey);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, true);
+
+    vm.expectRevert(ISpokeConfigurator.ReserveAlreadyFrozen.selector);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.freezeReserve(spokeAddr, hubAddr, underlying);
+  }
+
+  function test_freezeReserve_collateralFactorHeldByBulkLever_joinsHold() public {
+    uint32 savedKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    spokeConfigurator.updateFrozen(spokeAddr, hubAddr, underlying, true);
+    _holdZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
+    uint32 zeroKey = _latestKey(spoke, reserveId);
+
+    vm.recordLogs();
+    _freezeReserve(reserveId);
+
+    assertEq(_configuratorLogCount(), 0);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, true, false, true);
+
+    _releaseZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
+    assertEq(_latestKey(spoke, reserveId), zeroKey);
+    _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, true);
+  }
+
   function test_unfreezeReserve_clearsFlagOnly() public {
     uint32 prevKey = _addDynamicConfig(reserveId, _config(70_00, 110_00, 5_00));
     _freezeReserve(reserveId);

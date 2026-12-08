@@ -432,12 +432,21 @@ abstract contract SpokeConfigurator is
   /// @inheritdoc ISpokeConfigurator
   function freezeReserve(address spoke, address hub, address underlying) external restricted {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
+    uint8 bulkLevers = _frozenByBulkLevers[spoke][key.reserveId];
+    uint8 levers = _savedCollateralFactor[spoke][key.reserveId].levers;
     delete _frozenByBulkLevers[spoke][key.reserveId];
     (bool frozenUpdated, bool collateralFactorZeroed) = _freezeReserve(
       key,
       BulkLeversMap.RESERVE_MASK
     );
-    require(frozenUpdated || collateralFactorZeroed, ReserveAlreadyFrozen());
+    // taking over a hold of bulk levers is a change
+    require(
+      frozenUpdated ||
+        collateralFactorZeroed ||
+        bulkLevers != 0 ||
+        (levers != 0 && !BulkLeversMap.isHeld(levers, BulkLeversMap.RESERVE_MASK)),
+      ReserveAlreadyFrozen()
+    );
   }
 
   /// @inheritdoc ISpokeConfigurator

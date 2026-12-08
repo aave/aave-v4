@@ -228,7 +228,8 @@ interface ISpokeConfigurator {
   /// @notice Thrown when an address parameter is the zero address.
   error InvalidAddress();
 
-  /// @notice Thrown when freezing a reserve that is already frozen with a zero collateral factor.
+  /// @notice Thrown when freezing a reserve that is already frozen with a zero collateral factor, unless a bulk lever
+  /// holds the frozen flag or only bulk levers hold the collateral factor at zero.
   error ReserveAlreadyFrozen();
 
   /// @notice Thrown when unfreezing a reserve that is not frozen.
@@ -503,7 +504,7 @@ interface ISpokeConfigurator {
   /// @notice Freezes a reserve and zeroes its collateral factor.
   /// @dev Existing positions keep their collateral factor until refreshed, such as through
   /// `updateUserDynamicConfig`. Clears the bulk lever records of the frozen flag. Bulk releases leave the
-  /// collateral factor at zero; `restoreCollateralFactor` restores it.
+  /// collateral factor at zero, also when a bulk lever zeroed it first; `restoreCollateralFactor` restores it.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.

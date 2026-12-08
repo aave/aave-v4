@@ -408,8 +408,12 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
   ) internal view returns (bytes4) {
     bool frozen = model.daoFrozen || model.assetFrozen || model.spokeFrozen;
     bool zero = model.latest.collateralFactor == 0;
-    if (action == Action.FreezeReserve && frozen && zero)
-      return ISpokeConfigurator.ReserveAlreadyFrozen.selector;
+    if (
+      action == Action.FreezeReserve &&
+      model.daoFrozen &&
+      zero &&
+      (model.reserveCF || !_hasCFHold(model))
+    ) return ISpokeConfigurator.ReserveAlreadyFrozen.selector;
     if (action == Action.UnfreezeReserve && !frozen)
       return ISpokeConfigurator.ReserveNotFrozen.selector;
     if (action == Action.PauseReserveAndZeroCF && model.pause != Pause.None && zero)
