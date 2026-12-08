@@ -1,0 +1,26 @@
+src/emergency/EmergencySteward.sol
+  s_a861ad29cec39c::t_36288608106557 186-200
+tests/contracts/emergency/EmergencySteward.t.sol
+  s_a861ad29cec39c::t_7d51f962575f8c 838-869
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "207864116fc08b9084fbf7bd14852bb67d4a4ac7",
+  "prompts": {},
+  "humans": {
+    "h_dbc8932450d822": {
+      "author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_a861ad29cec39c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "20a75486-2c25-48be-ad15-b442dfacbc23",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
