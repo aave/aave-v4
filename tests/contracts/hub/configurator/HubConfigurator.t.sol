@@ -1678,6 +1678,31 @@ contract HubConfiguratorTest is Base {
     assertEq(hub1.getAssetConfig(_assetId).irStrategy, newIrStrategy);
   }
 
+  function test_updateInterestRateStrategy_oldStrategyReturningNoData() public {
+    address oldIrStrategy = hub1.getAssetConfig(_assetId).irStrategy;
+    address newIrStrategy = address(new AssetInterestRateStrategy(address(hub1)));
+    IAssetInterestRateStrategy.InterestRateData memory emptyIrData;
+    vm.mockCall(oldIrStrategy, IAssetInterestRateStrategy.getInterestRateData.selector, '');
+
+    vm.expectEmit(address(hubConfigurator));
+    emit IHubConfigurator.InterestRateDataUpdated(
+      address(hub1),
+      _assetUnderlying,
+      _assetId,
+      emptyIrData,
+      abi.decode(_encodedIrData, (IAssetInterestRateStrategy.InterestRateData))
+    );
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateInterestRateStrategy(
+      address(hub1),
+      _assetUnderlying,
+      newIrStrategy,
+      _encodedIrData
+    );
+
+    assertEq(hub1.getAssetConfig(_assetId).irStrategy, newIrStrategy);
+  }
+
   function test_updateInterestRateStrategy_newStrategyWithoutDataGetter() public {
     address oldIrStrategy = hub1.getAssetConfig(_assetId).irStrategy;
     address newIrStrategy = address(new AssetInterestRateStrategy(address(hub1)));
@@ -1722,6 +1747,26 @@ contract HubConfiguratorTest is Base {
       IAssetInterestRateStrategy.getInterestRateData.selector,
       ''
     );
+
+    vm.expectEmit(address(hubConfigurator));
+    emit IHubConfigurator.InterestRateDataUpdated(
+      address(hub1),
+      _assetUnderlying,
+      _assetId,
+      emptyIrData,
+      emptyIrData
+    );
+    vm.prank(HUB_CONFIGURATOR_ADMIN);
+    hubConfigurator.updateInterestRateData(address(hub1), _assetUnderlying, abi.encode(newIrData));
+
+    vm.clearMockedCalls();
+    assertEq(irStrategy.getInterestRateData(_assetId), newIrData);
+  }
+
+  function test_updateInterestRateData_strategyReturningNoData() public {
+    IAssetInterestRateStrategy.InterestRateData memory newIrData = _distinctIrData();
+    IAssetInterestRateStrategy.InterestRateData memory emptyIrData;
+    vm.mockCall(address(irStrategy), IAssetInterestRateStrategy.getInterestRateData.selector, '');
 
     vm.expectEmit(address(hubConfigurator));
     emit IHubConfigurator.InterestRateDataUpdated(

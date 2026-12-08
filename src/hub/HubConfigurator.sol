@@ -484,10 +484,12 @@ abstract contract HubConfigurator is AccessManagedUpgradeable, IHubConfigurator 
     address irStrategy,
     uint256 assetId
   ) internal view returns (IAssetInterestRateStrategy.InterestRateData memory irData) {
-    try IAssetInterestRateStrategy(irStrategy).getInterestRateData(assetId) returns (
-      IAssetInterestRateStrategy.InterestRateData memory data
-    ) {
-      irData = data;
-    } catch {}
+    (bool success, bytes memory data) = irStrategy.staticcall(
+      abi.encodeCall(IAssetInterestRateStrategy.getInterestRateData, (assetId))
+    );
+    // no data also comes from an address without code or a fallback that accepts any call
+    if (success && data.length != 0) {
+      irData = abi.decode(data, (IAssetInterestRateStrategy.InterestRateData));
+    }
   }
 }
