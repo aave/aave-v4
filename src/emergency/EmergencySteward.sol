@@ -183,18 +183,21 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     address hub,
     uint256 assetId
   ) internal view returns (bool, uint256) {
-    try spoke.getReserveId(hub, assetId) returns (uint256 reserveId) {
-      return (true, reserveId);
-    } catch (bytes memory reason) {
-      if (
-        reason.length == 0 ||
-        (reason.length == 4 && bytes4(reason) == ISpoke.ReserveNotListed.selector)
-      ) {
-        return (false, 0);
-      }
-      assembly ('memory-safe') {
-        revert(add(reason, 32), mload(reason))
-      }
+    (bool success, bytes memory data) = address(spoke).staticcall(
+      abi.encodeCall(ISpoke.getReserveId, (hub, assetId))
+    );
+    // no data also comes from an address without code or a fallback that accepts any call
+    if (data.length == 0) {
+      return (false, 0);
+    }
+    if (success) {
+      return (true, abi.decode(data, (uint256)));
+    }
+    if (data.length == 4 && bytes4(data) == ISpoke.ReserveNotListed.selector) {
+      return (false, 0);
+    }
+    assembly ('memory-safe') {
+      revert(add(data, 32), mload(data))
     }
   }
 }

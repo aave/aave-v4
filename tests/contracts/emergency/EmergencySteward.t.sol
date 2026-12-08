@@ -835,6 +835,38 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     emergencySteward.freezeAsset(hubAddr, address(tokenList.dai));
   }
 
+  function test_freezeAsset_skipsListedAddressWithoutCode() public {
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    IHub.SpokeConfig memory spokeConfig;
+    vm.prank(ADMIN);
+    hub1.addSpoke(daiAssetId, makeAddr('addressWithoutCode'), spokeConfig);
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, address(tokenList.dai));
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      assertTrue(_isDaiFrozen(daiSpokes[i]));
+    }
+  }
+
+  function test_freezeAsset_skipsSpokeReturningNoData() public {
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke silentSpoke = daiSpokes[0];
+    vm.mockCall(
+      address(silentSpoke),
+      abi.encodeCall(ISpoke.getReserveId, (hubAddr, daiAssetId)),
+      ''
+    );
+
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, address(tokenList.dai));
+    vm.clearMockedCalls();
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      assertEq(_isDaiFrozen(daiSpokes[i]), daiSpokes[i] != silentSpoke);
+    }
+  }
+
   function test_unfreezeAsset_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
