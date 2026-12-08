@@ -381,7 +381,7 @@ interface ISpokeConfigurator {
 
   /// @notice Updates an existing collateral factor of a reserve at the specified key.
   /// @dev Applies even while the reserve is frozen. On the latest key, ends every lever hold on the collateral
-  /// factor. On the saved key, it also changes what `restoreCollateralFactor` re-adds.
+  /// factor. On the saved key, it also changes what `restoreCollateralFactor` restores.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
@@ -410,7 +410,7 @@ interface ISpokeConfigurator {
   ) external returns (uint32);
 
   /// @notice Updates an existing liquidation bonus of a reserve at the specified key.
-  /// @dev On the saved key, it also changes what `restoreCollateralFactor` re-adds. Reverts on a key with a zero
+  /// @dev On the saved key, it also changes what `restoreCollateralFactor` restores. Reverts on a key with a zero
   /// collateral factor; use `addMaxLiquidationBonus` instead.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
@@ -440,7 +440,7 @@ interface ISpokeConfigurator {
   ) external returns (uint32);
 
   /// @notice Updates an existing liquidation fee of a reserve at the specified key.
-  /// @dev On the saved key, it also changes what `restoreCollateralFactor` re-adds. Reverts on a key with a zero
+  /// @dev On the saved key, it also changes what `restoreCollateralFactor` restores. Reverts on a key with a zero
   /// collateral factor; use `addLiquidationFee` instead.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
@@ -472,7 +472,7 @@ interface ISpokeConfigurator {
 
   /// @notice Updates the dynamic config of a reserve at the specified key.
   /// @dev Applies even while the reserve is frozen. On the latest key, ends every lever hold on the collateral
-  /// factor. On the saved key, it also changes what `restoreCollateralFactor` re-adds.
+  /// factor. On the saved key, it also changes what `restoreCollateralFactor` restores.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
@@ -561,8 +561,8 @@ interface ISpokeConfigurator {
   /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
   function holdZeroCollateralFactor(address spoke, uint256 reserveId, uint8 mask) external;
 
-  /// @notice Releases the hold of `mask` on the zero collateral factor of a reserve, and re-adds the saved config
-  /// once no lever holds it, if the latest config is still the zero config a lever added.
+  /// @notice Releases the hold of `mask` on the zero collateral factor of a reserve, and once no lever holds it,
+  /// writes the saved config over the zero config a lever added if that is still the latest config.
   /// @dev Does nothing while the reserve is paused or a bulk lever holds it frozen, so a later call can restore it.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
@@ -577,13 +577,14 @@ interface ISpokeConfigurator {
   /// @param underlying The address of the underlying asset.
   function zeroCollateralFactor(address spoke, address hub, address underlying) external;
 
-  /// @notice Restores the collateral factor of a reserve by re-adding the full dynamic config at the saved key.
+  /// @notice Restores the collateral factor of a reserve by writing the full dynamic config at the saved key over the
+  /// zero config a lever added, so positions refreshed onto the zero config get it back too.
   /// @dev Reverts unless a lever zeroed the collateral factor and the latest config is still the zero config it
   /// added. The reserve must be unfrozen and unpaused first. Also clears the holds of bulk levers.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
-  /// @return The dynamicConfigKey of the added dynamic configuration.
+  /// @return The dynamicConfigKey of the restored dynamic config.
   function restoreCollateralFactor(
     address spoke,
     address hub,
@@ -605,7 +606,7 @@ interface ISpokeConfigurator {
 
   /// @notice Returns the dynamic config key saved the last time the collateral factor of a reserve went to zero, and
   /// which levers hold it at zero.
-  /// @dev The key stays after the holds end; restores re-add it only while a lever holds the collateral factor.
+  /// @dev The key stays after the holds end; restores write it back only while a lever holds the collateral factor.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.

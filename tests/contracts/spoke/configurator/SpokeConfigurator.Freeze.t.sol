@@ -233,7 +233,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     spokeConfigurator.pauseReserveAndZeroCF(spokeAddr, hubAddr, underlying);
   }
 
-  function test_pauseReserveAndZeroCF_unpauseThenRestore_readdsSavedConfig() public {
+  function test_pauseReserveAndZeroCF_unpauseThenRestore_restoresSavedConfig() public {
     ISpoke.DynamicReserveConfig memory config = _config(70_00, 110_00, 5_00);
     uint32 savedKey = _addDynamicConfig(reserveId, config);
     _pauseReserveAndZeroCF(reserveId);
@@ -508,11 +508,11 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
 
-  function test_restoreCollateralFactor_readdsFullSavedConfig() public {
-    test_fuzz_restoreCollateralFactor_readdsFullSavedConfig(70_00, 110_00, 5_00, 120_00, 7_00);
+  function test_restoreCollateralFactor_writesFullSavedConfig() public {
+    test_fuzz_restoreCollateralFactor_writesFullSavedConfig(70_00, 110_00, 5_00, 120_00, 7_00);
   }
 
-  function test_fuzz_restoreCollateralFactor_readdsFullSavedConfig(
+  function test_fuzz_restoreCollateralFactor_writesFullSavedConfig(
     uint16 collateralFactor,
     uint32 maxLiquidationBonus,
     uint16 liquidationFee,
@@ -579,13 +579,13 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     vm.recordLogs();
     vm.expectCall(
       spokeAddr,
-      abi.encodeCall(ISpoke.addDynamicReserveConfig, (reserveId, updatedConfig))
+      abi.encodeCall(ISpoke.updateDynamicReserveConfig, (reserveId, zeroKey, updatedConfig))
     );
-    _expectDynamicConfigUpdated(spoke, reserveId, zeroKey, zeroKey + 1, zeroConfig, updatedConfig);
+    _expectDynamicConfigUpdated(spoke, reserveId, zeroKey, zeroKey, zeroConfig, updatedConfig);
     uint32 restoredKey = _restoreCollateralFactor(reserveId);
 
     assertEq(_configuratorLogCount(), 3);
-    assertEq(restoredKey, zeroKey + 1);
+    assertEq(restoredKey, zeroKey);
     assertEq(_latestKey(spoke, reserveId), restoredKey);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), updatedConfig);
     _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
@@ -605,14 +605,14 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       spoke,
       reserveId,
       zeroKey,
-      zeroKey + 1,
+      zeroKey,
       _withCollateralFactor(savedConfig, 0),
       savedConfig
     );
     uint32 restoredKey = _restoreCollateralFactor(reserveId);
 
     assertEq(_configuratorLogCount(), 3);
-    assertEq(restoredKey, zeroKey + 1);
+    assertEq(restoredKey, zeroKey);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
     _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }
@@ -699,14 +699,14 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       spoke,
       reserveId,
       1,
-      2,
+      1,
       _withCollateralFactor(listingConfig, 0),
       listingConfig
     );
     uint32 restoredKey = _restoreCollateralFactor(reserveId);
 
     assertEq(_configuratorLogCount(), 3);
-    assertEq(restoredKey, 2);
+    assertEq(restoredKey, 1);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), listingConfig);
   }
 
@@ -746,14 +746,14 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       spoke,
       reserveId,
       zeroKey,
-      zeroKey + 1,
+      zeroKey,
       _withCollateralFactor(savedConfig, 0),
       expected
     );
     uint32 restoredKey = _restoreCollateralFactor(reserveId);
 
     assertEq(_configuratorLogCount(), 3);
-    assertEq(restoredKey, zeroKey + 1);
+    assertEq(restoredKey, zeroKey);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), expected);
   }
 
@@ -791,7 +791,45 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     _assertOnlyUsdxCollateral(alice, usdxId, dataBefore.totalDebtValueRay);
   }
 
-  function test_bulkRecovery_existingBorrowerRefreshesRestoredConfig() public {
+  function test_restoreCollateralFactor_restoresPositionRefreshedOntoZeroConfig() public {
+    (uint256 wethId, uint256 usdxId) = _openCollateralizedBorrow(alice);
+    ISpoke.UserAccountData memory dataBefore = spoke.getUserAccountData(alice);
+    _freezeReserve(wethId);
+    vm.prank(alice);
+    spoke.updateUserDynamicConfig(alice);
+    uint32 zeroKey = spoke.getUserPosition(wethId, alice).dynamicConfigKey;
+    _assertOnlyUsdxCollateral(alice, usdxId, dataBefore.totalDebtValueRay);
+
+    _unfreezeReserve(wethId);
+    _restoreCollateralFactor(wethId);
+
+    assertEq(spoke.getUserPosition(wethId, alice).dynamicConfigKey, zeroKey);
+    assertEq(spoke.getUserAccountData(alice), dataBefore);
+  }
+
+  function test_restoreCollateralFactor_liquidationSeizesCollateralOfPositionOnZeroConfig() public {
+    (uint256 wethId, uint256 usdxId) = _openCollateralizedBorrow(alice);
+    uint256 daiId = _daiReserveId(spoke);
+    _freezeReserve(wethId);
+    vm.prank(alice);
+    spoke.updateUserDynamicConfig(alice);
+    _unfreezeReserve(wethId);
+    _restoreCollateralFactor(wethId);
+
+    _mockReservePriceByPercent(spoke, wethId, 25_00);
+    _mockReservePriceByPercent(spoke, usdxId, 10_00);
+    assertLt(spoke.getUserAccountData(alice).healthFactor, HEALTH_FACTOR_LIQUIDATION_THRESHOLD);
+    uint256 wethBefore = spoke.getUserSuppliedAssets(wethId, alice);
+    uint256 debtBefore = spoke.getUserTotalDebt(daiId, alice);
+
+    SpokeActions.liquidationCall(spoke, wethId, daiId, alice, 1_000e18, false, bob);
+
+    assertLt(spoke.getUserSuppliedAssets(wethId, alice), wethBefore);
+    assertLt(spoke.getUserTotalDebt(daiId, alice), debtBefore);
+    assertEq(hub1.getSpokeDeficitRay(daiAssetId, spokeAddr), 0);
+  }
+
+  function test_bulkRecovery_restoresBorrowerRefreshedOntoZeroConfig() public {
     (uint256 collateralId, uint256 otherId) = _openCollateralizedBorrow(alice);
     ISpoke.UserAccountData memory beforeBrake = spoke.getUserAccountData(alice);
     uint32 originalKey = spoke.getUserPosition(collateralId, alice).dynamicConfigKey;
@@ -817,14 +855,7 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
     assertEq(spoke.getUserPosition(collateralId, alice).dynamicConfigKey, zeroKey);
-    _assertOnlyUsdxCollateral(alice, otherId, beforeBrake.totalDebtValueRay);
-
-    vm.prank(alice);
-    spoke.updateUserDynamicConfig(alice);
-    assertEq(
-      spoke.getUserPosition(collateralId, alice).dynamicConfigKey,
-      _latestKey(spoke, collateralId)
-    );
+    assertEq(_latestKey(spoke, collateralId), zeroKey);
     assertEq(spoke.getUserAccountData(alice), beforeBrake);
   }
 
@@ -1077,14 +1108,14 @@ contract SpokeConfiguratorFreezeTest is SpokeConfiguratorBaseTest {
       spoke,
       reserveId,
       zeroKey,
-      zeroKey + 1,
+      zeroKey,
       _withCollateralFactor(savedConfig, 0),
       savedConfig
     );
     _releaseZeroCollateralFactor(reserveId, BulkLeversMap.ASSET_MASK);
 
     assertEq(_configuratorLogCount(), 3);
-    assertEq(_latestKey(spoke, reserveId), zeroKey + 1);
+    assertEq(_latestKey(spoke, reserveId), zeroKey);
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId), savedConfig);
     _assertSavedCollateralFactor(spoke, reserveId, savedKey, false, false, false);
   }

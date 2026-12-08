@@ -510,7 +510,6 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
 
   function _restore(ReserveModel storage model) internal {
     model.latest = model.saved;
-    ++model.latestKey;
     _clearRecord(model);
   }
 
@@ -582,9 +581,12 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
       assertEq(actual.collateralRisk, expected.collateralRisk, 'collateral risk');
 
       Reserve storage reserve = reserves[i];
+      // a restore writes the saved config over the zero config at the same key
       assertEq(
         reserve.market.getDynamicReserveConfig(reserve.id, before[i].latestKey),
-        before[i].latest
+        afterReserves[i].latestKey == before[i].latestKey
+          ? afterReserves[i].latest
+          : before[i].latest
       );
       if (before[i].hasCFHold) {
         assertEq(

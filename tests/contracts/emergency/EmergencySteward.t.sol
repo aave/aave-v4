@@ -1592,7 +1592,7 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     bytes memory unexpectedError = abi.encodeWithSelector(bytes4(keccak256('UnexpectedError()')));
     vm.mockCallRevert(
       address(daiSpokes[1]),
-      abi.encodeWithSelector(ISpoke.addDynamicReserveConfig.selector),
+      abi.encodeWithSelector(ISpoke.updateDynamicReserveConfig.selector),
       unexpectedError
     );
 

@@ -565,12 +565,7 @@ abstract contract SpokeConfigurator is
     (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
     // a lever's zero config takes the key right after the saved one
     if (oldKey == saved.dynamicConfigKey + 1 && oldConfig.collateralFactor == 0) {
-      _addDynamicReserveConfig(
-        key,
-        oldKey,
-        oldConfig,
-        key.spoke.getDynamicReserveConfig(key.reserveId, saved.dynamicConfigKey)
-      );
+      _restoreSavedConfig(key, oldKey, oldConfig, saved.dynamicConfigKey);
     }
   }
 
@@ -609,13 +604,8 @@ abstract contract SpokeConfigurator is
       InvalidSavedCollateralFactor()
     );
     _savedCollateralFactor[spoke][key.reserveId].levers = 0;
-    return
-      _addDynamicReserveConfig(
-        key,
-        oldKey,
-        oldConfig,
-        key.spoke.getDynamicReserveConfig(key.reserveId, saved.dynamicConfigKey)
-      );
+    _restoreSavedConfig(key, oldKey, oldConfig, saved.dynamicConfigKey);
+    return oldKey;
   }
 
   /// @inheritdoc ISpokeConfigurator
@@ -773,6 +763,22 @@ abstract contract SpokeConfigurator is
       saved.dynamicConfigKey = oldKey;
     }
     return newKey;
+  }
+
+  /// @dev Writes the config at `savedKey` over the zero config at `zeroKey`, so positions refreshed onto it get the
+  /// collateral factor back.
+  function _restoreSavedConfig(
+    ReserveKey memory key,
+    uint32 zeroKey,
+    ISpoke.DynamicReserveConfig memory zeroConfig,
+    uint32 savedKey
+  ) internal {
+    ISpoke.DynamicReserveConfig memory savedConfig = key.spoke.getDynamicReserveConfig(
+      key.reserveId,
+      savedKey
+    );
+    key.spoke.updateDynamicReserveConfig(key.reserveId, zeroKey, savedConfig);
+    _emitDynamicReserveConfigUpdated(key, zeroKey, zeroKey, zeroConfig, savedConfig);
   }
 
   function _updatePaused(ReserveKey memory key, bool paused) internal {
