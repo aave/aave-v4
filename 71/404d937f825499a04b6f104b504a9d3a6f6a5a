@@ -1,0 +1,46 @@
+src/emergency/interfaces/IEmergencySteward.sol
+  s_2e38de5d7edba0::t_51acd20b65a457 8-13
+  s_2e38de5d7edba0::t_eec052249034ec 57,64-65
+  s_2e38de5d7edba0::t_e5b1d60902a8b2 83-84,90-91
+  s_2e38de5d7edba0::t_83a0cc5d68b489 73-74
+src/emergency/EmergencySteward.sol
+  s_2e38de5d7edba0::t_8adb11fe8691da 226,228-235,237-241,246-254
+  s_2e38de5d7edba0::t_9a1a6f56ec80d6 227
+  s_2e38de5d7edba0::t_bd4965c0ec70ca 6
+  s_2e38de5d7edba0::t_114b207991ac94 236
+  s_2e38de5d7edba0::t_28b4b6d89fce5d 242-245
+  s_2e38de5d7edba0::t_e4648be677c644 148,150-155
+  s_2e38de5d7edba0::t_4b33ca7c61aa4a 104,106-111
+  s_2e38de5d7edba0::t_75209c1a7671a3 5
+  s_2e38de5d7edba0::t_c697794ca4a542 126,128-133
+  s_2e38de5d7edba0::t_1dd1f083fbf478 192-197
+  s_2e38de5d7edba0::t_e896598497dccf 170,172-177
+tests/contracts/emergency/EmergencySteward.t.sol
+  s_2e38de5d7edba0::t_e16f7824266129 1371-1408
+  s_2e38de5d7edba0::t_141611b61474df 1862,1865
+  s_2e38de5d7edba0::t_7141b6fa1744a1 1113-1159
+  s_2e38de5d7edba0::t_3b39ca68cad2bc 58-78
+  s_2e38de5d7edba0::t_f242ff7d482f2d 916-918,921,924,930,936,938-939
+  s_2e38de5d7edba0::t_27cf7e72073e33 1730,1739-1742,1746-1749,1754-1767,1770-1787
+  s_2e38de5d7edba0::t_600f25f55de204 1549-1603
+  s_2e38de5d7edba0::t_272f4d1f701950 5
+  s_2e38de5d7edba0::t_10d81dd3fa562e 892-915,919-920,922,925-929,931-935,937,940-955
+  s_2e38de5d7edba0::t_d134ca7f3b4695 1857-1861,1863-1864,1866-1867
+  s_2e38de5d7edba0::t_66e6e4364ebc31 923
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "71404d937f825499a04b6f104b504a9d3a6f6a5a",
+  "prompts": {},
+  "sessions": {
+    "s_2e38de5d7edba0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d825413-dcae-4151-ad81-105647d96a5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
