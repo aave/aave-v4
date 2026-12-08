@@ -2,6 +2,7 @@
 pragma solidity ^0.8.0;
 
 import 'tests/contracts/spoke/configurator/SpokeConfigurator.t.sol';
+import {Address} from 'src/dependencies/openzeppelin/Address.sol';
 
 contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
   function test_constructor() public view {
@@ -51,6 +52,27 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
     vm.expectRevert(expectedRevert);
     emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    vm.stopPrank();
+  }
+
+  function test_assetLevers_revertsWith_AddressEmptyCode_withoutSpokeConfiguratorCode() public {
+    vm.etch(address(spokeConfigurator), '');
+    bytes memory expectedRevert = abi.encodeWithSelector(
+      Address.AddressEmptyCode.selector,
+      address(spokeConfigurator)
+    );
+
+    vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
+    vm.expectRevert(expectedRevert);
+    emergencySteward.freezeAsset(hubAddr, underlying);
+    vm.expectRevert(expectedRevert);
+    emergencySteward.unfreezeAsset(hubAddr, underlying);
+    vm.expectRevert(expectedRevert);
+    emergencySteward.disableAssetBorrowing(hubAddr, underlying);
+    vm.expectRevert(expectedRevert);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, underlying);
+    vm.expectRevert(expectedRevert);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
     vm.stopPrank();
   }
 
@@ -867,6 +889,70 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     }
   }
 
+  function test_freezeAsset_skipsSpokeNotAuthorizingSpokeConfigurator() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke foreignSpoke = daiSpokes[1];
+    uint256 foreignId = _daiReserveId(foreignSpoke);
+    uint32 foreignKey = _latestKey(foreignSpoke, foreignId);
+    _moveToForeignAuthority(foreignSpoke);
+
+    vm.expectEmit(address(emergencySteward));
+    emit IEmergencySteward.SpokeSkipped(address(foreignSpoke), hubAddr, dai);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, dai);
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      assertEq(_isDaiFrozen(daiSpokes[i]), daiSpokes[i] != foreignSpoke);
+    }
+    assertEq(_latestKey(foreignSpoke, foreignId), foreignKey);
+    _assertFrozenByBulkLevers(foreignSpoke, foreignId, false, false);
+    _assertSavedCollateralFactor(foreignSpoke, foreignId, 0, false, false, false);
+  }
+
+  function test_freezeAsset_skipsSpokeNotAuthorizingCollateralFactorUpdate() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke restrictedSpoke = daiSpokes[1];
+    uint256 restrictedId = _daiReserveId(restrictedSpoke);
+    uint32 restrictedKey = _latestKey(restrictedSpoke, restrictedId);
+    bytes4[] memory selectors = new bytes4[](1);
+    selectors[0] = ISpoke.addDynamicReserveConfig.selector;
+    IAccessManager authority = IAccessManager(restrictedSpoke.authority());
+    vm.prank(ADMIN);
+    authority.setTargetFunctionRole(
+      address(restrictedSpoke),
+      selectors,
+      Roles.ACCESS_MANAGER_ADMIN_ROLE
+    );
+
+    vm.expectEmit(address(emergencySteward));
+    emit IEmergencySteward.SpokeSkipped(address(restrictedSpoke), hubAddr, dai);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, dai);
+
+    // the freeze is rolled back with the failed collateral factor update
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      assertEq(_isDaiFrozen(daiSpokes[i]), daiSpokes[i] != restrictedSpoke);
+    }
+    assertEq(_latestKey(restrictedSpoke, restrictedId), restrictedKey);
+    _assertFrozenByBulkLevers(restrictedSpoke, restrictedId, false, false);
+  }
+
+  function test_freezeAsset_revertsWith_unexpectedSpokeError() public {
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    bytes memory unexpectedError = abi.encodeWithSelector(bytes4(keccak256('UnexpectedError()')));
+    vm.mockCallRevert(
+      address(daiSpokes[1]),
+      abi.encodeWithSelector(ISpoke.updateReserveConfig.selector),
+      unexpectedError
+    );
+
+    vm.expectRevert(unexpectedError);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, address(tokenList.dai));
+  }
+
   function test_unfreezeAsset_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1016,6 +1102,53 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     vm.mockCallRevert(
       address(daiSpokes[1]),
       abi.encodeCall(ISpoke.getReserveId, (hubAddr, daiAssetId)),
+      unexpectedError
+    );
+
+    vm.expectRevert(unexpectedError);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unfreezeAsset(hubAddr, dai);
+  }
+
+  function test_unfreezeAsset_skipsSpokeNotAuthorizingSpokeConfigurator() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke foreignSpoke = daiSpokes[1];
+    uint256 foreignId = _daiReserveId(foreignSpoke);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, dai);
+    address authority = foreignSpoke.authority();
+    IAccessManager foreignAuthority = _moveToForeignAuthority(foreignSpoke);
+
+    vm.expectEmit(address(emergencySteward));
+    emit IEmergencySteward.SpokeSkipped(address(foreignSpoke), hubAddr, dai);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unfreezeAsset(hubAddr, dai);
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      assertEq(_isDaiFrozen(daiSpokes[i]), daiSpokes[i] == foreignSpoke);
+    }
+    _assertFrozenByBulkLevers(foreignSpoke, foreignId, true, false);
+
+    vm.prank(ADMIN);
+    foreignAuthority.updateAuthority(address(foreignSpoke), authority);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.unfreezeAsset(hubAddr, dai);
+
+    assertFalse(_isDaiFrozen(foreignSpoke));
+    _assertFrozenByBulkLevers(foreignSpoke, foreignId, false, false);
+  }
+
+  function test_unfreezeAsset_revertsWith_unexpectedSpokeError() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.freezeAsset(hubAddr, dai);
+
+    bytes memory unexpectedError = abi.encodeWithSelector(bytes4(keccak256('UnexpectedError()')));
+    vm.mockCallRevert(
+      address(daiSpokes[1]),
+      abi.encodeWithSelector(ISpoke.updateReserveConfig.selector),
       unexpectedError
     );
 
@@ -1235,6 +1368,44 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     assertEq(_latestKey(unlistedSpoke, _daiReserveId(unlistedSpoke)), unlistedKey);
   }
 
+  function test_zeroAssetCollateralFactor_skipsSpokeNotAuthorizingSpokeConfigurator() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke foreignSpoke = daiSpokes[1];
+    uint256 foreignId = _daiReserveId(foreignSpoke);
+    uint32 foreignKey = _latestKey(foreignSpoke, foreignId);
+    _moveToForeignAuthority(foreignSpoke);
+
+    vm.expectEmit(address(emergencySteward));
+    emit IEmergencySteward.SpokeSkipped(address(foreignSpoke), hubAddr, dai);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      uint256 id = _daiReserveId(daiSpokes[i]);
+      assertEq(
+        _getLatestDynamicReserveConfig(daiSpokes[i], id).collateralFactor == 0,
+        daiSpokes[i] != foreignSpoke
+      );
+    }
+    assertEq(_latestKey(foreignSpoke, foreignId), foreignKey);
+    _assertSavedCollateralFactor(foreignSpoke, foreignId, 0, false, false, false);
+  }
+
+  function test_zeroAssetCollateralFactor_revertsWith_unexpectedSpokeError() public {
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    bytes memory unexpectedError = abi.encodeWithSelector(bytes4(keccak256('UnexpectedError()')));
+    vm.mockCallRevert(
+      address(daiSpokes[1]),
+      abi.encodeWithSelector(ISpoke.addDynamicReserveConfig.selector),
+      unexpectedError
+    );
+
+    vm.expectRevert(unexpectedError);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, address(tokenList.dai));
+  }
+
   function test_restoreAssetCollateralFactor_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1375,6 +1546,61 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     assertEq(_getLatestDynamicReserveConfig(spoke, daiId), oldConfig);
   }
 
+  function test_restoreAssetCollateralFactor_skipsSpokeNotAuthorizingSpokeConfigurator() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke.DynamicReserveConfig[] memory oldConfigs = _daiConfigs(daiSpokes);
+    ISpoke foreignSpoke = daiSpokes[1];
+    uint256 foreignId = _daiReserveId(foreignSpoke);
+    uint32 foreignKey = _latestKey(foreignSpoke, foreignId);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
+    address authority = foreignSpoke.authority();
+    IAccessManager foreignAuthority = _moveToForeignAuthority(foreignSpoke);
+
+    vm.expectEmit(address(emergencySteward));
+    emit IEmergencySteward.SpokeSkipped(address(foreignSpoke), hubAddr, dai);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      if (daiSpokes[i] != foreignSpoke) {
+        assertEq(
+          _getLatestDynamicReserveConfig(daiSpokes[i], _daiReserveId(daiSpokes[i])),
+          oldConfigs[i]
+        );
+      }
+    }
+    assertEq(_getLatestDynamicReserveConfig(foreignSpoke, foreignId).collateralFactor, 0);
+    _assertSavedCollateralFactor(foreignSpoke, foreignId, foreignKey, true, false, false);
+
+    vm.prank(ADMIN);
+    foreignAuthority.updateAuthority(address(foreignSpoke), authority);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
+
+    assertEq(_getLatestDynamicReserveConfig(foreignSpoke, foreignId), oldConfigs[1]);
+    _assertSavedCollateralFactor(foreignSpoke, foreignId, foreignKey, false, false, false);
+  }
+
+  function test_restoreAssetCollateralFactor_revertsWith_unexpectedSpokeError() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.zeroAssetCollateralFactor(hubAddr, dai);
+
+    bytes memory unexpectedError = abi.encodeWithSelector(bytes4(keccak256('UnexpectedError()')));
+    vm.mockCallRevert(
+      address(daiSpokes[1]),
+      abi.encodeWithSelector(ISpoke.addDynamicReserveConfig.selector),
+      unexpectedError
+    );
+
+    vm.expectRevert(unexpectedError);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.restoreAssetCollateralFactor(hubAddr, dai);
+  }
+
   function test_disableAssetBorrowing_revertsWith_AccessManagedUnauthorized() public {
     vm.expectRevert(
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
@@ -1501,7 +1727,7 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     emergencySteward.disableAssetBorrowing(hubAddr, address(tokenList.dai));
   }
 
-  function test_disableAssetBorrowing_revertsWith_AccessManagedUnauthorized_onSpoke() public {
+  function test_disableAssetBorrowing_skipsSpokesWithoutSpokeConfiguratorRole() public {
     address dai = address(tokenList.dai);
     ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
     for (uint256 i; i < daiSpokes.length; ++i) {
@@ -1510,21 +1736,55 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
       spokeAuthority.revokeRole(Roles.SPOKE_CONFIGURATOR_ROLE, address(spokeConfigurator));
     }
 
-    vm.expectRevert(
-      abi.encodeWithSelector(
-        IAccessManaged.AccessManagedUnauthorized.selector,
-        address(spokeConfigurator)
-      )
-    );
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      vm.expectEmit(address(emergencySteward));
+      emit IEmergencySteward.SpokeSkipped(address(daiSpokes[i]), hubAddr, dai);
+    }
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.disableAssetBorrowing(hubAddr, dai);
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      assertTrue(_isDaiBorrowable(daiSpokes[i]));
+    }
 
     // reserves that are already not borrowable are skipped without calling the Spoke
     for (uint256 i; i < daiSpokes.length; ++i) {
       _updateReserveBorrowableFlag(daiSpokes[i], _daiReserveId(daiSpokes[i]), false);
     }
+    vm.recordLogs();
     vm.prank(SPOKE_CONFIGURATOR_ADMIN);
     emergencySteward.disableAssetBorrowing(hubAddr, dai);
+    assertEq(vm.getRecordedLogs().length, 0);
+  }
+
+  function test_disableAssetBorrowing_skipsSpokeNotAuthorizingSpokeConfigurator() public {
+    address dai = address(tokenList.dai);
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    ISpoke foreignSpoke = daiSpokes[1];
+    _moveToForeignAuthority(foreignSpoke);
+
+    vm.expectEmit(address(emergencySteward));
+    emit IEmergencySteward.SpokeSkipped(address(foreignSpoke), hubAddr, dai);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.disableAssetBorrowing(hubAddr, dai);
+
+    for (uint256 i; i < daiSpokes.length; ++i) {
+      assertEq(_isDaiBorrowable(daiSpokes[i]), daiSpokes[i] == foreignSpoke);
+    }
+  }
+
+  function test_disableAssetBorrowing_revertsWith_unexpectedSpokeError() public {
+    ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
+    bytes memory unexpectedError = abi.encodeWithSelector(bytes4(keccak256('UnexpectedError()')));
+    vm.mockCallRevert(
+      address(daiSpokes[1]),
+      abi.encodeWithSelector(ISpoke.updateReserveConfig.selector),
+      unexpectedError
+    );
+
+    vm.expectRevert(unexpectedError);
+    vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+    emergencySteward.disableAssetBorrowing(hubAddr, address(tokenList.dai));
   }
 
   function test_disableAssetBorrowing_leavesOtherAssetsBorrowable() public {
@@ -1592,6 +1852,17 @@ contract EmergencyStewardTest is SpokeConfiguratorBaseTest {
     assembly ('memory-safe') {
       mstore(spokes, count)
     }
+  }
+
+  /// @dev Moves the Spoke to a new AccessManager on which the SpokeConfigurator has no role, as for a Spoke of
+  /// another deployment.
+  function _moveToForeignAuthority(
+    ISpoke targetSpoke
+  ) internal returns (IAccessManager foreignAuthority) {
+    IAccessManager authority = IAccessManager(targetSpoke.authority());
+    foreignAuthority = new AccessManager(ADMIN);
+    vm.prank(ADMIN);
+    authority.updateAuthority(address(targetSpoke), address(foreignAuthority));
   }
 
   function _daiConfigs(

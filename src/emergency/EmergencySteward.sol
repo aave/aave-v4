@@ -2,6 +2,8 @@
 pragma solidity 0.8.28;
 
 import {AccessManaged} from 'src/dependencies/openzeppelin/AccessManaged.sol';
+import {Address} from 'src/dependencies/openzeppelin/Address.sol';
+import {IAccessManaged} from 'src/dependencies/openzeppelin/IAccessManaged.sol';
 import {BulkLeversMap} from 'src/libraries/BulkLeversMap.sol';
 import {IHub} from 'src/hub/interfaces/IHub.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
@@ -99,10 +101,14 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
       address spoke = targetHub.getSpokeAddress(assetId, i);
       (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
       if (listed) {
-        ISpokeConfigurator(SPOKE_CONFIGURATOR).holdFrozen(
+        _callSpokeConfigurator(
           spoke,
-          reserveId,
-          BulkLeversMap.ASSET_MASK
+          hub,
+          underlying,
+          abi.encodeCall(
+            ISpokeConfigurator.holdFrozen,
+            (spoke, reserveId, BulkLeversMap.ASSET_MASK)
+          )
         );
       }
     }
@@ -117,10 +123,14 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
       address spoke = targetHub.getSpokeAddress(assetId, i);
       (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
       if (listed) {
-        ISpokeConfigurator(SPOKE_CONFIGURATOR).releaseFrozen(
+        _callSpokeConfigurator(
           spoke,
-          reserveId,
-          BulkLeversMap.ASSET_MASK
+          hub,
+          underlying,
+          abi.encodeCall(
+            ISpokeConfigurator.releaseFrozen,
+            (spoke, reserveId, BulkLeversMap.ASSET_MASK)
+          )
         );
       }
     }
@@ -135,10 +145,14 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
       address spoke = targetHub.getSpokeAddress(assetId, i);
       (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
       if (listed) {
-        ISpokeConfigurator(SPOKE_CONFIGURATOR).holdZeroCollateralFactor(
+        _callSpokeConfigurator(
           spoke,
-          reserveId,
-          BulkLeversMap.ASSET_MASK
+          hub,
+          underlying,
+          abi.encodeCall(
+            ISpokeConfigurator.holdZeroCollateralFactor,
+            (spoke, reserveId, BulkLeversMap.ASSET_MASK)
+          )
         );
       }
     }
@@ -153,10 +167,14 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
       address spoke = targetHub.getSpokeAddress(assetId, i);
       (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
       if (listed) {
-        ISpokeConfigurator(SPOKE_CONFIGURATOR).releaseZeroCollateralFactor(
+        _callSpokeConfigurator(
           spoke,
-          reserveId,
-          BulkLeversMap.ASSET_MASK
+          hub,
+          underlying,
+          abi.encodeCall(
+            ISpokeConfigurator.releaseZeroCollateralFactor,
+            (spoke, reserveId, BulkLeversMap.ASSET_MASK)
+          )
         );
       }
     }
@@ -171,7 +189,12 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
       address spoke = targetHub.getSpokeAddress(assetId, i);
       (bool listed, ) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
       if (listed) {
-        ISpokeConfigurator(SPOKE_CONFIGURATOR).disableBorrowing(spoke, hub, underlying);
+        _callSpokeConfigurator(
+          spoke,
+          hub,
+          underlying,
+          abi.encodeCall(ISpokeConfigurator.disableBorrowing, (spoke, hub, underlying))
+        );
       }
     }
   }
@@ -198,6 +221,35 @@ contract EmergencySteward is AccessManaged, IEmergencySteward {
     }
     assembly ('memory-safe') {
       revert(add(data, 32), mload(data))
+    }
+  }
+
+  /// @dev Skips the Spoke if it does not authorize the SpokeConfigurator. Bubbles up any other revert.
+  function _callSpokeConfigurator(
+    address spoke,
+    address hub,
+    address underlying,
+    bytes memory data
+  ) internal {
+    (bool success, bytes memory returnData) = SPOKE_CONFIGURATOR.call(data);
+    if (success) {
+      require(SPOKE_CONFIGURATOR.code.length > 0, Address.AddressEmptyCode(SPOKE_CONFIGURATOR));
+      return;
+    }
+    if (
+      keccak256(returnData) ==
+      keccak256(
+        abi.encodeWithSelector(
+          IAccessManaged.AccessManagedUnauthorized.selector,
+          SPOKE_CONFIGURATOR
+        )
+      )
+    ) {
+      emit SpokeSkipped(spoke, hub, underlying);
+      return;
+    }
+    assembly ('memory-safe') {
+      revert(add(returnData, 32), mload(returnData))
     }
   }
 }

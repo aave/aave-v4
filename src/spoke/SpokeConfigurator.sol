@@ -439,7 +439,6 @@ abstract contract SpokeConfigurator is
       key,
       BulkLeversMap.RESERVE_MASK
     );
-    // taking over a hold of bulk levers is a change
     require(
       frozenUpdated ||
         collateralFactorZeroed ||
