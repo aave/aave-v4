@@ -7,6 +7,14 @@ import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 /// @author Aave Labs
 /// @notice Interface for the SpokeConfigurator.
 interface ISpokeConfigurator {
+  /// @notice Data to restore the collateral factor of a reserve that levers hold at zero.
+  /// @dev dynamicConfigKey The dynamic config key saved the last time the collateral factor went to zero.
+  /// @dev levers The levers holding the collateral factor at zero, as a `BulkLeversMap` bitmap.
+  struct SavedCollateralFactor {
+    uint32 dynamicConfigKey;
+    uint8 levers;
+  }
+
   /// @notice Emitted when the price source of a reserve is updated.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
