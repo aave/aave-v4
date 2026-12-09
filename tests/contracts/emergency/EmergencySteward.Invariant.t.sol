@@ -79,6 +79,9 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
   uint256 internal constant NOT_TRACKED = type(uint256).max;
   uint256 internal constant PAUSED = 0;
   uint256 internal constant FROZEN = 1;
+  uint256 internal constant COLLATERAL_FACTOR = 2;
+  uint256 internal constant LIQUIDATION_BONUS = 3;
+  uint256 internal constant LIQUIDATION_FEE = 4;
 
   Reserve[] internal reserves;
   uint256 internal targetReserveIndex;
@@ -718,9 +721,10 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
   function _eventField(bytes32 signature) internal pure returns (uint256) {
     if (signature == ISpokeConfigurator.ReservePausedUpdated.selector) return PAUSED;
     if (signature == ISpokeConfigurator.ReserveFrozenUpdated.selector) return FROZEN;
-    if (signature == ISpokeConfigurator.CollateralFactorUpdated.selector) return 2;
-    if (signature == ISpokeConfigurator.MaxLiquidationBonusUpdated.selector) return 3;
-    if (signature == ISpokeConfigurator.LiquidationFeeUpdated.selector) return 4;
+    if (signature == ISpokeConfigurator.CollateralFactorUpdated.selector) return COLLATERAL_FACTOR;
+    if (signature == ISpokeConfigurator.MaxLiquidationBonusUpdated.selector)
+      return LIQUIDATION_BONUS;
+    if (signature == ISpokeConfigurator.LiquidationFeeUpdated.selector) return LIQUIDATION_FEE;
     return NOT_TRACKED;
   }
 
@@ -728,8 +732,8 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
     ISpoke.DynamicReserveConfig memory config,
     uint256 field
   ) internal pure returns (uint256) {
-    if (field == 2) return config.collateralFactor;
-    if (field == 3) return config.maxLiquidationBonus;
+    if (field == COLLATERAL_FACTOR) return config.collateralFactor;
+    if (field == LIQUIDATION_BONUS) return config.maxLiquidationBonus;
     return config.liquidationFee;
   }
 
