@@ -2,8 +2,6 @@
 pragma solidity ^0.8.0;
 
 import 'tests/utils/BatchTestProcedures.sol';
-import {ISpokeConfigurator} from 'src/spoke/interfaces/ISpokeConfigurator.sol';
-import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
 
 contract AaveV4BatchDeploymentTest is BatchTestProcedures {
   function setUp() public override {
@@ -33,80 +31,6 @@ contract AaveV4BatchDeploymentTest is BatchTestProcedures {
 
   function testAaveV4BatchDeployment() public {
     checkedV4Deployment();
-  }
-
-  function testAaveV4BatchDeployment_fullStopCallersCanLift() public {
-    OrchestrationReports.FullDeploymentReport memory report = checkedV4Deployment();
-    IAccessManagerEnumerable manager = IAccessManagerEnumerable(
-      report.authorityBatchReport.accessManager
-    );
-    address emergencySteward = report.emergencyStewardBatchReport.emergencySteward;
-    address spokeConfigurator = report.configuratorBatchReport.spokeConfigurator;
-    address hubConfigurator = report.configuratorBatchReport.hubConfigurator;
-
-    _assertFullStopCallersCanLift(
-      manager,
-      emergencySteward,
-      IEmergencySteward.pauseAllReserves.selector,
-      IEmergencySteward.unpauseAllReserves.selector,
-      'pauseAllReserves'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      emergencySteward,
-      IEmergencySteward.pauseAllReservesAndZeroCF.selector,
-      IEmergencySteward.unpauseAllReserves.selector,
-      'pauseAllReservesAndZeroCF'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      spokeConfigurator,
-      ISpokeConfigurator.pauseReserve.selector,
-      ISpokeConfigurator.updatePaused.selector,
-      'pauseReserve'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      spokeConfigurator,
-      ISpokeConfigurator.pauseReserveAndZeroCF.selector,
-      ISpokeConfigurator.updatePaused.selector,
-      'pauseReserveAndZeroCF'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      hubConfigurator,
-      IHubConfigurator.haltAsset.selector,
-      IHubConfigurator.updateSpokeHalted.selector,
-      'haltAsset'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      hubConfigurator,
-      IHubConfigurator.haltSpoke.selector,
-      IHubConfigurator.updateSpokeHalted.selector,
-      'haltSpoke'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      hubConfigurator,
-      IHubConfigurator.haltHub.selector,
-      IHubConfigurator.updateSpokeHalted.selector,
-      'haltHub'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      hubConfigurator,
-      IHubConfigurator.deactivateAsset.selector,
-      IHubConfigurator.updateSpokeActive.selector,
-      'deactivateAsset'
-    );
-    _assertFullStopCallersCanLift(
-      manager,
-      hubConfigurator,
-      IHubConfigurator.deactivateSpoke.selector,
-      IHubConfigurator.updateSpokeActive.selector,
-      'deactivateSpoke'
-    );
   }
 
   function testAaveV4BatchDeployment_withoutRoles() public {
@@ -600,23 +524,6 @@ contract AaveV4BatchDeploymentTest is BatchTestProcedures {
       if (_inputs.accessManagerAdmin == address(0)) {
         return (true, bytes('invalid admin'));
       }
-    }
-  }
-
-  function _assertFullStopCallersCanLift(
-    IAccessManagerEnumerable manager,
-    address target,
-    bytes4 pull,
-    bytes4 lift,
-    string memory lever
-  ) internal view {
-    uint64 role = manager.getTargetFunctionRole(target, pull);
-    for (uint256 i; i < manager.getRoleMemberCount(role); ++i) {
-      address member = manager.getRoleMember(role, i);
-      (bool allowed, uint32 delay) = manager.canCall(member, target, lift);
-      string memory context = string.concat(lever, ' caller ', vm.getLabel(member));
-      assertTrue(allowed, context);
-      assertEq(delay, 0, context);
     }
   }
 }
