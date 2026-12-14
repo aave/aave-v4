@@ -17,6 +17,7 @@ import {
 /// @notice Mandatory position manager routing actions to a single Spoke, where permissioned actions are restricted
 /// to owner-approved callers.
 /// @dev Contract must be set as the mandatory position manager of the Spoke.
+/// @dev Underlying assets are transferred through this contract, so tokens with transfer restrictions must allowlist it alongside the Hub.
 /// @dev Callers can only act on their own position.
 contract PermissionedPositionManager is
   IPermissionedPositionManager,

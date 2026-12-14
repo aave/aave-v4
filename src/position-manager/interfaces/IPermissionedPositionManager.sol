@@ -9,6 +9,7 @@ type PermissionedActions is uint8;
 /// @title IPermissionedPositionManager
 /// @author Aave Labs
 /// @notice Interface for the mandatory position manager restricting permissioned Spoke actions to approved callers.
+/// @dev Underlying assets are transferred through this contract, so tokens with transfer restrictions must allowlist it alongside the Hub.
 interface IPermissionedPositionManager is IRescuable, IMulticall {
   /// @notice Spoke actions which can be permissioned.
   enum Action {

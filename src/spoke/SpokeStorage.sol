@@ -39,5 +39,5 @@ abstract contract SpokeStorage {
   address internal _mandatoryPositionManager;
 
   /// @dev Reserved storage space to allow for future layout updates.
-  uint256[49] private __gap;
+  uint256[50] private __gap;
 }
