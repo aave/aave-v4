@@ -5,7 +5,7 @@ import 'tests/config-engine/BaseConfigEngine.t.sol';
 
 contract AaveV4ConfigEngineTest is BaseConfigEngineTest {
   function test_entryPoints_revertWith_OnlyDelegateCall_onDirectCall() public {
-    bytes4[21] memory selectors = [
+    bytes4[22] memory selectors = [
       IAaveV4ConfigEngine.executeHubAssetListings.selector,
       IAaveV4ConfigEngine.executeHubAssetConfigUpdates.selector,
       IAaveV4ConfigEngine.executeHubSpokeToAssetsAdditions.selector,
@@ -21,6 +21,7 @@ contract AaveV4ConfigEngineTest is BaseConfigEngineTest {
       IAaveV4ConfigEngine.executeSpokeDynamicReserveConfigAdditions.selector,
       IAaveV4ConfigEngine.executeSpokeDynamicReserveConfigUpdates.selector,
       IAaveV4ConfigEngine.executeSpokePositionManagerUpdates.selector,
+      IAaveV4ConfigEngine.executeSpokeGateUpdates.selector,
       IAaveV4ConfigEngine.executePositionManagerSpokeRegistrations.selector,
       IAaveV4ConfigEngine.executePositionManagerRoleRenouncements.selector,
       IAaveV4ConfigEngine.executeRoleMemberships.selector,

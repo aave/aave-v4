@@ -105,9 +105,11 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Position manager configuration data.
   /// @dev approval The mapping of position manager user approvals.
   /// @dev active True if the position manager is active.
+  /// @dev forcedApprove True if the position manager is approved by all users, regardless of their approval.
   struct PositionManagerConfig {
     mapping(address user => bool) approval;
     bool active;
+    bool forcedApprove;
   }
 
   /// @notice User position status data.
@@ -186,7 +188,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Emitted on updatePositionManager action.
   /// @param positionManager The address of the position manager.
   /// @param active True if position manager has become active.
-  event UpdatePositionManager(address indexed positionManager, bool active);
+  /// @param forcedApprove True if position manager has become approved by all users.
+  event UpdatePositionManager(address indexed positionManager, bool active, bool forcedApprove);
+
+  /// @notice Emitted on updateGate action.
+  /// @param gate The address of the new gate, zero address if none.
+  event UpdateGate(address indexed gate);
 
   /// @notice Emitted on the supply action.
   /// @param reserveId The reserve identifier of the underlying asset.
@@ -471,10 +478,21 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     DynamicReserveConfig calldata dynamicConfig
   ) external;
 
-  /// @notice Allows an approved caller (admin) to toggle the active status of position manager.
+  /// @notice Allows an approved caller (admin) to toggle the active and forced approval status of position manager.
+  /// @dev While active and force approved, positionManager is approved by all users, who cannot revoke it.
   /// @param positionManager The address of the position manager.
   /// @param active True if positionManager is to be set as active.
-  function updatePositionManager(address positionManager, bool active) external;
+  /// @param forcedApprove True if positionManager is to be approved by all users, regardless of their approval.
+  function updatePositionManager(address positionManager, bool active, bool forcedApprove) external;
+
+  /// @notice Allows an approved caller (admin) to set the gate of the Spoke.
+  /// @dev While set, the caller and calldata of every `supply`, `withdraw`, `borrow`, `repay`, `liquidationCall`,
+  /// `setUsingAsCollateral`, `updateUserRiskPremium`, `updateUserDynamicConfig`, `setUserPositionManager`,
+  /// `setUserPositionManagersWithSig`, `renouncePositionManagerRole` and `permitReserve` call are forwarded to
+  /// the gate, which reverts to reject the call.
+  /// @dev The zero address removes the gate.
+  /// @param gate The address of the gate.
+  function updateGate(address gate) external;
 
   /// @notice Supplies an amount of underlying asset of the specified reserve.
   /// @dev It reverts if the reserve associated with the given reserve identifier is not listed.
@@ -580,6 +598,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
 
   /// @notice Enables a user to grant or revoke approval for a position manager.
   /// @dev Allows approving inactive position managers.
+  /// @dev Revoking does not prevent a force approved position manager from acting on behalf of the user.
   /// @param positionManager The address of the position manager.
   /// @param approve True to approve the position manager, false to revoke approval.
   function setUserPositionManager(address positionManager, bool approve) external;
@@ -766,11 +785,21 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @return True if positionManager is currently active.
   function isPositionManagerActive(address positionManager) external view returns (bool);
 
-  /// @notice Returns whether positionManager is active and approved by user.
+  /// @notice Returns whether positionManager is flagged as approved for all users.
+  /// @param positionManager The address of the position manager.
+  /// @return True if positionManager is force approved.
+  function isPositionManagerForcedApprove(address positionManager) external view returns (bool);
+
+  /// @notice Returns whether positionManager is allowed to act on behalf of user.
+  /// @dev True if positionManager is user, or if positionManager is active and either force approved or approved by user.
   /// @param user The address of the user.
   /// @param positionManager The address of the position manager.
-  /// @return True if positionManager is active and approved by user.
+  /// @return True if positionManager is allowed to act on behalf of user.
   function isPositionManager(address user, address positionManager) external view returns (bool);
+
+  /// @notice Returns the gate of the Spoke.
+  /// @return The address of the gate, zero address if none.
+  function getGate() external view returns (address);
 
   /// @notice Returns the address of the external `LiquidationLogic` library.
   function getLiquidationLogic() external pure returns (address);

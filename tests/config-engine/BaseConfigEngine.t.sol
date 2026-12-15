@@ -508,7 +508,19 @@ abstract contract BaseConfigEngineTest is Test, Create2TestHelper {
         spokeConfigurator: spokeConfigurator,
         spoke: address(spoke1()),
         positionManager: address(positionManager),
-        active: true
+        active: true,
+        forcedApprove: false
+      });
+  }
+
+  function _defaultGateUpdate(
+    address gate
+  ) internal view returns (IAaveV4ConfigEngine.GateUpdate memory) {
+    return
+      IAaveV4ConfigEngine.GateUpdate({
+        spokeConfigurator: spokeConfigurator,
+        spoke: address(spoke1()),
+        gate: gate
       });
   }
 
@@ -656,6 +668,13 @@ abstract contract BaseConfigEngineTest is Test, Create2TestHelper {
     IAaveV4ConfigEngine.PositionManagerUpdate memory item
   ) internal pure returns (IAaveV4ConfigEngine.PositionManagerUpdate[] memory arr) {
     arr = new IAaveV4ConfigEngine.PositionManagerUpdate[](1);
+    arr[0] = item;
+  }
+
+  function _toGateUpdateArray(
+    IAaveV4ConfigEngine.GateUpdate memory item
+  ) internal pure returns (IAaveV4ConfigEngine.GateUpdate[] memory arr) {
+    arr = new IAaveV4ConfigEngine.GateUpdate[](1);
     arr[0] = item;
   }
 

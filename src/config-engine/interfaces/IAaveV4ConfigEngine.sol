@@ -266,11 +266,23 @@ interface IAaveV4ConfigEngine {
   /// @dev spoke The address of the Spoke.
   /// @dev positionManager The address of the position manager.
   /// @dev active The new active flag.
+  /// @dev forcedApprove The new forced approval flag.
   struct PositionManagerUpdate {
     ISpokeConfigurator spokeConfigurator;
     address spoke;
     address positionManager;
     bool active;
+    bool forcedApprove;
+  }
+
+  /// @notice Parameters for updating the gate on a Spoke.
+  /// @dev spokeConfigurator The SpokeConfigurator to use for this action.
+  /// @dev spoke The address of the Spoke.
+  /// @dev gate The address of the new gate, zero address to remove it.
+  struct GateUpdate {
+    ISpokeConfigurator spokeConfigurator;
+    address spoke;
+    address gate;
   }
 
   /// @notice Parameters for registering/deregistering a Spoke on a position manager.
@@ -416,6 +428,10 @@ interface IAaveV4ConfigEngine {
   /// @notice Updates position managers on Spokes.
   /// @param updates The position manager updates to execute.
   function executeSpokePositionManagerUpdates(PositionManagerUpdate[] calldata updates) external;
+
+  /// @notice Updates gates on Spokes.
+  /// @param updates The gate updates to execute.
+  function executeSpokeGateUpdates(GateUpdate[] calldata updates) external;
 
   /// @notice Registers/deregisters Spokes on position managers.
   /// @param registrations The Spoke registrations to execute.

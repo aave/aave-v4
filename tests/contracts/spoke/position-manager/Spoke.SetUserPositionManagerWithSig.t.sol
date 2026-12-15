@@ -12,7 +12,11 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
   function setUp() public override {
     super.setUp();
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager({positionManager: POSITION_MANAGER, active: true});
+    spoke1.updatePositionManager({
+      positionManager: POSITION_MANAGER,
+      active: true,
+      forcedApprove: false
+    });
   }
 
   function test_useNonce_monotonic(bytes32) public {
@@ -131,7 +135,11 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
     vm.label(user, 'user');
     address positionManager = vm.randomAddress();
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager({positionManager: positionManager, active: true});
+    spoke1.updatePositionManager({
+      positionManager: positionManager,
+      active: true,
+      forcedApprove: false
+    });
     uint256 deadline = _warpBeforeRandomDeadline(MAX_SKIP_TIME);
 
     uint192 nonceKey = _randomNonceKey();
@@ -208,6 +216,8 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
   ) public {
     vm.assume(updates.length < 1024); // for performance
     vm.setArbitraryStorage(address(spoke1)); // arbitrary nonce, position manager active state
+    vm.prank(SPOKE_ADMIN);
+    spoke1.updateGate(address(0));
     (address user, uint256 userPk) = makeAddrAndKey(string(vm.randomBytes(32)));
     vm.label(user, 'user');
     uint256 deadline = _warpBeforeRandomDeadline(MAX_SKIP_TIME);
@@ -224,7 +234,9 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
       vm.expectEmit(address(spoke1));
       emit ISpoke.SetUserPositionManager(params.onBehalfOf, positionManager, approve);
       // overwrite cached lookup such that latest state is checked for duplicated entries
-      _lookup[positionManager] = approve && spoke1.isPositionManagerActive(positionManager);
+      _lookup[positionManager] =
+        spoke1.isPositionManagerActive(positionManager) &&
+        (approve || spoke1.isPositionManagerForcedApprove(positionManager));
     }
 
     vm.prank(vm.randomAddress());
@@ -267,7 +279,11 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
     address maliciousManager = makeAddr('maliciousManager');
     MockERC1271Wallet smartWallet = new MockERC1271Wallet(alice);
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager({positionManager: maliciousManager, active: true});
+    spoke1.updatePositionManager({
+      positionManager: maliciousManager,
+      active: true,
+      forcedApprove: false
+    });
     uint256 deadline = _warpAfterRandomDeadline(MAX_SKIP_TIME);
 
     ISpoke.SetUserPositionManagers memory params = _setUserPositionManagerData(
@@ -335,7 +351,11 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
     vm.label(address(smartWallet), 'smartWallet');
     address positionManager = vm.randomAddress();
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager({positionManager: positionManager, active: true});
+    spoke1.updatePositionManager({
+      positionManager: positionManager,
+      active: true,
+      forcedApprove: false
+    });
     uint256 deadline = _warpBeforeRandomDeadline(MAX_SKIP_TIME);
 
     ISpoke.SetUserPositionManagers memory params = _setUserPositionManagerData(

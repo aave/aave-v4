@@ -16,7 +16,7 @@ contract PositionManager_Gas_Tests is Base {
     positionManager = new PositionManagerBaseWrapper(address(ADMIN));
 
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(positionManager), true);
+    spoke1.updatePositionManager(address(positionManager), true, false);
 
     vm.prank(ADMIN);
     positionManager.registerSpoke(address(spoke1), true);
@@ -63,7 +63,7 @@ contract GiverPositionManager_Gas_Tests is Base {
 
     positionManager = new GiverPositionManager(address(ADMIN));
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(positionManager), true);
+    spoke1.updatePositionManager(address(positionManager), true, false);
     vm.prank(ADMIN);
     positionManager.registerSpoke(address(spoke1), true);
     vm.prank(alice);
@@ -141,7 +141,7 @@ contract TakerPositionManager_Gas_Tests is Base {
 
     positionManager = new TakerPositionManager(address(ADMIN));
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(positionManager), true);
+    spoke1.updatePositionManager(address(positionManager), true, false);
     vm.prank(ADMIN);
     positionManager.registerSpoke(address(spoke1), true);
     vm.prank(alice);
@@ -318,7 +318,7 @@ contract ConfigPositionManager_Gas_Tests is Base {
     positionManager = new ConfigPositionManager(address(ADMIN));
 
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(positionManager), true);
+    spoke1.updatePositionManager(address(positionManager), true, false);
     vm.prank(ADMIN);
     positionManager.registerSpoke(address(spoke1), true);
     vm.prank(alice);

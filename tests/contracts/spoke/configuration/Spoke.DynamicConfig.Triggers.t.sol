@@ -410,7 +410,11 @@ contract SpokeDynamicConfigTriggersTest is Base {
     spoke1.updateUserDynamicConfig(alice);
 
     vm.prank(ADMIN);
-    spoke1.updatePositionManager({positionManager: POSITION_MANAGER, active: true});
+    spoke1.updatePositionManager({
+      positionManager: POSITION_MANAGER,
+      active: true,
+      forcedApprove: false
+    });
 
     vm.prank(alice);
     spoke1.setUserPositionManager(POSITION_MANAGER, true);

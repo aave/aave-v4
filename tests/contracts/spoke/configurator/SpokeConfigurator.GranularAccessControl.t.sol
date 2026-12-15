@@ -79,9 +79,10 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
       LIQUIDATION_CONFIG_MANAGER_ROLE
     );
 
-    // Set up POSITION_MANAGER_ADMIN_ROLE permissions (1 function)
-    bytes4[] memory pmSelectors = new bytes4[](1);
+    // Set up POSITION_MANAGER_ADMIN_ROLE permissions (2 functions)
+    bytes4[] memory pmSelectors = new bytes4[](2);
     pmSelectors[0] = ISpokeConfigurator.updatePositionManager.selector;
+    pmSelectors[1] = ISpokeConfigurator.updateGate.selector;
     manager.setTargetFunctionRole(
       address(spokeConfigurator),
       pmSelectors,
@@ -199,7 +200,10 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     address newPM = makeAddr('NEW_POSITION_MANAGER');
 
     positionManagerAdminCalldata.push(
-      abi.encodeCall(ISpokeConfigurator.updatePositionManager, (spokeAddr, newPM, true))
+      abi.encodeCall(ISpokeConfigurator.updatePositionManager, (spokeAddr, newPM, true, false))
+    );
+    positionManagerAdminCalldata.push(
+      abi.encodeCall(ISpokeConfigurator.updateGate, (spokeAddr, makeAddr('NEW_GATE')))
     );
   }
 
@@ -410,9 +414,20 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     spokeConfigurator.updatePositionManager({
       spoke: spokeAddr,
       positionManager: newPM,
-      active: true
+      active: true,
+      forcedApprove: true
     });
 
     assertTrue(spoke.isPositionManagerActive(newPM));
+    assertTrue(spoke.isPositionManagerForcedApprove(newPM));
+  }
+
+  function test_positionManagerAdmin_canCall_updateGate() public {
+    address newGate = makeAddr('NEW_GATE');
+
+    vm.prank(POSITION_MANAGER_ADMIN);
+    spokeConfigurator.updateGate({spoke: spokeAddr, gate: newGate});
+
+    assertEq(spoke.getGate(), newGate);
   }
 }

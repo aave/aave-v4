@@ -1,10 +1,10 @@
 {
-  "borrowWithSig": "222144",
-  "repayWithSig": "192513",
-  "setSelfAsUserPositionManagerWithSig": "75138",
-  "setUsingAsCollateralWithSig": "85356",
-  "supplyWithSig": "155914",
-  "updateUserDynamicConfigWithSig": "63113",
-  "updateUserRiskPremiumWithSig": "61995",
-  "withdrawWithSig": "135124"
+  "borrowWithSig": "224473",
+  "repayWithSig": "194750",
+  "setSelfAsUserPositionManagerWithSig": "77301",
+  "setUsingAsCollateralWithSig": "87611",
+  "supplyWithSig": "157707",
+  "updateUserDynamicConfigWithSig": "65378",
+  "updateUserRiskPremiumWithSig": "64272",
+  "withdrawWithSig": "136907"
 }

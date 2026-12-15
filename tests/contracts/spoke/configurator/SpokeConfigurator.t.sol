@@ -785,22 +785,45 @@ contract SpokeConfiguratorTest is Base {
       abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
     );
     vm.prank(alice);
-    spokeConfigurator.updatePositionManager(spokeAddr, address(0), true);
+    spokeConfigurator.updatePositionManager(spokeAddr, address(0), true, false);
   }
 
   function test_updatePositionManager() public {
     address newPositionManager = makeAddr('NEW_POSITION_MANAGER');
-    for (uint256 i = 0; i < 2; i += 1) {
-      bool active = (i == 0) ? true : false;
+    for (uint256 i = 0; i < 4; i += 1) {
+      bool active = i % 2 == 0;
+      bool forcedApprove = i < 2;
       vm.expectCall(
         spokeAddr,
-        abi.encodeCall(ISpoke.updatePositionManager, (newPositionManager, active))
+        abi.encodeCall(ISpoke.updatePositionManager, (newPositionManager, active, forcedApprove))
       );
       vm.expectEmit(address(spoke));
-      emit ISpoke.UpdatePositionManager(newPositionManager, active);
+      emit ISpoke.UpdatePositionManager(newPositionManager, active, forcedApprove);
       vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-      spokeConfigurator.updatePositionManager(spokeAddr, newPositionManager, active);
+      spokeConfigurator.updatePositionManager(spokeAddr, newPositionManager, active, forcedApprove);
       assertEq(spoke.isPositionManagerActive(newPositionManager), active);
+      assertEq(spoke.isPositionManagerForcedApprove(newPositionManager), forcedApprove);
+    }
+  }
+
+  function test_updateGate_revertsWith_AccessManagedUnauthorized() public {
+    vm.expectRevert(
+      abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice)
+    );
+    vm.prank(alice);
+    spokeConfigurator.updateGate(spokeAddr, makeAddr('NEW_GATE'));
+  }
+
+  function test_updateGate() public {
+    address newGate = makeAddr('NEW_GATE');
+    address[2] memory gates = [newGate, address(0)];
+    for (uint256 i = 0; i < gates.length; i += 1) {
+      vm.expectCall(spokeAddr, abi.encodeCall(ISpoke.updateGate, (gates[i])));
+      vm.expectEmit(address(spoke));
+      emit ISpoke.UpdateGate(gates[i]);
+      vm.prank(SPOKE_CONFIGURATOR_ADMIN);
+      spokeConfigurator.updateGate(spokeAddr, gates[i]);
+      assertEq(spoke.getGate(), gates[i]);
     }
   }
 }
