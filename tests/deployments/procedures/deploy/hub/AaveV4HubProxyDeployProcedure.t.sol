@@ -70,6 +70,21 @@ contract AaveV4HubProxyDeployProcedureTest is ProceduresBase {
     });
   }
 
+  function test_deployHubProxy_reverts_undeployedHubImplementation() public {
+    bytes32 otherSalt = keccak256('undeployedSalt');
+    bytes32 initCodeHash = AaveV4HubImplementationDeployProcedure.getHubInstanceInitCodeHash(
+      hubBytecode
+    );
+    vm.expectRevert('invalid hub implementation');
+    wrapper.deployHubProxy({
+      proxyAdminOwner: admin,
+      authority: accessManager,
+      hubImplementation: Create2Utils.computeCreate2Address(otherSalt, initCodeHash),
+      hubInitCodeHash: initCodeHash,
+      salt: otherSalt
+    });
+  }
+
   function test_deployHubProxy_reverts_hubImplementationCodeMismatch() public {
     vm.expectRevert('invalid hub implementation');
     wrapper.deployHubProxy({

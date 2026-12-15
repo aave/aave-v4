@@ -16,16 +16,10 @@ contract AaveV4TokenizationSpokeDeployProcedureTest is ProceduresBase {
     wrapper = new AaveV4TokenizationSpokeDeployProcedureWrapper();
 
     // TokenizationSpokeInstance constructor requires hub
-    BatchReports.HubProxyBatchReport memory hubReport = AaveV4DeployBase.deployHubProxyBatch({
+    BatchReports.HubProxyBatchReport memory hubReport = AaveV4DeployBase.deployHub({
       proxyAdminOwner: admin,
       authority: accessManager,
-      hubImplementation: AaveV4HubImplementationDeployProcedure.deployHubImplementation({
-        hubBytecode: hubBytecode,
-        salt: salt
-      }),
-      hubInitCodeHash: AaveV4HubImplementationDeployProcedure.getHubInstanceInitCodeHash(
-        hubBytecode
-      ),
+      hubBytecode: hubBytecode,
       salt: salt
     });
     deployedHub = hubReport.hubProxy;
