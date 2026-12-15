@@ -73,6 +73,18 @@ contract AaveV4SpokeProxyDeployProcedureTest is ProceduresBase {
     });
   }
 
+  function test_deploySpokeProxy_reverts_undeployedSpokeImplementation() public {
+    bytes32 otherSalt = keccak256('undeployedSalt');
+    vm.expectRevert('invalid spoke implementation');
+    wrapper.deploySpokeProxy({
+      proxyAdminOwner: owner,
+      authority: accessManager,
+      spokeImplementation: Create2Utils.computeCreate2Address(otherSalt, spokeInitCodeHash),
+      spokeInitCodeHash: spokeInitCodeHash,
+      salt: otherSalt
+    });
+  }
+
   function test_deploySpokeProxy_reverts_spokeImplementationCodeMismatch() public {
     vm.expectRevert('invalid spoke implementation');
     wrapper.deploySpokeProxy({

@@ -19,8 +19,6 @@ import {AaveV4TreasurySpokeBatch} from 'src/deployments/batches/AaveV4TreasurySp
 import {AaveV4AuthorityBatch} from 'src/deployments/batches/AaveV4AuthorityBatch.sol';
 import {TestTokensBatch} from 'tests/deployments/batches/TestTokensBatch.sol';
 import {AaveV4DeployBase} from 'src/deployments/orchestration/AaveV4DeployBase.sol';
-import {AaveV4HubImplementationDeployProcedure} from 'src/deployments/procedures/deploy/hub/AaveV4HubImplementationDeployProcedure.sol';
-import {AaveV4SpokeImplementationDeployProcedure} from 'src/deployments/procedures/deploy/spoke/AaveV4SpokeImplementationDeployProcedure.sol';
 import {WETH9} from 'src/dependencies/weth/WETH9.sol';
 import {IHub} from 'src/hub/interfaces/IHub.sol';
 import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
@@ -83,7 +81,7 @@ library AaveV4TestOrchestration {
 
     // Deploy Hubs: implementation, then HubProxyBatch
     for (uint256 i; i < hubCount; ++i) {
-      BatchReports.HubProxyBatchReport memory hubReport = _deployHub({
+      BatchReports.HubProxyBatchReport memory hubReport = AaveV4DeployBase.deployHub({
         proxyAdminOwner: admin,
         authority: report.accessManager,
         hubBytecode: hubBytecode,
@@ -95,10 +93,12 @@ library AaveV4TestOrchestration {
 
     // Deploy Spokes: AaveOracleBatch, implementation, SpokeProxyBatch, then setSpoke
     for (uint256 i; i < spokeCount; ++i) {
-      BatchReports.SpokeProxyBatchReport memory spokeReport = _deploySpoke({
+      BatchReports.SpokeProxyBatchReport memory spokeReport = AaveV4DeployBase.deploySpoke({
+        owner: address(this),
         proxyAdminOwner: admin,
         authority: report.accessManager,
         spokeBytecode: spokeBytecode,
+        oracleDecimals: DeployConstants.ORACLE_DECIMALS,
         maxUserReservesLimit: DeployConstants.MAX_ALLOWED_USER_RESERVES_LIMIT,
         salt: keccak256(abi.encodePacked(salt, 'spoke-', string(abi.encode(i))))
       });
@@ -137,7 +137,7 @@ library AaveV4TestOrchestration {
     bytes32 salt
   ) external returns (TestTypes.TestHubReport memory) {
     TestTypes.TestHubReport memory report;
-    BatchReports.HubProxyBatchReport memory hubReport = _deployHub({
+    BatchReports.HubProxyBatchReport memory hubReport = AaveV4DeployBase.deployHub({
       proxyAdminOwner: proxyAdminOwner,
       authority: accessManager,
       hubBytecode: hubBytecode,
@@ -157,10 +157,12 @@ library AaveV4TestOrchestration {
     bytes32 salt
   ) external returns (TestTypes.TestSpokeReport memory) {
     TestTypes.TestSpokeReport memory report;
-    BatchReports.SpokeProxyBatchReport memory spokeReport = _deploySpoke({
+    BatchReports.SpokeProxyBatchReport memory spokeReport = AaveV4DeployBase.deploySpoke({
+      owner: address(this),
       proxyAdminOwner: proxyAdminOwner,
       authority: accessManager,
       spokeBytecode: spokeBytecode,
+      oracleDecimals: DeployConstants.ORACLE_DECIMALS,
       maxUserReservesLimit: maxUserReservesLimit,
       salt: salt
     });
@@ -371,67 +373,6 @@ library AaveV4TestOrchestration {
       });
     }
     return assetIds;
-  }
-
-  /// @dev Hub implementation, then the Hub proxy batch, as in the deployment orchestration.
-  function _deployHub(
-    address proxyAdminOwner,
-    address authority,
-    bytes memory hubBytecode,
-    bytes32 salt
-  ) internal returns (BatchReports.HubProxyBatchReport memory) {
-    return
-      AaveV4DeployBase.deployHubProxyBatch({
-        proxyAdminOwner: proxyAdminOwner,
-        authority: authority,
-        hubImplementation: AaveV4HubImplementationDeployProcedure.deployHubImplementation({
-          hubBytecode: hubBytecode,
-          salt: salt
-        }),
-        hubInitCodeHash: AaveV4HubImplementationDeployProcedure.getHubInstanceInitCodeHash(
-          hubBytecode
-        ),
-        salt: salt
-      });
-  }
-
-  /// @dev AaveOracle batch, Spoke implementation, Spoke proxy batch, then `setSpoke`, as in the deployment
-  ///      orchestration.
-  function _deploySpoke(
-    address proxyAdminOwner,
-    address authority,
-    bytes memory spokeBytecode,
-    uint16 maxUserReservesLimit,
-    bytes32 salt
-  ) internal returns (BatchReports.SpokeProxyBatchReport memory report) {
-    (
-      address aaveOracleBatch,
-      BatchReports.AaveOracleBatchReport memory aaveOracleReport
-    ) = AaveV4DeployBase.deployAaveOracleBatch({
-        owner: address(this),
-        oracleDecimals: DeployConstants.ORACLE_DECIMALS,
-        salt: salt
-      });
-    report = AaveV4DeployBase.deploySpokeProxyBatch({
-      proxyAdminOwner: proxyAdminOwner,
-      authority: authority,
-      spokeImplementation: AaveV4SpokeImplementationDeployProcedure.deploySpokeImplementation({
-        oracle: aaveOracleReport.aaveOracle,
-        spokeBytecode: spokeBytecode,
-        maxUserReservesLimit: maxUserReservesLimit,
-        salt: salt
-      }),
-      spokeInitCodeHash: AaveV4SpokeImplementationDeployProcedure.getSpokeInstanceInitCodeHash(
-        spokeBytecode,
-        aaveOracleReport.aaveOracle,
-        maxUserReservesLimit
-      ),
-      salt: salt
-    });
-    AaveV4DeployBase.setAaveOracleSpoke({
-      aaveOracleBatch: aaveOracleBatch,
-      spoke: report.spokeProxy
-    });
   }
 
   function _deployTestTokensBatch(

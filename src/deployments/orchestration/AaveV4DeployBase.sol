@@ -2,7 +2,6 @@
 pragma solidity ^0.8.0;
 
 import {BatchReports} from 'src/deployments/libraries/BatchReports.sol';
-import {OrchestrationReports} from 'src/deployments/libraries/OrchestrationReports.sol';
 import {AaveV4AaveOracleBatch} from 'src/deployments/batches/AaveV4AaveOracleBatch.sol';
 import {AaveV4AuthorityBatch} from 'src/deployments/batches/AaveV4AuthorityBatch.sol';
 import {AaveV4HubConfiguratorBatch} from 'src/deployments/batches/AaveV4HubConfiguratorBatch.sol';
@@ -14,6 +13,8 @@ import {AaveV4ConfigPositionManagerBatch} from 'src/deployments/batches/AaveV4Co
 import {AaveV4SpokeProxyBatch} from 'src/deployments/batches/AaveV4SpokeProxyBatch.sol';
 import {AaveV4TokenizationSpokeBatch} from 'src/deployments/batches/AaveV4TokenizationSpokeBatch.sol';
 import {AaveV4TreasurySpokeBatch} from 'src/deployments/batches/AaveV4TreasurySpokeBatch.sol';
+import {AaveV4HubImplementationDeployProcedure} from 'src/deployments/procedures/deploy/hub/AaveV4HubImplementationDeployProcedure.sol';
+import {AaveV4SpokeImplementationDeployProcedure} from 'src/deployments/procedures/deploy/spoke/AaveV4SpokeImplementationDeployProcedure.sol';
 import {Create2Utils} from 'src/deployments/utils/libraries/Create2Utils.sol';
 
 /// @title AaveV4DeployBase Library
@@ -77,6 +78,34 @@ library AaveV4DeployBase {
     return treasurySpokeBatch.getReport();
   }
 
+  /// @notice Deploys a Hub implementation and its HubProxyBatch (Hub proxy and IR strategy).
+  /// @dev Runs across two transactions when broadcast: the Hub implementation first, then `AaveV4HubProxyBatch`.
+  /// @param proxyAdminOwner The owner of the proxy admin.
+  /// @param authority The access-control authority for the Hub.
+  /// @param hubBytecode The creation bytecode of the HubInstance contract.
+  /// @param salt The CREATE2 salt for deterministic deployment.
+  /// @return The Hub proxy batch report.
+  function deployHub(
+    address proxyAdminOwner,
+    address authority,
+    bytes memory hubBytecode,
+    bytes32 salt
+  ) internal returns (BatchReports.HubProxyBatchReport memory) {
+    return
+      deployHubProxyBatch({
+        proxyAdminOwner: proxyAdminOwner,
+        authority: authority,
+        hubImplementation: AaveV4HubImplementationDeployProcedure.deployHubImplementation({
+          hubBytecode: hubBytecode,
+          salt: salt
+        }),
+        hubInitCodeHash: AaveV4HubImplementationDeployProcedure.getHubInstanceInitCodeHash(
+          hubBytecode
+        ),
+        salt: salt
+      });
+  }
+
   /// @notice Deploys the Hub proxy batch containing the Hub proxy and IR strategy.
   /// @param proxyAdminOwner The owner of the proxy admin.
   /// @param authority The access-control authority for the Hub.
@@ -99,6 +128,49 @@ library AaveV4DeployBase {
       salt_: salt
     });
     return hubProxyBatch.getReport();
+  }
+
+  /// @notice Deploys a Spoke's AaveOracleBatch, Spoke implementation, and SpokeProxyBatch, and binds the oracle.
+  /// @dev Runs across four transactions when broadcast: `AaveV4AaveOracleBatch`, the Spoke implementation,
+  ///      `AaveV4SpokeProxyBatch`, and `AaveV4AaveOracleBatch.setSpoke`.
+  /// @param owner The account allowed to bind the AaveOracle to its Spoke (must be the caller/broadcaster).
+  /// @param proxyAdminOwner The owner of the proxy admin.
+  /// @param authority The access-control authority for the Spoke.
+  /// @param spokeBytecode The creation bytecode of the SpokeInstance contract.
+  /// @param oracleDecimals The decimal precision for the AaveOracle.
+  /// @param maxUserReservesLimit The maximum number of reserves a user can interact with.
+  /// @param salt The CREATE2 salt for deterministic deployment.
+  /// @return report The Spoke proxy batch report.
+  function deploySpoke(
+    address owner,
+    address proxyAdminOwner,
+    address authority,
+    bytes memory spokeBytecode,
+    uint8 oracleDecimals,
+    uint16 maxUserReservesLimit,
+    bytes32 salt
+  ) internal returns (BatchReports.SpokeProxyBatchReport memory report) {
+    (
+      address aaveOracleBatch,
+      BatchReports.AaveOracleBatchReport memory aaveOracleReport
+    ) = deployAaveOracleBatch({owner: owner, oracleDecimals: oracleDecimals, salt: salt});
+    report = deploySpokeProxyBatch({
+      proxyAdminOwner: proxyAdminOwner,
+      authority: authority,
+      spokeImplementation: AaveV4SpokeImplementationDeployProcedure.deploySpokeImplementation({
+        oracle: aaveOracleReport.aaveOracle,
+        spokeBytecode: spokeBytecode,
+        maxUserReservesLimit: maxUserReservesLimit,
+        salt: salt
+      }),
+      spokeInitCodeHash: AaveV4SpokeImplementationDeployProcedure.getSpokeInstanceInitCodeHash(
+        spokeBytecode,
+        aaveOracleReport.aaveOracle,
+        maxUserReservesLimit
+      ),
+      salt: salt
+    });
+    setAaveOracleSpoke({aaveOracleBatch: aaveOracleBatch, spoke: report.spokeProxy});
   }
 
   /// @notice Deploys the AaveOracle batch, which deploys a Spoke's AaveOracle and can bind it to the Spoke once.

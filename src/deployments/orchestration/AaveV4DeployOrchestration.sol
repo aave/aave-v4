@@ -225,14 +225,14 @@ library AaveV4DeployOrchestration {
     InputUtils.FullDeployInputs memory inputs,
     bytes memory spokeBytecode,
     bytes32 salt
-  ) internal returns (OrchestrationReports.SpokeDeploymentReport[] memory spokeBatchReports) {
+  ) internal returns (OrchestrationReports.SpokeDeploymentReport[] memory spokeDeploymentReports) {
     uint256 spokeCount = inputs.spokeLabels.length;
     uint256 limitsLen = inputs.spokeMaxReservesLimits.length;
     require(limitsLen == spokeCount || limitsLen == 0, 'spoke labels/limits length mismatch');
-    spokeBatchReports = new OrchestrationReports.SpokeDeploymentReport[](spokeCount);
+    spokeDeploymentReports = new OrchestrationReports.SpokeDeploymentReport[](spokeCount);
     for (uint256 i; i < spokeCount; ++i) {
       bytes32 childSalt = _deriveChildSalt(salt, 'spoke', inputs.spokeLabels[i]);
-      spokeBatchReports[i] = _deploySpoke({
+      spokeDeploymentReports[i] = _deploySpoke({
         logger: logger,
         deployer: deployer,
         proxyAdminOwner: inputs.proxyAdminOwner,
@@ -247,7 +247,7 @@ library AaveV4DeployOrchestration {
       });
     }
     logger.logNewLine();
-    return spokeBatchReports;
+    return spokeDeploymentReports;
   }
 
   function _deploySpoke(
