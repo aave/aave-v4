@@ -109,6 +109,30 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     spoke1.liquidationCall(usdxReserveId, daiReserveId, alice, 1_000e18, false);
   }
 
+  function test_liquidationCall_receiveShares_revertsWith_AccountNotApproved() public {
+    _setPermissioned(IBaseGate.Action.Supply);
+    _makeAliceLiquidatable();
+
+    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, bob));
+    vm.prank(bob);
+    spoke1.liquidationCall(usdxReserveId, daiReserveId, alice, 1_000e18, true);
+
+    vm.prank(bob);
+    spoke1.liquidationCall(usdxReserveId, daiReserveId, alice, 1_000e18, false);
+  }
+
+  function test_liquidationCall_receiveShares_approved() public {
+    _setPermissioned(IBaseGate.Action.Supply);
+    _approve(bob);
+    _makeAliceLiquidatable();
+    uint256 suppliedShares = spoke1.getUserSuppliedShares(usdxReserveId, bob);
+
+    vm.prank(bob);
+    spoke1.liquidationCall(usdxReserveId, daiReserveId, alice, 1_000e18, true);
+
+    assertGt(spoke1.getUserSuppliedShares(usdxReserveId, bob), suppliedShares);
+  }
+
   function test_liquidationCall_approved_userNotApproved() public {
     _setAllPermissioned();
     _approve(bob);
@@ -289,13 +313,54 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     _assertPositionManagerBorrowRequiresBothApproved(POSITION_MANAGER);
   }
 
-  function test_borrow_forcedApprovePositionManager_requiresBothApproved() public {
-    address positionManager = makeAddr('forcedApprovePositionManager');
-    vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(positionManager, true, true);
-    assertTrue(spoke1.isPositionManager(alice, positionManager));
+  function test_borrow_forcedApprovePositionManager_userNotApproved() public {
+    address positionManager = _setForcedApprovePositionManager();
+    _setPermissioned(IBaseGate.Action.Borrow);
 
-    _assertPositionManagerBorrowRequiresBothApproved(positionManager);
+    vm.expectRevert(
+      abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, positionManager)
+    );
+    vm.prank(positionManager);
+    spoke1.borrow(daiReserveId, 1e18, alice);
+
+    _approve(positionManager);
+    uint256 totalDebt = spoke1.getUserTotalDebt(daiReserveId, alice);
+    vm.prank(positionManager);
+    spoke1.borrow(daiReserveId, 1e18, alice);
+
+    assertApproxEqAbs(spoke1.getUserTotalDebt(daiReserveId, alice), totalDebt + 1e18, 1);
+  }
+
+  function test_withdraw_forcedApprovePositionManager_userNoLongerApproved() public {
+    address positionManager = _setForcedApprovePositionManager();
+    _setPermissioned(IBaseGate.Action.Withdraw);
+    _approve(positionManager);
+    _approve(alice);
+    _setApproved(alice, false);
+
+    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
+    vm.prank(alice);
+    spoke1.withdraw(usdxReserveId, 1e6, alice);
+
+    uint256 suppliedAssets = spoke1.getUserSuppliedAssets(usdxReserveId, alice);
+    uint256 balance = tokenList.usdx.balanceOf(positionManager);
+    vm.prank(positionManager);
+    spoke1.withdraw(usdxReserveId, 1e6, alice);
+
+    assertEq(spoke1.getUserSuppliedAssets(usdxReserveId, alice), suppliedAssets - 1e6);
+    assertEq(tokenList.usdx.balanceOf(positionManager), balance + 1e6);
+  }
+
+  function test_withdraw_positionManagerDeactivated_revertsWith_AccountNotApproved() public {
+    address positionManager = _setForcedApprovePositionManager();
+    _setPermissioned(IBaseGate.Action.Withdraw);
+    _approve(positionManager);
+    vm.prank(SPOKE_ADMIN);
+    spoke1.updatePositionManager(positionManager, false, true);
+
+    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
+    vm.prank(positionManager);
+    spoke1.withdraw(usdxReserveId, 1e6, alice);
   }
 
   function test_setApprovedAccount_revoke_blocksNextAction() public {
@@ -492,6 +557,13 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     spoke1.liquidationCall(usdxReserveId, daiReserveId, alice, 1_000e18, false);
 
     assertLt(spoke1.getUserTotalDebt(daiReserveId, alice), totalDebt);
+  }
+
+  function _setForcedApprovePositionManager() internal returns (address positionManager) {
+    positionManager = makeAddr('forcedApprovePositionManager');
+    vm.prank(SPOKE_ADMIN);
+    spoke1.updatePositionManager(positionManager, true, true);
+    assertTrue(spoke1.isPositionManager(alice, positionManager));
   }
 
   /// @dev Asserts that `positionManager` can borrow on behalf of alice only if both are approved.

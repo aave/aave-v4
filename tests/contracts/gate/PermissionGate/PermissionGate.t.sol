@@ -119,6 +119,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     _approve(caller);
 
     uint256 reverts;
+    vm.startPrank(address(spoke1));
     for (uint8 i; i <= MAX_ACTION; ++i) {
       IBaseGate.Action action = IBaseGate.Action(i);
       if (_isCallerOnly(action)) {
@@ -131,7 +132,45 @@ contract PermissionGateTest is PermissionGateBaseTest {
         ++reverts;
       }
     }
+    vm.stopPrank();
     assertEq(reverts, 10);
+  }
+
+  function test_gateCheck_forcedApprovePositionManager_onBehalfOfNotApproved_fuzz(
+    address onBehalfOf
+  ) public {
+    address positionManager = makeAddr('forcedApprovePositionManager');
+    vm.assume(onBehalfOf != positionManager);
+    vm.prank(SPOKE_ADMIN);
+    spoke1.updatePositionManager(positionManager, true, true);
+    _setAllPermissioned();
+    _approve(positionManager);
+
+    vm.startPrank(address(spoke1));
+    for (uint8 i; i <= MAX_ACTION; ++i) {
+      gate.gateCheck(positionManager, _calldata(IBaseGate.Action(i), onBehalfOf));
+    }
+    vm.stopPrank();
+  }
+
+  function test_gateCheck_positionManagerNotForcedOrNotActive_revertsWith_AccountNotApproved_fuzz(
+    address onBehalfOf,
+    bool active,
+    bool forcedApprove
+  ) public {
+    vm.assume(!(active && forcedApprove));
+    address positionManager = makeAddr('positionManager');
+    vm.assume(onBehalfOf != positionManager);
+    vm.prank(SPOKE_ADMIN);
+    spoke1.updatePositionManager(positionManager, active, forcedApprove);
+    _setPermissioned(IBaseGate.Action.Withdraw);
+    _approve(positionManager);
+
+    vm.expectRevert(
+      abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, onBehalfOf)
+    );
+    vm.prank(address(spoke1));
+    gate.gateCheck(positionManager, _calldata(IBaseGate.Action.Withdraw, onBehalfOf));
   }
 
   function test_gateCheck_bothApproved_fuzz(address caller, address onBehalfOf) public {
@@ -172,6 +211,27 @@ contract PermissionGateTest is PermissionGateBaseTest {
     gate.gateCheck(caller, data);
 
     _approve(caller);
+    gate.gateCheck(caller, data);
+  }
+
+  function test_gateCheck_liquidationCall_receiveShares_fuzz(
+    address caller,
+    address user,
+    bool supplyPermissioned,
+    bool receiveShares
+  ) public {
+    vm.assume(caller != user);
+    _setPermissioned(IBaseGate.Action.Supply, supplyPermissioned);
+    bytes memory data = abi.encodeCall(
+      ISpoke.liquidationCall,
+      (usdxReserveId, daiReserveId, user, 1_000e18, receiveShares)
+    );
+
+    if (supplyPermissioned && receiveShares) {
+      vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, caller));
+      gate.gateCheck(caller, data);
+      _approve(caller);
+    }
     gate.gateCheck(caller, data);
   }
 

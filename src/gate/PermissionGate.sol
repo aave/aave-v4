@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Ownable2StepUpgradeable} from 'src/dependencies/openzeppelin-upgradeable/Ownable2StepUpgradeable.sol';
+import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 import {PermissionedActionsMap} from 'src/gate/libraries/PermissionedActionsMap.sol';
 import {SpokeCalldataDecoder} from 'src/gate/libraries/SpokeCalldataDecoder.sol';
 import {IPermissionGate, PermissionedActions} from 'src/gate/interfaces/IPermissionGate.sol';
@@ -14,8 +15,12 @@ import {BaseGate} from 'src/gate/BaseGate.sol';
 /// @dev Contract must be set as the gate of a Spoke via `updateGate`, and may serve several Spokes.
 /// @dev Position managers acting on behalf of users are seen as the caller, hence they must be approved themselves
 /// for permissioned actions, and approving one means trusting its own access control.
+/// @dev An approved position manager that is active and force approved on the calling Spoke can act on behalf of
+/// accounts that are not approved.
 /// @dev `LiquidationCall` and `SetUserPositionManager` only check the caller: a user who is not approved remains
 /// liquidatable, and the position manager being set is only checked once it acts as a caller.
+/// @dev A `LiquidationCall` receiving shares supplies them to the caller, hence it is also permissioned when
+/// `Supply` is.
 contract PermissionGate is IPermissionGate, BaseGate, Ownable2StepUpgradeable {
   using PermissionedActionsMap for PermissionedActions;
   using SpokeCalldataDecoder for bytes;
@@ -67,12 +72,24 @@ contract PermissionGate is IPermissionGate, BaseGate, Ownable2StepUpgradeable {
   }
 
   /// @dev Checks that `caller`, and the account the call acts on behalf of, are approved if `action` is permissioned.
+  /// @dev The calling Spoke is `msg.sender`, queried for the force approved status of `caller`.
   function _checkAction(address caller, Action action, bytes calldata data) internal view override {
-    if (!_permissionedActions.isPermissioned(action)) {
+    bool permissioned = _permissionedActions.isPermissioned(action);
+    if (!permissioned && action == Action.LiquidationCall) {
+      (, , , , bool receiveShares) = data.decodeLiquidationCall();
+      permissioned = receiveShares && _permissionedActions.isPermissioned(Action.Supply);
+    }
+    if (!permissioned) {
       return;
     }
     require(_approvedAccounts[caller], AccountNotApproved(caller));
     address onBehalfOf = data.decodeOnBehalfOf({action: action, caller: caller});
-    require(onBehalfOf == caller || _approvedAccounts[onBehalfOf], AccountNotApproved(onBehalfOf));
+    require(
+      onBehalfOf == caller ||
+        _approvedAccounts[onBehalfOf] ||
+        (ISpoke(msg.sender).isPositionManagerActive(caller) &&
+          ISpoke(msg.sender).isPositionManagerForcedApprove(caller)),
+      AccountNotApproved(onBehalfOf)
+    );
   }
 }
