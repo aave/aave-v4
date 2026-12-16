@@ -21,7 +21,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
   }
 
   function test_setPermissionedAction_fuzz(uint256 actionSeed, bool permissioned) public {
-    IBaseGate.Action action = IBaseGate.Action(bound(actionSeed, 0, MAX_ACTION));
+    ISpokeGate.Action action = ISpokeGate.Action(bound(actionSeed, 0, MAX_ACTION));
 
     vm.expectEmit(address(gate));
     emit IPermissionGate.SetPermissionedAction(action, permissioned);
@@ -29,22 +29,22 @@ contract PermissionGateTest is PermissionGateBaseTest {
     gate.setPermissionedAction(action, permissioned);
 
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      IBaseGate.Action other = IBaseGate.Action(i);
+      ISpokeGate.Action other = ISpokeGate.Action(i);
       assertEq(gate.isActionPermissioned(other), other == action && permissioned);
     }
   }
 
   function test_setPermissionedAction_unset() public {
-    _setPermissioned(IBaseGate.Action.Borrow);
-    _setPermissioned(IBaseGate.Action.PermitReserve);
+    _setPermissioned(ISpokeGate.Action.Borrow);
+    _setPermissioned(ISpokeGate.Action.PermitReserve);
 
     vm.expectEmit(address(gate));
-    emit IPermissionGate.SetPermissionedAction(IBaseGate.Action.Borrow, false);
+    emit IPermissionGate.SetPermissionedAction(ISpokeGate.Action.Borrow, false);
     vm.prank(ADMIN);
-    gate.setPermissionedAction(IBaseGate.Action.Borrow, false);
+    gate.setPermissionedAction(ISpokeGate.Action.Borrow, false);
 
-    assertFalse(gate.isActionPermissioned(IBaseGate.Action.Borrow));
-    assertTrue(gate.isActionPermissioned(IBaseGate.Action.PermitReserve));
+    assertFalse(gate.isActionPermissioned(ISpokeGate.Action.Borrow));
+    assertTrue(gate.isActionPermissioned(ISpokeGate.Action.PermitReserve));
   }
 
   function test_setPermissionedAction_revertsWith_OwnableUnauthorizedAccount_fuzz(
@@ -54,7 +54,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
 
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, caller));
     vm.prank(caller);
-    gate.setPermissionedAction(IBaseGate.Action.Supply, true);
+    gate.setPermissionedAction(ISpokeGate.Action.Supply, true);
   }
 
   function test_setApprovedAccount_fuzz(address account, bool approved) public {
@@ -89,10 +89,29 @@ contract PermissionGateTest is PermissionGateBaseTest {
     gate.setApprovedAccount(caller, true);
   }
 
+  function test_setAuthorizedPositionManager_fuzz(address positionManager, bool authorized) public {
+    vm.expectEmit(address(gate));
+    emit IPermissionGate.SetAuthorizedPositionManager(positionManager, authorized);
+    vm.prank(ADMIN);
+    gate.setAuthorizedPositionManager(positionManager, authorized);
+
+    assertEq(gate.isAuthorizedPositionManager(positionManager), authorized);
+  }
+
+  function test_setAuthorizedPositionManager_revertsWith_OwnableUnauthorizedAccount_fuzz(
+    address caller
+  ) public {
+    vm.assume(caller != ADMIN && caller != _getProxyAdminAddress(address(gate)));
+
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, caller));
+    vm.prank(caller);
+    gate.setAuthorizedPositionManager(caller, true);
+  }
+
   function test_gateCheck_notPermissioned_fuzz(address caller, address account) public view {
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      gate.gateCheck(caller, _calldata(IBaseGate.Action(i), account));
-      gate.gateCheck(ADMIN, _calldata(IBaseGate.Action(i), account));
+      gate.gateCheck(caller, _calldata(ISpokeGate.Action(i), account));
+      gate.gateCheck(ADMIN, _calldata(ISpokeGate.Action(i), account));
     }
   }
 
@@ -106,7 +125,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
 
     for (uint8 i; i <= MAX_ACTION; ++i) {
       vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, caller));
-      gate.gateCheck(caller, _calldata(IBaseGate.Action(i), account));
+      gate.gateCheck(caller, _calldata(ISpokeGate.Action(i), account));
     }
   }
 
@@ -121,7 +140,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     uint256 reverts;
     vm.startPrank(address(spoke1));
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      IBaseGate.Action action = IBaseGate.Action(i);
+      ISpokeGate.Action action = ISpokeGate.Action(i);
       if (_isCallerOnly(action)) {
         gate.gateCheck(caller, _calldata(action, onBehalfOf));
       } else {
@@ -136,41 +155,48 @@ contract PermissionGateTest is PermissionGateBaseTest {
     assertEq(reverts, 10);
   }
 
-  function test_gateCheck_forcedApprovePositionManager_onBehalfOfNotApproved_fuzz(
+  function test_gateCheck_authorizedPositionManager_onBehalfOfNotApproved_fuzz(
     address onBehalfOf
   ) public {
-    address positionManager = makeAddr('forcedApprovePositionManager');
+    address positionManager = makeAddr('authorizedPositionManager');
     vm.assume(onBehalfOf != positionManager);
-    vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(positionManager, true, true);
     _setAllPermissioned();
     _approve(positionManager);
+    _authorize(positionManager);
 
-    vm.startPrank(address(spoke1));
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      gate.gateCheck(positionManager, _calldata(IBaseGate.Action(i), onBehalfOf));
+      gate.gateCheck(positionManager, _calldata(ISpokeGate.Action(i), onBehalfOf));
     }
-    vm.stopPrank();
   }
 
-  function test_gateCheck_positionManagerNotForcedOrNotActive_revertsWith_AccountNotApproved_fuzz(
-    address onBehalfOf,
-    bool active,
-    bool forcedApprove
+  function test_gateCheck_authorizedPositionManagerNotApproved_revertsWith_AccountNotApproved_fuzz(
+    address onBehalfOf
   ) public {
-    vm.assume(!(active && forcedApprove));
+    address positionManager = makeAddr('authorizedPositionManager');
+    _setPermissioned(ISpokeGate.Action.Withdraw);
+    _approve(onBehalfOf);
+    _authorize(positionManager);
+
+    vm.expectRevert(
+      abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, positionManager)
+    );
+    gate.gateCheck(positionManager, _calldata(ISpokeGate.Action.Withdraw, onBehalfOf));
+  }
+
+  function test_gateCheck_positionManagerNotAuthorized_revertsWith_AccountNotApproved_fuzz(
+    address onBehalfOf
+  ) public {
     address positionManager = makeAddr('positionManager');
     vm.assume(onBehalfOf != positionManager);
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(positionManager, active, forcedApprove);
-    _setPermissioned(IBaseGate.Action.Withdraw);
+    spoke1.updatePositionManager(positionManager, true, true);
+    _setPermissioned(ISpokeGate.Action.Withdraw);
     _approve(positionManager);
 
     vm.expectRevert(
       abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, onBehalfOf)
     );
-    vm.prank(address(spoke1));
-    gate.gateCheck(positionManager, _calldata(IBaseGate.Action.Withdraw, onBehalfOf));
+    gate.gateCheck(positionManager, _calldata(ISpokeGate.Action.Withdraw, onBehalfOf));
   }
 
   function test_gateCheck_bothApproved_fuzz(address caller, address onBehalfOf) public {
@@ -179,7 +205,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     _approve(onBehalfOf);
 
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      gate.gateCheck(caller, _calldata(IBaseGate.Action(i), onBehalfOf));
+      gate.gateCheck(caller, _calldata(ISpokeGate.Action(i), onBehalfOf));
     }
   }
 
@@ -188,7 +214,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     _approve(caller);
 
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      gate.gateCheck(caller, _calldata(IBaseGate.Action(i), caller));
+      gate.gateCheck(caller, _calldata(ISpokeGate.Action(i), caller));
     }
   }
 
@@ -201,7 +227,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     bool receiveShares
   ) public {
     vm.assume(caller != user);
-    _setPermissioned(IBaseGate.Action.LiquidationCall);
+    _setPermissioned(ISpokeGate.Action.LiquidationCall);
     bytes memory data = abi.encodeCall(
       ISpoke.liquidationCall,
       (collateralReserveId, debtReserveId, user, debtToCover, receiveShares)
@@ -221,7 +247,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     bool receiveShares
   ) public {
     vm.assume(caller != user);
-    _setPermissioned(IBaseGate.Action.Supply, supplyPermissioned);
+    _setPermissioned(ISpokeGate.Action.Supply, supplyPermissioned);
     bytes memory data = abi.encodeCall(
       ISpoke.liquidationCall,
       (usdxReserveId, daiReserveId, user, 1_000e18, receiveShares)
@@ -241,7 +267,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     bool approve
   ) public {
     vm.assume(caller != positionManager);
-    _setPermissioned(IBaseGate.Action.SetUserPositionManager);
+    _setPermissioned(ISpokeGate.Action.SetUserPositionManager);
     bytes memory data = abi.encodeCall(ISpoke.setUserPositionManager, (positionManager, approve));
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, caller));
@@ -256,16 +282,16 @@ contract PermissionGateTest is PermissionGateBaseTest {
     address account
   ) public {
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      _setPermissioned(IBaseGate.Action(i), true);
+      _setPermissioned(ISpokeGate.Action(i), true);
       for (uint8 j; j <= MAX_ACTION; ++j) {
         if (i == j) {
           vm.expectRevert(
             abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, caller)
           );
         }
-        gate.gateCheck(caller, _calldata(IBaseGate.Action(j), account));
+        gate.gateCheck(caller, _calldata(ISpokeGate.Action(j), account));
       }
-      _setPermissioned(IBaseGate.Action(i), false);
+      _setPermissioned(ISpokeGate.Action(i), false);
     }
   }
 
@@ -275,20 +301,55 @@ contract PermissionGateTest is PermissionGateBaseTest {
     bytes memory params
   ) public {
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      vm.assume(selector != bytes4(_calldata(IBaseGate.Action(i), caller)));
+      vm.assume(selector != bytes4(_calldata(ISpokeGate.Action(i), caller)));
     }
 
-    vm.expectRevert(abi.encodeWithSelector(IBaseGate.UnsupportedSelector.selector, selector));
+    vm.expectRevert(abi.encodeWithSelector(ISpokeGate.UnsupportedSelector.selector, selector));
     gate.gateCheck(caller, abi.encodePacked(selector, params));
   }
 
   function test_gateCheck_revertsWith_UnsupportedSelector_multicall() public {
     bytes[] memory calls = new bytes[](1);
-    calls[0] = _calldata(IBaseGate.Action.Supply, alice);
+    calls[0] = _calldata(ISpokeGate.Action.Supply, alice);
 
     vm.expectRevert(
-      abi.encodeWithSelector(IBaseGate.UnsupportedSelector.selector, IMulticall.multicall.selector)
+      abi.encodeWithSelector(ISpokeGate.UnsupportedSelector.selector, IMulticall.multicall.selector)
     );
     gate.gateCheck(alice, abi.encodeCall(IMulticall.multicall, (calls)));
+  }
+
+  function test_isAllowed_fuzz(address caller, address onBehalfOf) public {
+    vm.assume(caller != onBehalfOf);
+    for (uint8 i; i <= MAX_ACTION; ++i) {
+      assertTrue(gate.isAllowed(caller, _calldata(ISpokeGate.Action(i), onBehalfOf)));
+    }
+
+    _setAllPermissioned();
+    for (uint8 i; i <= MAX_ACTION; ++i) {
+      assertFalse(gate.isAllowed(caller, _calldata(ISpokeGate.Action(i), onBehalfOf)));
+    }
+
+    _approve(caller);
+    for (uint8 i; i <= MAX_ACTION; ++i) {
+      ISpokeGate.Action action = ISpokeGate.Action(i);
+      assertEq(gate.isAllowed(caller, _calldata(action, onBehalfOf)), _isCallerOnly(action));
+    }
+
+    _approve(onBehalfOf);
+    for (uint8 i; i <= MAX_ACTION; ++i) {
+      assertTrue(gate.isAllowed(caller, _calldata(ISpokeGate.Action(i), onBehalfOf)));
+    }
+  }
+
+  function test_isAllowed_unsupportedSelector_fuzz(
+    address caller,
+    bytes4 selector,
+    bytes memory params
+  ) public view {
+    for (uint8 i; i <= MAX_ACTION; ++i) {
+      vm.assume(selector != bytes4(_calldata(ISpokeGate.Action(i), caller)));
+    }
+
+    assertFalse(gate.isAllowed(caller, abi.encodePacked(selector, params)));
   }
 }

@@ -105,11 +105,11 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Position manager configuration data.
   /// @dev approval The mapping of position manager user approvals.
   /// @dev active True if the position manager is active.
-  /// @dev forcedApprove True if the position manager is approved by all users, regardless of their approval.
+  /// @dev mandatory True if the position manager is approved by all users, regardless of their approval.
   struct PositionManagerConfig {
     mapping(address user => bool) approval;
     bool active;
-    bool forcedApprove;
+    bool mandatory;
   }
 
   /// @notice User position status data.
@@ -188,8 +188,8 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Emitted on updatePositionManager action.
   /// @param positionManager The address of the position manager.
   /// @param active True if position manager has become active.
-  /// @param forcedApprove True if position manager has become approved by all users.
-  event UpdatePositionManager(address indexed positionManager, bool active, bool forcedApprove);
+  /// @param mandatory True if position manager has become approved by all users.
+  event UpdatePositionManager(address indexed positionManager, bool active, bool mandatory);
 
   /// @notice Emitted on updateGate action.
   /// @param gate The address of the new gate, zero address if none.
@@ -478,12 +478,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
     DynamicReserveConfig calldata dynamicConfig
   ) external;
 
-  /// @notice Allows an approved caller (admin) to toggle the active and forced approval status of position manager.
-  /// @dev While active and force approved, positionManager is approved by all users, who cannot revoke it.
+  /// @notice Allows an approved caller (admin) to toggle the active and mandatory status of position manager.
+  /// @dev While active and mandatory, positionManager is approved by all users, who cannot revoke it.
   /// @param positionManager The address of the position manager.
   /// @param active True if positionManager is to be set as active.
-  /// @param forcedApprove True if positionManager is to be approved by all users, regardless of their approval.
-  function updatePositionManager(address positionManager, bool active, bool forcedApprove) external;
+  /// @param mandatory True if positionManager is to be approved by all users, regardless of their approval.
+  function updatePositionManager(address positionManager, bool active, bool mandatory) external;
 
   /// @notice Allows an approved caller (admin) to set the gate of the Spoke.
   /// @dev While set, the caller and calldata of every `supply`, `withdraw`, `borrow`, `repay`, `liquidationCall`,
@@ -598,7 +598,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
 
   /// @notice Enables a user to grant or revoke approval for a position manager.
   /// @dev Allows approving inactive position managers.
-  /// @dev Revoking does not prevent a force approved position manager from acting on behalf of the user.
+  /// @dev Revoking does not prevent a mandatory position manager from acting on behalf of the user.
   /// @param positionManager The address of the position manager.
   /// @param approve True to approve the position manager, false to revoke approval.
   function setUserPositionManager(address positionManager, bool approve) external;
@@ -787,11 +787,11 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
 
   /// @notice Returns whether positionManager is flagged as approved for all users.
   /// @param positionManager The address of the position manager.
-  /// @return True if positionManager is force approved.
-  function isPositionManagerForcedApprove(address positionManager) external view returns (bool);
+  /// @return True if positionManager is mandatory.
+  function isPositionManagerMandatory(address positionManager) external view returns (bool);
 
   /// @notice Returns whether positionManager is allowed to act on behalf of user.
-  /// @dev True if positionManager is user, or if positionManager is active and either force approved or approved by user.
+  /// @dev True if positionManager is user, or if positionManager is active and either mandatory or approved by user.
   /// @param user The address of the user.
   /// @param positionManager The address of the position manager.
   /// @return True if positionManager is allowed to act on behalf of user.

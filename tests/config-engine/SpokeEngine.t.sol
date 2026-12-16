@@ -723,12 +723,12 @@ contract SpokeEngineTest is BaseConfigEngineTest {
     engine.executeSpokePositionManagerUpdates(_toPositionManagerUpdateArray(update));
 
     assertTrue(spoke1().isPositionManagerActive(address(positionManager)));
-    assertFalse(spoke1().isPositionManagerForcedApprove(address(positionManager)));
+    assertFalse(spoke1().isPositionManagerMandatory(address(positionManager)));
   }
 
-  function test_executeSpokePositionManagerUpdates_forcedApprove() public {
+  function test_executeSpokePositionManagerUpdates_mandatory() public {
     IAaveV4ConfigEngine.PositionManagerUpdate memory update = _defaultPositionManagerUpdate();
-    update.forcedApprove = true;
+    update.mandatory = true;
 
     vm.expectCall(
       address(spokeConfigurator),
@@ -748,7 +748,7 @@ contract SpokeEngineTest is BaseConfigEngineTest {
     engine.executeSpokePositionManagerUpdates(_toPositionManagerUpdateArray(update));
 
     assertTrue(spoke1().isPositionManagerActive(address(positionManager)));
-    assertTrue(spoke1().isPositionManagerForcedApprove(address(positionManager)));
+    assertTrue(spoke1().isPositionManagerMandatory(address(positionManager)));
     assertTrue(spoke1().isPositionManager(USER, address(positionManager)));
   }
 
@@ -764,7 +764,7 @@ contract SpokeEngineTest is BaseConfigEngineTest {
         spoke: address(spoke1()),
         positionManager: address(positionManager),
         active: false,
-        forcedApprove: false
+        mandatory: false
       });
 
     engine.executeSpokePositionManagerUpdates(_toPositionManagerUpdateArray(update));
@@ -1019,7 +1019,7 @@ contract SpokeEngineTest is BaseConfigEngineTest {
       spoke: address(spoke1()),
       positionManager: address(positionManager),
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
 
     updates[1] = IAaveV4ConfigEngine.PositionManagerUpdate({
@@ -1027,7 +1027,7 @@ contract SpokeEngineTest is BaseConfigEngineTest {
       spoke: address(spoke1()),
       positionManager: address(pm2),
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
 
     engine.executeSpokePositionManagerUpdates(updates);

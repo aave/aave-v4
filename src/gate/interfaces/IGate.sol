@@ -10,4 +10,10 @@ interface IGate {
   /// @param caller The address of the caller of the Spoke.
   /// @param data The full calldata of the Spoke call, including the function selector and parameters.
   function gateCheck(address caller, bytes calldata data) external view;
+
+  /// @notice Returns whether `caller` is allowed to perform the Spoke call encoded in `data`.
+  /// @param caller The address of the caller of the Spoke.
+  /// @param data The full calldata of the Spoke call, including the function selector and parameters.
+  /// @return True if the call is allowed.
+  function isAllowed(address caller, bytes calldata data) external view returns (bool);
 }

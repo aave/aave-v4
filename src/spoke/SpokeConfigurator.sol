@@ -284,9 +284,9 @@ contract SpokeConfigurator is AccessManaged, ISpokeConfigurator {
     address spoke,
     address positionManager,
     bool active,
-    bool forcedApprove
+    bool mandatory
   ) external restricted {
-    ISpoke(spoke).updatePositionManager(positionManager, active, forcedApprove);
+    ISpoke(spoke).updatePositionManager(positionManager, active, mandatory);
   }
 
   /// @inheritdoc ISpokeConfigurator

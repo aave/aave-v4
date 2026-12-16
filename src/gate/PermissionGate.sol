@@ -2,11 +2,10 @@
 pragma solidity 0.8.28;
 
 import {Ownable2StepUpgradeable} from 'src/dependencies/openzeppelin-upgradeable/Ownable2StepUpgradeable.sol';
-import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 import {PermissionedActionsMap} from 'src/gate/libraries/PermissionedActionsMap.sol';
 import {SpokeCalldataDecoder} from 'src/gate/libraries/SpokeCalldataDecoder.sol';
 import {IPermissionGate, PermissionedActions} from 'src/gate/interfaces/IPermissionGate.sol';
-import {BaseGate} from 'src/gate/BaseGate.sol';
+import {BaseSpokeGate} from 'src/gate/BaseSpokeGate.sol';
 
 /// @title PermissionGate
 /// @author Aave Labs
@@ -15,13 +14,13 @@ import {BaseGate} from 'src/gate/BaseGate.sol';
 /// @dev Contract must be set as the gate of a Spoke via `updateGate`, and may serve several Spokes.
 /// @dev Position managers acting on behalf of users are seen as the caller, hence they must be approved themselves
 /// for permissioned actions, and approving one means trusting its own access control.
-/// @dev An approved position manager that is active and force approved on the calling Spoke can act on behalf of
-/// accounts that are not approved.
+/// @dev An approved position manager that is also authorized by the owner can act on behalf of accounts that are
+/// not approved, such as accounts whose approval was revoked.
 /// @dev `LiquidationCall` and `SetUserPositionManager` only check the caller: a user who is not approved remains
 /// liquidatable, and the position manager being set is only checked once it acts as a caller.
 /// @dev A `LiquidationCall` receiving shares supplies them to the caller, hence it is also permissioned when
 /// `Supply` is.
-contract PermissionGate is IPermissionGate, BaseGate, Ownable2StepUpgradeable {
+contract PermissionGate is IPermissionGate, BaseSpokeGate, Ownable2StepUpgradeable {
   using PermissionedActionsMap for PermissionedActions;
   using SpokeCalldataDecoder for bytes;
 
@@ -33,6 +32,9 @@ contract PermissionGate is IPermissionGate, BaseGate, Ownable2StepUpgradeable {
 
   /// @dev Map of accounts to their approval status for permissioned actions.
   mapping(address account => bool approved) internal _approvedAccounts;
+
+  /// @dev Map of position managers to their authorization status to act on behalf of accounts that are not approved.
+  mapping(address positionManager => bool authorized) internal _authorizedPositionManagers;
 
   /// @dev Reserved storage space to allow for future layout updates.
   uint256[50] private __gap;
@@ -62,6 +64,15 @@ contract PermissionGate is IPermissionGate, BaseGate, Ownable2StepUpgradeable {
   }
 
   /// @inheritdoc IPermissionGate
+  function setAuthorizedPositionManager(
+    address positionManager,
+    bool authorized
+  ) external onlyOwner {
+    _authorizedPositionManagers[positionManager] = authorized;
+    emit SetAuthorizedPositionManager(positionManager, authorized);
+  }
+
+  /// @inheritdoc IPermissionGate
   function isActionPermissioned(Action action) external view returns (bool) {
     return _permissionedActions.isPermissioned(action);
   }
@@ -71,8 +82,12 @@ contract PermissionGate is IPermissionGate, BaseGate, Ownable2StepUpgradeable {
     return _approvedAccounts[account];
   }
 
+  /// @inheritdoc IPermissionGate
+  function isAuthorizedPositionManager(address positionManager) external view returns (bool) {
+    return _authorizedPositionManagers[positionManager];
+  }
+
   /// @dev Checks that `caller`, and the account the call acts on behalf of, are approved if `action` is permissioned.
-  /// @dev The calling Spoke is `msg.sender`, queried for the force approved status of `caller`.
   function _checkAction(address caller, Action action, bytes calldata data) internal view override {
     bool permissioned = _permissionedActions.isPermissioned(action);
     if (!permissioned && action == Action.LiquidationCall) {
@@ -85,10 +100,7 @@ contract PermissionGate is IPermissionGate, BaseGate, Ownable2StepUpgradeable {
     require(_approvedAccounts[caller], AccountNotApproved(caller));
     address onBehalfOf = data.decodeOnBehalfOf({action: action, caller: caller});
     require(
-      onBehalfOf == caller ||
-        _approvedAccounts[onBehalfOf] ||
-        (ISpoke(msg.sender).isPositionManagerActive(caller) &&
-          ISpoke(msg.sender).isPositionManagerForcedApprove(caller)),
+      onBehalfOf == caller || _approvedAccounts[onBehalfOf] || _authorizedPositionManagers[caller],
       AccountNotApproved(onBehalfOf)
     );
   }

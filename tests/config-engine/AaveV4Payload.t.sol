@@ -64,7 +64,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spoke: address(spoke1()),
       positionManager: address(payloadPositionManager),
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(updates);
 
@@ -108,7 +108,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spoke: address(spoke1()),
       positionManager: address(payloadPositionManager),
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(pmUpdates);
 
@@ -828,7 +828,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spoke: address(spoke1()),
       positionManager: address(payloadPositionManager),
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(updates);
 
@@ -856,7 +856,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
           spoke: address(spoke1()),
           positionManager: address(payloadPositionManager),
           active: true,
-          forcedApprove: false
+          mandatory: false
         })
       )
     );
@@ -1052,7 +1052,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spoke: address(spoke1()),
       positionManager: address(freshPm),
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(pmUpdates);
     payload.execute();
@@ -1098,7 +1098,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spoke: address(spoke1()),
       positionManager: address(freshPm),
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(pmUpdates);
     payload.execute();

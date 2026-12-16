@@ -2,7 +2,7 @@
 pragma solidity ^0.8.0;
 
 import {Test} from 'forge-std/Test.sol';
-import {IBaseGate} from 'src/gate/interfaces/IBaseGate.sol';
+import {ISpokeGate} from 'src/gate/interfaces/ISpokeGate.sol';
 import {IMulticall} from 'src/interfaces/IMulticall.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 import {SpokeCalldataDecoderWrapper} from 'tests/helpers/mocks/SpokeCalldataDecoderWrapper.sol';
@@ -35,7 +35,7 @@ contract SpokeCalldataDecoderTest is Test {
       vm.assume(selector != selectors[i]);
     }
 
-    vm.expectRevert(abi.encodeWithSelector(IBaseGate.UnsupportedSelector.selector, selector));
+    vm.expectRevert(abi.encodeWithSelector(ISpokeGate.UnsupportedSelector.selector, selector));
     w.decodeAction(abi.encodePacked(selector, params));
   }
 
@@ -43,7 +43,7 @@ contract SpokeCalldataDecoderTest is Test {
     bytes memory data = abi.encodeCall(IMulticall.multicall, (new bytes[](0)));
 
     vm.expectRevert(
-      abi.encodeWithSelector(IBaseGate.UnsupportedSelector.selector, IMulticall.multicall.selector)
+      abi.encodeWithSelector(ISpokeGate.UnsupportedSelector.selector, IMulticall.multicall.selector)
     );
     w.decodeAction(data);
   }
@@ -52,13 +52,13 @@ contract SpokeCalldataDecoderTest is Test {
     bytes memory data = abi.encodeCall(ISpoke.updateGate, (address(0)));
 
     vm.expectRevert(
-      abi.encodeWithSelector(IBaseGate.UnsupportedSelector.selector, ISpoke.updateGate.selector)
+      abi.encodeWithSelector(ISpokeGate.UnsupportedSelector.selector, ISpoke.updateGate.selector)
     );
     w.decodeAction(data);
   }
 
   function test_decodeAction_revertsWith_UnsupportedSelector_emptyData() public {
-    vm.expectRevert(abi.encodeWithSelector(IBaseGate.UnsupportedSelector.selector, bytes4(0)));
+    vm.expectRevert(abi.encodeWithSelector(ISpokeGate.UnsupportedSelector.selector, bytes4(0)));
     w.decodeAction('');
   }
 
@@ -70,7 +70,7 @@ contract SpokeCalldataDecoderTest is Test {
     bytes memory data = _truncate(abi.encodePacked(raw), length);
 
     // calldata shorter than a selector is right-padded with zeros
-    vm.expectRevert(abi.encodeWithSelector(IBaseGate.UnsupportedSelector.selector, bytes4(data)));
+    vm.expectRevert(abi.encodeWithSelector(ISpokeGate.UnsupportedSelector.selector, bytes4(data)));
     w.decodeAction(data);
   }
 
@@ -78,11 +78,11 @@ contract SpokeCalldataDecoderTest is Test {
     vm.assume(caller != onBehalfOf);
 
     uint256 count;
-    for (uint8 i; i <= uint8(type(IBaseGate.Action).max); ++i) {
-      IBaseGate.Action action = IBaseGate.Action(i);
+    for (uint8 i; i <= uint8(type(ISpokeGate.Action).max); ++i) {
+      ISpokeGate.Action action = ISpokeGate.Action(i);
       if (
-        action == IBaseGate.Action.LiquidationCall ||
-        action == IBaseGate.Action.SetUserPositionManager
+        action == ISpokeGate.Action.LiquidationCall ||
+        action == ISpokeGate.Action.SetUserPositionManager
       ) {
         continue;
       }
@@ -109,7 +109,7 @@ contract SpokeCalldataDecoderTest is Test {
       (collateralReserveId, debtReserveId, user, debtToCover, receiveShares)
     );
 
-    assertEq(w.decodeOnBehalfOf(data, IBaseGate.Action.LiquidationCall, caller), caller);
+    assertEq(w.decodeOnBehalfOf(data, ISpokeGate.Action.LiquidationCall, caller), caller);
   }
 
   function test_decodeOnBehalfOf_setUserPositionManager_fuzz(
@@ -120,7 +120,7 @@ contract SpokeCalldataDecoderTest is Test {
     vm.assume(caller != positionManager);
     bytes memory data = abi.encodeCall(ISpoke.setUserPositionManager, (positionManager, approve));
 
-    assertEq(w.decodeOnBehalfOf(data, IBaseGate.Action.SetUserPositionManager, caller), caller);
+    assertEq(w.decodeOnBehalfOf(data, ISpokeGate.Action.SetUserPositionManager, caller), caller);
   }
 
   function test_decodeSupply_fuzz(
@@ -365,24 +365,24 @@ contract SpokeCalldataDecoderTest is Test {
 
   /// @dev Returns Spoke calldata for a delegating `action` acting on behalf of `onBehalfOf`.
   function _delegatingCalldata(
-    IBaseGate.Action action,
+    ISpokeGate.Action action,
     address onBehalfOf
   ) internal pure returns (bytes memory) {
-    if (action == IBaseGate.Action.Supply) {
+    if (action == ISpokeGate.Action.Supply) {
       return abi.encodeCall(ISpoke.supply, (1, 1e18, onBehalfOf));
-    } else if (action == IBaseGate.Action.Withdraw) {
+    } else if (action == ISpokeGate.Action.Withdraw) {
       return abi.encodeCall(ISpoke.withdraw, (1, 1e18, onBehalfOf));
-    } else if (action == IBaseGate.Action.Borrow) {
+    } else if (action == ISpokeGate.Action.Borrow) {
       return abi.encodeCall(ISpoke.borrow, (1, 1e18, onBehalfOf));
-    } else if (action == IBaseGate.Action.Repay) {
+    } else if (action == ISpokeGate.Action.Repay) {
       return abi.encodeCall(ISpoke.repay, (1, 1e18, onBehalfOf));
-    } else if (action == IBaseGate.Action.SetUsingAsCollateral) {
+    } else if (action == ISpokeGate.Action.SetUsingAsCollateral) {
       return abi.encodeCall(ISpoke.setUsingAsCollateral, (1, true, onBehalfOf));
-    } else if (action == IBaseGate.Action.UpdateUserRiskPremium) {
+    } else if (action == ISpokeGate.Action.UpdateUserRiskPremium) {
       return abi.encodeCall(ISpoke.updateUserRiskPremium, (onBehalfOf));
-    } else if (action == IBaseGate.Action.UpdateUserDynamicConfig) {
+    } else if (action == ISpokeGate.Action.UpdateUserDynamicConfig) {
       return abi.encodeCall(ISpoke.updateUserDynamicConfig, (onBehalfOf));
-    } else if (action == IBaseGate.Action.SetUserPositionManagersWithSig) {
+    } else if (action == ISpokeGate.Action.SetUserPositionManagersWithSig) {
       ISpoke.PositionManagerUpdate[] memory updates = new ISpoke.PositionManagerUpdate[](1);
       updates[0] = ISpoke.PositionManagerUpdate(address(1), true);
       return
@@ -398,7 +398,7 @@ contract SpokeCalldataDecoderTest is Test {
             new bytes(65)
           )
         );
-    } else if (action == IBaseGate.Action.RenouncePositionManagerRole) {
+    } else if (action == ISpokeGate.Action.RenouncePositionManagerRole) {
       return abi.encodeCall(ISpoke.renouncePositionManagerRole, (onBehalfOf));
     } else {
       return

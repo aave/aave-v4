@@ -95,7 +95,7 @@ abstract contract Spoke is
 
   /// @notice Modifier that checks if the caller is allowed by the gate to perform the call.
   modifier gateCheck() {
-    _gateCheck();
+    _gateCheck({caller: msg.sender, data: msg.data});
     _;
   }
 
@@ -226,12 +226,12 @@ abstract contract Spoke is
   function updatePositionManager(
     address positionManager,
     bool active,
-    bool forcedApprove
+    bool mandatory
   ) external restricted {
     PositionManagerConfig storage config = _positionManager[positionManager];
     config.active = active;
-    config.forcedApprove = forcedApprove;
-    emit UpdatePositionManager(positionManager, active, forcedApprove);
+    config.mandatory = mandatory;
+    emit UpdatePositionManager(positionManager, active, mandatory);
   }
 
   /// @inheritdoc ISpoke
@@ -678,8 +678,8 @@ abstract contract Spoke is
   }
 
   /// @inheritdoc ISpoke
-  function isPositionManagerForcedApprove(address positionManager) external view returns (bool) {
-    return _positionManager[positionManager].forcedApprove;
+  function isPositionManagerMandatory(address positionManager) external view returns (bool) {
+    return _positionManager[positionManager].mandatory;
   }
 
   /// @inheritdoc ISpoke
@@ -935,18 +935,18 @@ abstract contract Spoke is
   }
 
   /// @notice Returns whether `manager` is allowed to act on behalf of `user`.
-  /// @dev `manager` is allowed if it is `user`, or if it is active and either force approved or approved by `user`.
+  /// @dev `manager` is allowed if it is `user`, or if it is active and either mandatory or approved by `user`.
   function _isPositionManager(address user, address manager) internal view returns (bool) {
     if (user == manager) return true;
     PositionManagerConfig storage config = _positionManager[manager];
-    return config.active && (config.forcedApprove || config.approval[user]);
+    return config.active && (config.mandatory || config.approval[user]);
   }
 
-  /// @notice Forwards the caller and calldata to the gate, if set, which reverts if the call is not allowed.
-  function _gateCheck() internal view {
+  /// @notice Forwards `caller` and `data` to the gate, if set, which reverts if the call is not allowed.
+  function _gateCheck(address caller, bytes calldata data) internal view {
     address gate = _gate;
     if (gate != address(0)) {
-      IGate(gate).gateCheck({caller: msg.sender, data: msg.data});
+      IGate(gate).gateCheck({caller: caller, data: data});
     }
   }
 

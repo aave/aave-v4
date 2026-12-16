@@ -7,7 +7,7 @@
   "setCanUpdateUserDynamicConfigPermission": "50171",
   "setCanUpdateUserRiskPremiumPermission": "50171",
   "setGlobalPermission": "50123",
-  "setUsingAsCollateralOnBehalfOf": "77217",
-  "updateUserDynamicConfigOnBehalfOf": "54607",
-  "updateUserRiskPremiumOnBehalfOf": "142466"
+  "setUsingAsCollateralOnBehalfOf": "77250",
+  "updateUserDynamicConfigOnBehalfOf": "54640",
+  "updateUserRiskPremiumOnBehalfOf": "142499"
 }

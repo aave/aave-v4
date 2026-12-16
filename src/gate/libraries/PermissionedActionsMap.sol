@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-BUSL
 pragma solidity ^0.8.20;
 
-import {IBaseGate} from 'src/gate/interfaces/IBaseGate.sol';
+import {ISpokeGate} from 'src/gate/interfaces/ISpokeGate.sol';
 import {PermissionedActions} from 'src/gate/interfaces/IPermissionGate.sol';
 
 /// @title PermissionedActionsMap Library
 /// @author Aave Labs
 /// @notice Implements the bitmap logic to handle the PermissionedActions configuration.
-/// @dev Each `IBaseGate.Action` maps to the bit at its enum index.
+/// @dev Each `ISpokeGate.Action` maps to the bit at its enum index.
 library PermissionedActionsMap {
   /// @notice Sets the permissioned status of the given action.
   /// @param self The current PermissionedActions.
@@ -16,7 +16,7 @@ library PermissionedActionsMap {
   /// @return The updated PermissionedActions.
   function setPermissioned(
     PermissionedActions self,
-    IBaseGate.Action action,
+    ISpokeGate.Action action,
     bool permissioned
   ) internal pure returns (PermissionedActions) {
     uint16 actions = PermissionedActions.unwrap(self);
@@ -30,13 +30,13 @@ library PermissionedActionsMap {
   /// @return True if the action is permissioned.
   function isPermissioned(
     PermissionedActions self,
-    IBaseGate.Action action
+    ISpokeGate.Action action
   ) internal pure returns (bool) {
     return (PermissionedActions.unwrap(self) & _mask(action)) != 0;
   }
 
   /// @notice Returns the bit mask of the given action.
-  function _mask(IBaseGate.Action action) private pure returns (uint16) {
+  function _mask(ISpokeGate.Action action) private pure returns (uint16) {
     return uint16(1) << uint8(action);
   }
 }

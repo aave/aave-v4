@@ -107,7 +107,7 @@ contract PositionManagerEngineTest is BaseConfigEngineTest {
           spoke: address(spoke1()),
           positionManager: address(positionManager),
           active: true,
-          forcedApprove: false
+          mandatory: false
         })
       )
     );
@@ -191,7 +191,7 @@ contract PositionManagerEngineTest is BaseConfigEngineTest {
           spoke: address(spoke1()),
           positionManager: address(positionManager),
           active: true,
-          forcedApprove: false
+          mandatory: false
         })
       )
     );

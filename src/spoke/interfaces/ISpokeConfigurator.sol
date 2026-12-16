@@ -203,16 +203,16 @@ interface ISpokeConfigurator {
   /// @param reserveId The identifier of the reserve.
   function freezeReserve(address spoke, uint256 reserveId) external;
 
-  /// @notice Updates the active and forced approval flags of a spoke's position manager.
+  /// @notice Updates the active and mandatory flags of a spoke's position manager.
   /// @param spoke The address of the Spoke.
   /// @param positionManager The address of the position manager.
   /// @param active The new active flag.
-  /// @param forcedApprove The new forced approval flag.
+  /// @param mandatory The new mandatory flag.
   function updatePositionManager(
     address spoke,
     address positionManager,
     bool active,
-    bool forcedApprove
+    bool mandatory
   ) external;
 
   /// @notice Updates the gate of a spoke.

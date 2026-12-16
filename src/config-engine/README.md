@@ -43,7 +43,7 @@ The four groups, and the virtual functions in each, are listed below.
 | `spokeLiquidationConfigUpdates()`      | `LiquidationConfigUpdate`      | Update liquidation config                                                              |
 | `spokeDynamicReserveConfigAdditions()` | `DynamicReserveConfigAddition` | Add a dynamic reserve config                                                           |
 | `spokeDynamicReserveConfigUpdates()`   | `DynamicReserveConfigUpdate`   | Update a dynamic reserve config                                                        |
-| `spokePositionManagerUpdates()`        | `PositionManagerUpdate`        | Activate/deactivate and force approve a PositionManager on a Spoke                     |
+| `spokePositionManagerUpdates()`        | `PositionManagerUpdate`        | Activate/deactivate and set as mandatory a PositionManager on a Spoke                  |
 | `spokeGateUpdates()`                   | `GateUpdate`                   | Set or remove the gate of a Spoke                                                      |
 
 A `DynamicReserveConfigAddition` always states the full config. The engine has no counterpart to the SpokeConfigurator helpers `addCollateralFactor`, `addMaxLiquidationBonus` and `addLiquidationFee`, which copy the latest config, change one field and add the result under a new key. To change fields of an existing key in place, use `DynamicReserveConfigUpdate`.

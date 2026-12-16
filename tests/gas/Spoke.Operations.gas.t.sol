@@ -328,11 +328,7 @@ contract SpokeOperations_Gas_Tests is Base {
     (address user, uint256 userPk) = makeAddrAndKey('user');
     address positionManager = makeAddr('positionManager');
     vm.prank(SPOKE_ADMIN);
-    spoke.updatePositionManager({
-      positionManager: positionManager,
-      active: true,
-      forcedApprove: false
-    });
+    spoke.updatePositionManager({positionManager: positionManager, active: true, mandatory: false});
 
     uint192 nonceKey = 100;
     vm.prank(user);

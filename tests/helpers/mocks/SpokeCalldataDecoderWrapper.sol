@@ -2,19 +2,19 @@
 pragma solidity ^0.8.0;
 
 import {SpokeCalldataDecoder} from 'src/gate/libraries/SpokeCalldataDecoder.sol';
-import {IBaseGate} from 'src/gate/interfaces/IBaseGate.sol';
+import {ISpokeGate} from 'src/gate/interfaces/ISpokeGate.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 
 contract SpokeCalldataDecoderWrapper {
   using SpokeCalldataDecoder for bytes;
 
-  function decodeAction(bytes calldata data) external pure returns (IBaseGate.Action) {
+  function decodeAction(bytes calldata data) external pure returns (ISpokeGate.Action) {
     return data.decodeAction();
   }
 
   function decodeOnBehalfOf(
     bytes calldata data,
-    IBaseGate.Action action,
+    ISpokeGate.Action action,
     address caller
   ) external pure returns (address) {
     return data.decodeOnBehalfOf(action, caller);

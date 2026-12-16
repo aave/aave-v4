@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
-import {IBaseGate} from 'src/gate/interfaces/IBaseGate.sol';
+import {ISpokeGate} from 'src/gate/interfaces/ISpokeGate.sol';
 
 /// @title SpokeCalldataDecoder Library
 /// @author Aave Labs
@@ -16,45 +16,45 @@ library SpokeCalldataDecoder {
   /// @dev Reverts with `UnsupportedSelector` if the selector does not match any action.
   /// @param data The Spoke calldata.
   /// @return The action.
-  function decodeAction(bytes calldata data) internal pure returns (IBaseGate.Action) {
+  function decodeAction(bytes calldata data) internal pure returns (ISpokeGate.Action) {
     bytes4 selector = bytes4(data);
     if (selector == ISpoke.supply.selector) {
-      return IBaseGate.Action.Supply;
+      return ISpokeGate.Action.Supply;
     }
     if (selector == ISpoke.withdraw.selector) {
-      return IBaseGate.Action.Withdraw;
+      return ISpokeGate.Action.Withdraw;
     }
     if (selector == ISpoke.borrow.selector) {
-      return IBaseGate.Action.Borrow;
+      return ISpokeGate.Action.Borrow;
     }
     if (selector == ISpoke.repay.selector) {
-      return IBaseGate.Action.Repay;
+      return ISpokeGate.Action.Repay;
     }
     if (selector == ISpoke.setUsingAsCollateral.selector) {
-      return IBaseGate.Action.SetUsingAsCollateral;
+      return ISpokeGate.Action.SetUsingAsCollateral;
     }
     if (selector == ISpoke.liquidationCall.selector) {
-      return IBaseGate.Action.LiquidationCall;
+      return ISpokeGate.Action.LiquidationCall;
     }
     if (selector == ISpoke.updateUserRiskPremium.selector) {
-      return IBaseGate.Action.UpdateUserRiskPremium;
+      return ISpokeGate.Action.UpdateUserRiskPremium;
     }
     if (selector == ISpoke.updateUserDynamicConfig.selector) {
-      return IBaseGate.Action.UpdateUserDynamicConfig;
+      return ISpokeGate.Action.UpdateUserDynamicConfig;
     }
     if (selector == ISpoke.setUserPositionManager.selector) {
-      return IBaseGate.Action.SetUserPositionManager;
+      return ISpokeGate.Action.SetUserPositionManager;
     }
     if (selector == ISpoke.setUserPositionManagersWithSig.selector) {
-      return IBaseGate.Action.SetUserPositionManagersWithSig;
+      return ISpokeGate.Action.SetUserPositionManagersWithSig;
     }
     if (selector == ISpoke.renouncePositionManagerRole.selector) {
-      return IBaseGate.Action.RenouncePositionManagerRole;
+      return ISpokeGate.Action.RenouncePositionManagerRole;
     }
     if (selector == ISpoke.permitReserve.selector) {
-      return IBaseGate.Action.PermitReserve;
+      return ISpokeGate.Action.PermitReserve;
     }
-    revert IBaseGate.UnsupportedSelector(selector);
+    revert ISpokeGate.UnsupportedSelector(selector);
   }
 
   /// @notice Returns the account the Spoke call acts on behalf of.
@@ -67,31 +67,34 @@ library SpokeCalldataDecoder {
   /// @return onBehalfOf The account the Spoke call acts on behalf of.
   function decodeOnBehalfOf(
     bytes calldata data,
-    IBaseGate.Action action,
+    ISpokeGate.Action action,
     address caller
   ) internal pure returns (address onBehalfOf) {
-    if (action == IBaseGate.Action.Supply) {
+    if (action == ISpokeGate.Action.Supply) {
       (, , onBehalfOf) = decodeSupply(data);
-    } else if (action == IBaseGate.Action.Withdraw) {
+    } else if (action == ISpokeGate.Action.Withdraw) {
       (, , onBehalfOf) = decodeWithdraw(data);
-    } else if (action == IBaseGate.Action.Borrow) {
+    } else if (action == ISpokeGate.Action.Borrow) {
       (, , onBehalfOf) = decodeBorrow(data);
-    } else if (action == IBaseGate.Action.Repay) {
+    } else if (action == ISpokeGate.Action.Repay) {
       (, , onBehalfOf) = decodeRepay(data);
-    } else if (action == IBaseGate.Action.SetUsingAsCollateral) {
+    } else if (action == ISpokeGate.Action.SetUsingAsCollateral) {
       (, , onBehalfOf) = decodeSetUsingAsCollateral(data);
-    } else if (action == IBaseGate.Action.UpdateUserRiskPremium) {
+    } else if (action == ISpokeGate.Action.UpdateUserRiskPremium) {
       onBehalfOf = decodeUpdateUserRiskPremium(data);
-    } else if (action == IBaseGate.Action.UpdateUserDynamicConfig) {
+    } else if (action == ISpokeGate.Action.UpdateUserDynamicConfig) {
       onBehalfOf = decodeUpdateUserDynamicConfig(data);
-    } else if (action == IBaseGate.Action.SetUserPositionManagersWithSig) {
+    } else if (action == ISpokeGate.Action.SetUserPositionManagersWithSig) {
       (ISpoke.SetUserPositionManagers memory params, ) = decodeSetUserPositionManagersWithSig(data);
       onBehalfOf = params.onBehalfOf;
-    } else if (action == IBaseGate.Action.RenouncePositionManagerRole) {
+    } else if (action == ISpokeGate.Action.RenouncePositionManagerRole) {
       onBehalfOf = decodeRenouncePositionManagerRole(data);
-    } else if (action == IBaseGate.Action.PermitReserve) {
+    } else if (action == ISpokeGate.Action.PermitReserve) {
       (, onBehalfOf, , , , , ) = decodePermitReserve(data);
-    } else {
+    } else if (
+      action == ISpokeGate.Action.LiquidationCall ||
+      action == ISpokeGate.Action.SetUserPositionManager
+    ) {
       onBehalfOf = caller;
     }
   }

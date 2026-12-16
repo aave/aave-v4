@@ -509,7 +509,7 @@ abstract contract BaseConfigEngineTest is Test, Create2TestHelper {
         spoke: address(spoke1()),
         positionManager: address(positionManager),
         active: true,
-        forcedApprove: false
+        mandatory: false
       });
   }
 

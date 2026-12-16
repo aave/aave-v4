@@ -3,13 +3,13 @@ pragma solidity ^0.8.0;
 
 import 'tests/setup/Base.t.sol';
 import {PermissionGate} from 'src/gate/PermissionGate.sol';
-import {IBaseGate} from 'src/gate/interfaces/IBaseGate.sol';
+import {ISpokeGate} from 'src/gate/interfaces/ISpokeGate.sol';
 import {IGate} from 'src/gate/interfaces/IGate.sol';
 import {IPermissionGate} from 'src/gate/interfaces/IPermissionGate.sol';
 import {IMulticall} from 'src/interfaces/IMulticall.sol';
 
 contract PermissionGateBaseTest is Base {
-  uint8 internal constant MAX_ACTION = uint8(type(IBaseGate.Action).max);
+  uint8 internal constant MAX_ACTION = uint8(type(ISpokeGate.Action).max);
 
   PermissionGate internal gate;
   uint256 internal daiReserveId;
@@ -50,18 +50,18 @@ contract PermissionGateBaseTest is Base {
     spoke1.updateGate(address(gate));
   }
 
-  function _setPermissioned(IBaseGate.Action action, bool permissioned) internal {
+  function _setPermissioned(ISpokeGate.Action action, bool permissioned) internal {
     vm.prank(ADMIN);
     gate.setPermissionedAction(action, permissioned);
   }
 
-  function _setPermissioned(IBaseGate.Action action) internal {
+  function _setPermissioned(ISpokeGate.Action action) internal {
     _setPermissioned(action, true);
   }
 
   function _setAllPermissioned() internal {
     for (uint8 i; i <= MAX_ACTION; ++i) {
-      _setPermissioned(IBaseGate.Action(i));
+      _setPermissioned(ISpokeGate.Action(i));
     }
   }
 
@@ -74,42 +74,47 @@ contract PermissionGateBaseTest is Base {
     _setApproved(account, true);
   }
 
+  function _authorize(address positionManager) internal {
+    vm.prank(ADMIN);
+    gate.setAuthorizedPositionManager(positionManager, true);
+  }
+
   /// @dev Returns whether `action` is only checked on the caller.
-  function _isCallerOnly(IBaseGate.Action action) internal pure returns (bool) {
+  function _isCallerOnly(ISpokeGate.Action action) internal pure returns (bool) {
     return
-      action == IBaseGate.Action.LiquidationCall ||
-      action == IBaseGate.Action.SetUserPositionManager;
+      action == ISpokeGate.Action.LiquidationCall ||
+      action == ISpokeGate.Action.SetUserPositionManager;
   }
 
   /// @dev Returns Spoke calldata for `action` where `account` is the address parameter checked by the gate, i.e.
   /// the position owner, or the liquidated user and the position manager for caller only actions.
   function _calldata(
-    IBaseGate.Action action,
+    ISpokeGate.Action action,
     address account
   ) internal view returns (bytes memory) {
-    if (action == IBaseGate.Action.Supply) {
+    if (action == ISpokeGate.Action.Supply) {
       return abi.encodeCall(ISpoke.supply, (usdxReserveId, 1e6, account));
-    } else if (action == IBaseGate.Action.Withdraw) {
+    } else if (action == ISpokeGate.Action.Withdraw) {
       return abi.encodeCall(ISpoke.withdraw, (usdxReserveId, 1e6, account));
-    } else if (action == IBaseGate.Action.Borrow) {
+    } else if (action == ISpokeGate.Action.Borrow) {
       return abi.encodeCall(ISpoke.borrow, (daiReserveId, 1e18, account));
-    } else if (action == IBaseGate.Action.Repay) {
+    } else if (action == ISpokeGate.Action.Repay) {
       return abi.encodeCall(ISpoke.repay, (daiReserveId, 1e18, account));
-    } else if (action == IBaseGate.Action.SetUsingAsCollateral) {
+    } else if (action == ISpokeGate.Action.SetUsingAsCollateral) {
       return abi.encodeCall(ISpoke.setUsingAsCollateral, (daiReserveId, true, account));
-    } else if (action == IBaseGate.Action.LiquidationCall) {
+    } else if (action == ISpokeGate.Action.LiquidationCall) {
       return
         abi.encodeCall(
           ISpoke.liquidationCall,
           (usdxReserveId, daiReserveId, account, 1_000e18, false)
         );
-    } else if (action == IBaseGate.Action.UpdateUserRiskPremium) {
+    } else if (action == ISpokeGate.Action.UpdateUserRiskPremium) {
       return abi.encodeCall(ISpoke.updateUserRiskPremium, (account));
-    } else if (action == IBaseGate.Action.UpdateUserDynamicConfig) {
+    } else if (action == ISpokeGate.Action.UpdateUserDynamicConfig) {
       return abi.encodeCall(ISpoke.updateUserDynamicConfig, (account));
-    } else if (action == IBaseGate.Action.SetUserPositionManager) {
+    } else if (action == ISpokeGate.Action.SetUserPositionManager) {
       return abi.encodeCall(ISpoke.setUserPositionManager, (account, true));
-    } else if (action == IBaseGate.Action.SetUserPositionManagersWithSig) {
+    } else if (action == ISpokeGate.Action.SetUserPositionManagersWithSig) {
       ISpoke.PositionManagerUpdate[] memory updates = new ISpoke.PositionManagerUpdate[](1);
       updates[0] = ISpoke.PositionManagerUpdate(POSITION_MANAGER, true);
       return
@@ -125,7 +130,7 @@ contract PermissionGateBaseTest is Base {
             new bytes(65)
           )
         );
-    } else if (action == IBaseGate.Action.RenouncePositionManagerRole) {
+    } else if (action == ISpokeGate.Action.RenouncePositionManagerRole) {
       return abi.encodeCall(ISpoke.renouncePositionManagerRole, (account));
     } else {
       return

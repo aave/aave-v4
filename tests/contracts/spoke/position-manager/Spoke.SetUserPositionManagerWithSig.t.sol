@@ -15,7 +15,7 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
     spoke1.updatePositionManager({
       positionManager: POSITION_MANAGER,
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
   }
 
@@ -138,7 +138,7 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
     spoke1.updatePositionManager({
       positionManager: positionManager,
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     uint256 deadline = _warpBeforeRandomDeadline(MAX_SKIP_TIME);
 
@@ -236,7 +236,7 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
       // overwrite cached lookup such that latest state is checked for duplicated entries
       _lookup[positionManager] =
         spoke1.isPositionManagerActive(positionManager) &&
-        (approve || spoke1.isPositionManagerForcedApprove(positionManager));
+        (approve || spoke1.isPositionManagerMandatory(positionManager));
     }
 
     vm.prank(vm.randomAddress());
@@ -282,7 +282,7 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
     spoke1.updatePositionManager({
       positionManager: maliciousManager,
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     uint256 deadline = _warpAfterRandomDeadline(MAX_SKIP_TIME);
 
@@ -354,7 +354,7 @@ contract SpokeSetUserPositionManagersWithSigTest is Base {
     spoke1.updatePositionManager({
       positionManager: positionManager,
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
     uint256 deadline = _warpBeforeRandomDeadline(MAX_SKIP_TIME);
 

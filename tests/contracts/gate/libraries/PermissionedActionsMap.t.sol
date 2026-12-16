@@ -2,12 +2,12 @@
 pragma solidity ^0.8.0;
 
 import {Test} from 'forge-std/Test.sol';
-import {IBaseGate} from 'src/gate/interfaces/IBaseGate.sol';
+import {ISpokeGate} from 'src/gate/interfaces/ISpokeGate.sol';
 import {PermissionedActions} from 'src/gate/interfaces/IPermissionGate.sol';
 import {PermissionedActionsMapWrapper} from 'tests/helpers/mocks/PermissionedActionsMapWrapper.sol';
 
 contract PermissionedActionsMapTest is Test {
-  uint256 internal constant ACTION_COUNT = uint256(type(IBaseGate.Action).max) + 1;
+  uint256 internal constant ACTION_COUNT = uint256(type(ISpokeGate.Action).max) + 1;
 
   PermissionedActionsMapWrapper internal w;
 
@@ -20,7 +20,7 @@ contract PermissionedActionsMapTest is Test {
     for (uint256 i; i < ACTION_COUNT; ++i) {
       PermissionedActions actions = w.setPermissioned(
         PermissionedActions.wrap(0),
-        IBaseGate.Action(i),
+        ISpokeGate.Action(i),
         true
       );
       assertEq(PermissionedActions.unwrap(actions), 1 << i);
@@ -37,7 +37,7 @@ contract PermissionedActionsMapTest is Test {
 
     PermissionedActions updated = w.setPermissioned(
       PermissionedActions.wrap(rawActions),
-      IBaseGate.Action(actionIndex),
+      ISpokeGate.Action(actionIndex),
       permissioned
     );
 
@@ -49,7 +49,7 @@ contract PermissionedActionsMapTest is Test {
     actionIndex = bound(actionIndex, 0, ACTION_COUNT - 1);
 
     assertEq(
-      w.isPermissioned(PermissionedActions.wrap(rawActions), IBaseGate.Action(actionIndex)),
+      w.isPermissioned(PermissionedActions.wrap(rawActions), ISpokeGate.Action(actionIndex)),
       (rawActions >> actionIndex) & 1 == 1
     );
   }

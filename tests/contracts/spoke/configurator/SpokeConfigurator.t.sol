@@ -792,17 +792,17 @@ contract SpokeConfiguratorTest is Base {
     address newPositionManager = makeAddr('NEW_POSITION_MANAGER');
     for (uint256 i = 0; i < 4; i += 1) {
       bool active = i % 2 == 0;
-      bool forcedApprove = i < 2;
+      bool mandatory = i < 2;
       vm.expectCall(
         spokeAddr,
-        abi.encodeCall(ISpoke.updatePositionManager, (newPositionManager, active, forcedApprove))
+        abi.encodeCall(ISpoke.updatePositionManager, (newPositionManager, active, mandatory))
       );
       vm.expectEmit(address(spoke));
-      emit ISpoke.UpdatePositionManager(newPositionManager, active, forcedApprove);
+      emit ISpoke.UpdatePositionManager(newPositionManager, active, mandatory);
       vm.prank(SPOKE_CONFIGURATOR_ADMIN);
-      spokeConfigurator.updatePositionManager(spokeAddr, newPositionManager, active, forcedApprove);
+      spokeConfigurator.updatePositionManager(spokeAddr, newPositionManager, active, mandatory);
       assertEq(spoke.isPositionManagerActive(newPositionManager), active);
-      assertEq(spoke.isPositionManagerForcedApprove(newPositionManager), forcedApprove);
+      assertEq(spoke.isPositionManagerMandatory(newPositionManager), mandatory);
     }
   }
 

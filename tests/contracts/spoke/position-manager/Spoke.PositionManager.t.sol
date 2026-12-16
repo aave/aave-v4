@@ -25,7 +25,7 @@ contract SpokePositionManagerTest is Base {
     _clearGate();
     address user = vm.randomAddress();
     address positionManager = vm.randomAddress();
-    _clearForcedApprove(positionManager);
+    _clearMandatory(positionManager);
 
     if (!spoke1.isPositionManager(user, positionManager)) {
       vm.expectEmit(address(spoke1));
@@ -41,7 +41,7 @@ contract SpokePositionManagerTest is Base {
     vm.setArbitraryStorage(address(spoke1));
 
     _clearGate();
-    _clearForcedApprove(POSITION_MANAGER);
+    _clearMandatory(POSITION_MANAGER);
     address user = vm.randomAddress();
     vm.prank(user);
     spoke1.setUserPositionManager(POSITION_MANAGER, false);
@@ -461,15 +461,15 @@ contract SpokePositionManagerTest is Base {
   function test_updatePositionManager_fuzz(
     address positionManager,
     bool active,
-    bool forcedApprove
+    bool mandatory
   ) public {
     vm.expectEmit(address(spoke1));
-    emit ISpoke.UpdatePositionManager(positionManager, active, forcedApprove);
+    emit ISpoke.UpdatePositionManager(positionManager, active, mandatory);
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(positionManager, active, forcedApprove);
+    spoke1.updatePositionManager(positionManager, active, mandatory);
 
     assertEq(spoke1.isPositionManagerActive(positionManager), active);
-    assertEq(spoke1.isPositionManagerForcedApprove(positionManager), forcedApprove);
+    assertEq(spoke1.isPositionManagerMandatory(positionManager), mandatory);
   }
 
   function test_updatePositionManager_revertsWith_AccessManagedUnauthorized() public {
@@ -480,38 +480,35 @@ contract SpokePositionManagerTest is Base {
     spoke1.updatePositionManager(POSITION_MANAGER, true, true);
   }
 
-  function test_isPositionManagerForcedApprove() public {
-    assertFalse(spoke1.isPositionManagerForcedApprove(POSITION_MANAGER));
+  function test_isPositionManagerMandatory() public {
+    assertFalse(spoke1.isPositionManagerMandatory(POSITION_MANAGER));
 
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(POSITION_MANAGER, false, true);
-    assertTrue(spoke1.isPositionManagerForcedApprove(POSITION_MANAGER));
+    assertTrue(spoke1.isPositionManagerMandatory(POSITION_MANAGER));
 
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(POSITION_MANAGER, true, false);
-    assertFalse(spoke1.isPositionManagerForcedApprove(POSITION_MANAGER));
+    assertFalse(spoke1.isPositionManagerMandatory(POSITION_MANAGER));
   }
 
   function test_isPositionManager_truthTable() public {
     for (uint256 i; i < 8; ++i) {
       bool active = (i & 1) != 0;
-      bool forcedApprove = (i & 2) != 0;
+      bool mandatory = (i & 2) != 0;
       bool approve = (i & 4) != 0;
 
       vm.prank(SPOKE_ADMIN);
-      spoke1.updatePositionManager(POSITION_MANAGER, active, forcedApprove);
+      spoke1.updatePositionManager(POSITION_MANAGER, active, mandatory);
       vm.prank(alice);
       spoke1.setUserPositionManager(POSITION_MANAGER, approve);
 
-      assertEq(
-        spoke1.isPositionManager(alice, POSITION_MANAGER),
-        active && (forcedApprove || approve)
-      );
+      assertEq(spoke1.isPositionManager(alice, POSITION_MANAGER), active && (mandatory || approve));
       assertTrue(spoke1.isPositionManager(POSITION_MANAGER, POSITION_MANAGER));
     }
   }
 
-  function test_forcedApprove_onBehalfOf() public {
+  function test_mandatory_onBehalfOf() public {
     uint256 reserveId = _daiReserveId(spoke1);
     assertFalse(spoke1.isPositionManager(alice, POSITION_MANAGER));
     vm.prank(SPOKE_ADMIN);
@@ -524,7 +521,7 @@ contract SpokePositionManagerTest is Base {
     spoke1.setUsingAsCollateral(reserveId, true, alice);
   }
 
-  function test_forcedApprove_inactive_revertsWith_Unauthorized() public {
+  function test_mandatory_inactive_revertsWith_Unauthorized() public {
     uint256 reserveId = _daiReserveId(spoke1);
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(POSITION_MANAGER, false, true);
@@ -535,7 +532,7 @@ contract SpokePositionManagerTest is Base {
     spoke1.setUsingAsCollateral(reserveId, true, alice);
   }
 
-  function test_forcedApprove_setUserPositionManager_doesNotRevoke() public {
+  function test_mandatory_setUserPositionManager_doesNotRevoke() public {
     uint256 reserveId = _daiReserveId(spoke1);
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(POSITION_MANAGER, true, true);
@@ -550,7 +547,7 @@ contract SpokePositionManagerTest is Base {
     spoke1.setUsingAsCollateral(reserveId, true, alice);
   }
 
-  function test_forcedApprove_renouncePositionManagerRole_doesNotRevoke() public {
+  function test_mandatory_renouncePositionManagerRole_doesNotRevoke() public {
     uint256 reserveId = _daiReserveId(spoke1);
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(POSITION_MANAGER, true, true);
@@ -567,7 +564,7 @@ contract SpokePositionManagerTest is Base {
     spoke1.setUsingAsCollateral(reserveId, true, alice);
   }
 
-  function test_forcedApprove_disabled_fallsBackToUserApproval() public {
+  function test_mandatory_disabled_fallsBackToUserApproval() public {
     uint256 reserveId = _daiReserveId(spoke1);
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(POSITION_MANAGER, true, true);
@@ -597,7 +594,7 @@ contract SpokePositionManagerTest is Base {
     spoke1.updatePositionManager({
       positionManager: POSITION_MANAGER,
       active: true,
-      forcedApprove: false
+      mandatory: false
     });
 
     vm.expectEmit(address(spoke1));
@@ -616,7 +613,7 @@ contract SpokePositionManagerTest is Base {
     spoke1.updatePositionManager({
       positionManager: POSITION_MANAGER,
       active: false,
-      forcedApprove: false
+      mandatory: false
     });
 
     assertFalse(spoke1.isPositionManagerActive(POSITION_MANAGER));
@@ -628,14 +625,14 @@ contract SpokePositionManagerTest is Base {
     spoke1.updateGate(address(0));
   }
 
-  /// @dev Clears the forced approval set by arbitrary storage, keeping the active flag.
-  function _clearForcedApprove(address positionManager) internal {
+  /// @dev Clears the mandatory flag set by arbitrary storage, keeping the active flag.
+  function _clearMandatory(address positionManager) internal {
     bool active = spoke1.isPositionManagerActive(positionManager);
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager({
       positionManager: positionManager,
       active: active,
-      forcedApprove: false
+      mandatory: false
     });
   }
 

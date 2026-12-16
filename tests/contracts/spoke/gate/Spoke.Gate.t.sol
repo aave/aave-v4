@@ -455,7 +455,7 @@ contract SpokeGateTest is Base {
     vm.prank(SPOKE_ADMIN);
     spoke1.multicall(calls);
 
-    assertTrue(spoke1.isPositionManagerForcedApprove(newPositionManager));
+    assertTrue(spoke1.isPositionManagerMandatory(newPositionManager));
     assertTrue(spoke1.isPositionManager(SPOKE_ADMIN, POSITION_MANAGER));
   }
 

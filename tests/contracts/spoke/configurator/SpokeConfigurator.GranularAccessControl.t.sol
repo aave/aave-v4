@@ -415,11 +415,11 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
       spoke: spokeAddr,
       positionManager: newPM,
       active: true,
-      forcedApprove: true
+      mandatory: true
     });
 
     assertTrue(spoke.isPositionManagerActive(newPM));
-    assertTrue(spoke.isPositionManagerForcedApprove(newPM));
+    assertTrue(spoke.isPositionManagerMandatory(newPM));
   }
 
   function test_positionManagerAdmin_canCall_updateGate() public {

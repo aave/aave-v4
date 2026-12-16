@@ -266,13 +266,13 @@ interface IAaveV4ConfigEngine {
   /// @dev spoke The address of the Spoke.
   /// @dev positionManager The address of the position manager.
   /// @dev active The new active flag.
-  /// @dev forcedApprove The new forced approval flag.
+  /// @dev mandatory The new mandatory flag.
   struct PositionManagerUpdate {
     ISpokeConfigurator spokeConfigurator;
     address spoke;
     address positionManager;
     bool active;
-    bool forcedApprove;
+    bool mandatory;
   }
 
   /// @notice Parameters for updating the gate on a Spoke.

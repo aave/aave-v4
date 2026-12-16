@@ -219,7 +219,7 @@ library SpokeEngine {
         updates[i].spoke,
         updates[i].positionManager,
         updates[i].active,
-        updates[i].forcedApprove
+        updates[i].mandatory
       );
     }
   }

@@ -5,7 +5,7 @@ import 'tests/contracts/gate/PermissionGate/PermissionGate.Base.t.sol';
 
 contract PermissionGateSpokeTest is PermissionGateBaseTest {
   function test_supply_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.Supply);
+    _setPermissioned(ISpokeGate.Action.Supply);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(alice);
@@ -13,7 +13,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_supply_approved() public {
-    _setPermissioned(IBaseGate.Action.Supply);
+    _setPermissioned(ISpokeGate.Action.Supply);
     _approve(alice);
     uint256 suppliedAssets = spoke1.getUserSuppliedAssets(usdxReserveId, alice);
 
@@ -24,7 +24,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_withdraw_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.Withdraw);
+    _setPermissioned(ISpokeGate.Action.Withdraw);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(alice);
@@ -32,7 +32,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_withdraw_approved() public {
-    _setPermissioned(IBaseGate.Action.Withdraw);
+    _setPermissioned(ISpokeGate.Action.Withdraw);
     _approve(alice);
     uint256 suppliedAssets = spoke1.getUserSuppliedAssets(usdxReserveId, alice);
 
@@ -43,7 +43,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_borrow_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.Borrow);
+    _setPermissioned(ISpokeGate.Action.Borrow);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(alice);
@@ -51,7 +51,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_borrow_approved() public {
-    _setPermissioned(IBaseGate.Action.Borrow);
+    _setPermissioned(ISpokeGate.Action.Borrow);
     _approve(alice);
     uint256 totalDebt = spoke1.getUserTotalDebt(daiReserveId, alice);
 
@@ -62,7 +62,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_repay_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.Repay);
+    _setPermissioned(ISpokeGate.Action.Repay);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(alice);
@@ -70,7 +70,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_repay_approved() public {
-    _setPermissioned(IBaseGate.Action.Repay);
+    _setPermissioned(ISpokeGate.Action.Repay);
     _approve(alice);
     uint256 totalDebt = spoke1.getUserTotalDebt(daiReserveId, alice);
 
@@ -81,7 +81,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_setUsingAsCollateral_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.SetUsingAsCollateral);
+    _setPermissioned(ISpokeGate.Action.SetUsingAsCollateral);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(alice);
@@ -89,7 +89,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_setUsingAsCollateral_approved() public {
-    _setPermissioned(IBaseGate.Action.SetUsingAsCollateral);
+    _setPermissioned(ISpokeGate.Action.SetUsingAsCollateral);
     _approve(alice);
 
     vm.prank(alice);
@@ -99,7 +99,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_liquidationCall_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.LiquidationCall);
+    _setPermissioned(ISpokeGate.Action.LiquidationCall);
     // the liquidated user being approved does not matter
     _approve(alice);
     _makeAliceLiquidatable();
@@ -110,7 +110,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_liquidationCall_receiveShares_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.Supply);
+    _setPermissioned(ISpokeGate.Action.Supply);
     _makeAliceLiquidatable();
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, bob));
@@ -122,7 +122,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_liquidationCall_receiveShares_approved() public {
-    _setPermissioned(IBaseGate.Action.Supply);
+    _setPermissioned(ISpokeGate.Action.Supply);
     _approve(bob);
     _makeAliceLiquidatable();
     uint256 suppliedShares = spoke1.getUserSuppliedShares(usdxReserveId, bob);
@@ -148,7 +148,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_updateUserRiskPremium_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.UpdateUserRiskPremium);
+    _setPermissioned(ISpokeGate.Action.UpdateUserRiskPremium);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(alice);
@@ -156,7 +156,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_updateUserRiskPremium_approved() public {
-    _setPermissioned(IBaseGate.Action.UpdateUserRiskPremium);
+    _setPermissioned(ISpokeGate.Action.UpdateUserRiskPremium);
     _approve(alice);
 
     vm.expectEmit(address(spoke1));
@@ -166,7 +166,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_updateUserRiskPremium_restrictedCaller_requiresBothApproved() public {
-    _setPermissioned(IBaseGate.Action.UpdateUserRiskPremium);
+    _setPermissioned(ISpokeGate.Action.UpdateUserRiskPremium);
     _approve(alice);
 
     vm.expectRevert(
@@ -189,7 +189,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_updateUserDynamicConfig_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.UpdateUserDynamicConfig);
+    _setPermissioned(ISpokeGate.Action.UpdateUserDynamicConfig);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(alice);
@@ -197,7 +197,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_updateUserDynamicConfig_approved() public {
-    _setPermissioned(IBaseGate.Action.UpdateUserDynamicConfig);
+    _setPermissioned(ISpokeGate.Action.UpdateUserDynamicConfig);
     _approve(alice);
 
     vm.expectEmit(address(spoke1));
@@ -207,7 +207,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_setUserPositionManager_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.SetUserPositionManager);
+    _setPermissioned(ISpokeGate.Action.SetUserPositionManager);
     // the position manager being approved does not matter
     _approve(POSITION_MANAGER);
 
@@ -217,7 +217,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_setUserPositionManager_approved_positionManagerNotApproved() public {
-    _setPermissioned(IBaseGate.Action.SetUserPositionManager);
+    _setPermissioned(ISpokeGate.Action.SetUserPositionManager);
     _approve(alice);
 
     vm.prank(alice);
@@ -227,7 +227,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_setUserPositionManagersWithSig_requiresBothApproved() public {
-    _setPermissioned(IBaseGate.Action.SetUserPositionManagersWithSig);
+    _setPermissioned(ISpokeGate.Action.SetUserPositionManagersWithSig);
     (
       ISpoke.SetUserPositionManagers memory params,
       bytes memory signature
@@ -254,7 +254,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   function test_renouncePositionManagerRole_requiresBothApproved() public {
     vm.prank(alice);
     spoke1.setUserPositionManager(POSITION_MANAGER, true);
-    _setPermissioned(IBaseGate.Action.RenouncePositionManagerRole);
+    _setPermissioned(ISpokeGate.Action.RenouncePositionManagerRole);
 
     _approve(alice);
     vm.expectRevert(
@@ -277,7 +277,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_permitReserve_requiresBothApproved() public {
-    _setPermissioned(IBaseGate.Action.PermitReserve);
+    _setPermissioned(ISpokeGate.Action.PermitReserve);
     (address user, uint256 userPk) = makeAddrAndKey('user');
     EIP712Types.Permit memory params = EIP712Types.Permit({
       owner: user,
@@ -313,9 +313,9 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     _assertPositionManagerBorrowRequiresBothApproved(POSITION_MANAGER);
   }
 
-  function test_borrow_forcedApprovePositionManager_userNotApproved() public {
-    address positionManager = _setForcedApprovePositionManager();
-    _setPermissioned(IBaseGate.Action.Borrow);
+  function test_borrow_authorizedPositionManager_userNotApproved() public {
+    address positionManager = _setAuthorizedPositionManager();
+    _setPermissioned(ISpokeGate.Action.Borrow);
 
     vm.expectRevert(
       abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, positionManager)
@@ -331,9 +331,9 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     assertApproxEqAbs(spoke1.getUserTotalDebt(daiReserveId, alice), totalDebt + 1e18, 1);
   }
 
-  function test_withdraw_forcedApprovePositionManager_userNoLongerApproved() public {
-    address positionManager = _setForcedApprovePositionManager();
-    _setPermissioned(IBaseGate.Action.Withdraw);
+  function test_withdraw_authorizedPositionManager_userNoLongerApproved() public {
+    address positionManager = _setAuthorizedPositionManager();
+    _setPermissioned(ISpokeGate.Action.Withdraw);
     _approve(positionManager);
     _approve(alice);
     _setApproved(alice, false);
@@ -351,12 +351,26 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     assertEq(tokenList.usdx.balanceOf(positionManager), balance + 1e6);
   }
 
-  function test_withdraw_positionManagerDeactivated_revertsWith_AccountNotApproved() public {
-    address positionManager = _setForcedApprovePositionManager();
-    _setPermissioned(IBaseGate.Action.Withdraw);
+  function test_withdraw_positionManagerDeactivated_revertsWith_Unauthorized() public {
+    address positionManager = _setAuthorizedPositionManager();
+    _setPermissioned(ISpokeGate.Action.Withdraw);
     _approve(positionManager);
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(positionManager, false, true);
+
+    vm.expectRevert(ISpoke.Unauthorized.selector);
+    vm.prank(positionManager);
+    spoke1.withdraw(usdxReserveId, 1e6, alice);
+  }
+
+  function test_withdraw_mandatoryPositionManagerNotAuthorized_revertsWith_AccountNotApproved()
+    public
+  {
+    address positionManager = makeAddr('mandatoryPositionManager');
+    vm.prank(SPOKE_ADMIN);
+    spoke1.updatePositionManager(positionManager, true, true);
+    _setPermissioned(ISpokeGate.Action.Withdraw);
+    _approve(positionManager);
 
     vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
     vm.prank(positionManager);
@@ -364,7 +378,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_setApprovedAccount_revoke_blocksNextAction() public {
-    _setPermissioned(IBaseGate.Action.Supply);
+    _setPermissioned(ISpokeGate.Action.Supply);
     _approve(alice);
     vm.prank(alice);
     spoke1.supply(usdxReserveId, 1e6, alice);
@@ -428,10 +442,10 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     uint256 permissionedIndex
   ) public {
     bytes[] memory calls = _userCalls();
-    IBaseGate.Action[3] memory actions = [
-      IBaseGate.Action.Supply,
-      IBaseGate.Action.SetUsingAsCollateral,
-      IBaseGate.Action.Borrow
+    ISpokeGate.Action[3] memory actions = [
+      ISpokeGate.Action.Supply,
+      ISpokeGate.Action.SetUsingAsCollateral,
+      ISpokeGate.Action.Borrow
     ];
     _setPermissioned(actions[bound(permissionedIndex, 0, actions.length - 1)]);
 
@@ -439,7 +453,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_multicall_onlyNotPermissionedActions() public {
-    _setPermissioned(IBaseGate.Action.Borrow);
+    _setPermissioned(ISpokeGate.Action.Borrow);
     bytes[] memory calls = new bytes[](2);
     calls[0] = abi.encodeCall(ISpoke.supply, (usdxReserveId, 1e6, alice));
     calls[1] = abi.encodeCall(ISpoke.setUsingAsCollateral, (daiReserveId, true, alice));
@@ -504,13 +518,13 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
   }
 
   function test_multicall_nested_revertsWith_AccountNotApproved() public {
-    _setPermissioned(IBaseGate.Action.Borrow);
+    _setPermissioned(ISpokeGate.Action.Borrow);
 
     _assertMulticallRevertsWithoutStateChange(alice, _nestedCalls(), alice);
   }
 
   function test_multicall_nested_approvedUser() public {
-    _setPermissioned(IBaseGate.Action.Borrow);
+    _setPermissioned(ISpokeGate.Action.Borrow);
     _approve(alice);
     bytes[] memory calls = _nestedCalls();
     bytes[] memory innerCalls = _userCalls();
@@ -559,16 +573,18 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     assertLt(spoke1.getUserTotalDebt(daiReserveId, alice), totalDebt);
   }
 
-  function _setForcedApprovePositionManager() internal returns (address positionManager) {
-    positionManager = makeAddr('forcedApprovePositionManager');
+  /// @dev Sets a position manager mandatory on the Spoke and authorized in the gate.
+  function _setAuthorizedPositionManager() internal returns (address positionManager) {
+    positionManager = makeAddr('authorizedPositionManager');
     vm.prank(SPOKE_ADMIN);
     spoke1.updatePositionManager(positionManager, true, true);
     assertTrue(spoke1.isPositionManager(alice, positionManager));
+    _authorize(positionManager);
   }
 
   /// @dev Asserts that `positionManager` can borrow on behalf of alice only if both are approved.
   function _assertPositionManagerBorrowRequiresBothApproved(address positionManager) internal {
-    _setPermissioned(IBaseGate.Action.Borrow);
+    _setPermissioned(ISpokeGate.Action.Borrow);
 
     _approve(alice);
     vm.expectRevert(

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.0;
 
 import {PermissionedActionsMap} from 'src/gate/libraries/PermissionedActionsMap.sol';
-import {IBaseGate} from 'src/gate/interfaces/IBaseGate.sol';
+import {ISpokeGate} from 'src/gate/interfaces/ISpokeGate.sol';
 import {PermissionedActions} from 'src/gate/interfaces/IPermissionGate.sol';
 
 contract PermissionedActionsMapWrapper {
@@ -10,7 +10,7 @@ contract PermissionedActionsMapWrapper {
 
   function setPermissioned(
     PermissionedActions self,
-    IBaseGate.Action action,
+    ISpokeGate.Action action,
     bool permissioned
   ) external pure returns (PermissionedActions) {
     return self.setPermissioned(action, permissioned);
@@ -18,7 +18,7 @@ contract PermissionedActionsMapWrapper {
 
   function isPermissioned(
     PermissionedActions self,
-    IBaseGate.Action action
+    ISpokeGate.Action action
   ) external pure returns (bool) {
     return self.isPermissioned(action);
   }

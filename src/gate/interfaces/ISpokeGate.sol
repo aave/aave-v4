@@ -3,10 +3,10 @@ pragma solidity ^0.8.0;
 
 import {IGate} from 'src/gate/interfaces/IGate.sol';
 
-/// @title IBaseGate
+/// @title ISpokeGate
 /// @author Aave Labs
 /// @notice Base interface for gates checking user actions on a Spoke.
-interface IBaseGate is IGate {
+interface ISpokeGate is IGate {
   /// @notice Spoke actions checked by the gate.
   enum Action {
     Supply,
