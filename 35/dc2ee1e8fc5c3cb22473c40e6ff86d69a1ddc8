@@ -1,0 +1,52 @@
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_68cca5edf3fd15::t_cfa20970377498 236-238,492,495-498
+  s_fb22d8d4f60cc9::t_0e506604856270 493-494
+  s_68cca5edf3fd15::t_bae70687118b84 499
+src/deployments/utils/libraries/Roles.sol
+  s_68cca5edf3fd15::t_cfa20970377498 162
+  s_fb22d8d4f60cc9::t_28e28dad186261 183-187
+tests/contracts/spoke/configurator/SpokeConfigurator.GranularAccessControl.t.sol
+  s_68cca5edf3fd15::t_0ee03bc7325f81 47-48,76,254-256,463-469
+  s_68cca5edf3fd15::t_4f82b7aaa9aa4d 470
+src/deployments/README.md
+  s_fb22d8d4f60cc9::t_e3666795fdd1f3 157
+src/spoke/SpokeConfigurator.sol
+  s_68cca5edf3fd15::t_cfa20970377498 429-443
+  s_68cca5edf3fd15::t_2cb973fbca2725 428
+tests/contracts/spoke/configurator/SpokeConfigurator.Freeze.t.sol
+  s_68cca5edf3fd15::t_0ee03bc7325f81 120-206,1200-1204
+  s_68cca5edf3fd15::t_3572519156ddbe 1205
+tests/contracts/spoke/configurator/SpokeConfigurator.t.sol
+  s_fb22d8d4f60cc9::t_0a4349aa1b024c 1793
+  s_68cca5edf3fd15::t_0ee03bc7325f81 42-59,1264-1271,1617-1623,1627
+  s_fb22d8d4f60cc9::t_31f856a230ad10 1855,1859,1863,1867,1871-1874,1878,1882,1886,1890,1894,1898
+  s_68cca5edf3fd15::t_53f0d551e6ac99 1624-1626
+  s_68cca5edf3fd15::t_89401ef7e1e402 1628
+tests/deployments/procedures/deploy/roles/AaveV4SpokeConfiguratorRolesProcedure.t.sol
+  s_68cca5edf3fd15::t_0ee03bc7325f81 113
+  s_fb22d8d4f60cc9::t_3646b0710d335c 134-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "35dc2ee1e8fc5c3cb22473c40e6ff86d69a1ddc8",
+  "prompts": {},
+  "sessions": {
+    "s_68cca5edf3fd15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff8ace39-139b-49b3-9fdb-7a7a57cb1319",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_fb22d8d4f60cc9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "318375c8-02d3-45bc-905a-8ff6a3b28aa3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

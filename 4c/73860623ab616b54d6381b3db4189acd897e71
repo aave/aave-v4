@@ -1,0 +1,40 @@
+src/hub/HubConfigurator.sol
+  s_2915a392945139::t_cd3a4d240e484d 215
+  s_2915a392945139::t_03915a4c02c611 438
+src/deployments/README.md
+  s_2915a392945139::t_3d32f2f29a6fab 141
+src/spoke/SpokeConfigurator.sol
+  s_ed2f7ec9c17df7::t_b6f2a4920b0c2d 485-497
+  s_ed2f7ec9c17df7::t_d01a59031abac8 550-558
+  s_ed2f7ec9c17df7::t_2b846be4837753 533-539
+  s_ed2f7ec9c17df7::t_fc9c19a6e34648 508-522
+  s_ed2f7ec9c17df7::t_c6d3bf326a4c55 580-603
+tests/contracts/libraries/BulkLeversMap.t.sol
+  s_2915a392945139::t_3c053114d640c5 10
+src/libraries/BulkLeversMap.sol
+  s_2915a392945139::t_578ef4e2a8071d 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4c73860623ab616b54d6381b3db4189acd897e71",
+  "prompts": {},
+  "sessions": {
+    "s_2915a392945139": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c7a5861c-a70f-4e93-ae08-cc6de106153f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_ed2f7ec9c17df7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7af9b5f9-e0ce-4207-ae48-540d7c37f571",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+tests/contracts/emergency/EmergencyLevers.RoleRules.t.sol
+  s_52314991b7963e::t_f5c0fb3d73e076 8,65
+tests/contracts/emergency/EmergencyLevers.HubRules.t.sol
+  s_52314991b7963e::t_60ae49e687d453 248,256,259,261,263,265,267,270,363,655,668,684,693-694,712,717-722
+  s_52314991b7963e::t_260bc2338d86e4 378,672
+  s_52314991b7963e::t_f5c0fb3d73e076 108-109,114,120,132,137
+tests/contracts/emergency/EmergencyLevers.SpokeRules.t.sol
+  s_52314991b7963e::t_60ae49e687d453 352,429,435,460,466,548,552,604,663,665,667,670,700,761,764,845,869,882,902,904,925,933,936,938,948,973,980,983,987-988,990-991,994-995,1001,1003-1005,1009,1012,1014-1016,1019-1020,1022-1023,1198,1748,1768,1788-1789,1807,1812-1817
+  s_52314991b7963e::t_260bc2338d86e4 556,559,707-708,1075
+  s_52314991b7963e::t_9e34d581fc68d4 286-287
+  s_52314991b7963e::t_f5c0fb3d73e076 175-176,181,186,193,211,216,261
+  s_52314991b7963e::t_bb5c15749aab17 266-267
+tests/contracts/emergency/EmergencyLevers.UserRules.t.sol
+  s_52314991b7963e::t_f5c0fb3d73e076 6,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e126bdf3fa1310e8ab5ecaff543a4c95174ea34d",
+  "prompts": {},
+  "sessions": {
+    "s_52314991b7963e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a2a012ac-c58f-4057-a1ee-c34e1813e0f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

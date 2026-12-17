@@ -1,0 +1,104 @@
+tests/deployments/procedures/ProceduresBase.t.sol
+  s_3f1f3b7597625f::t_41309e1c3d15b4 49
+src/deployments/procedures/roles/AaveV4EmergencyStewardRolesProcedure.sol
+  s_3f1f3b7597625f::t_5cba93aca42085 11,13,16-18
+  s_3f1f3b7597625f::t_08220927549e84 31,38-51
+src/deployments/procedures/roles/AaveV4AccessManagerRolesProcedure.sol
+  s_3f1f3b7597625f::t_605edd57387e1d 47-71,75-77
+  s_3f1f3b7597625f::t_7dca82dec9bbd5 25-31
+tests/deployments/procedures/deploy/roles/AaveV4HubConfiguratorRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_a3a9719da34fc5 103-116,119-168,179-182
+  s_3f1f3b7597625f::t_9bffaf24c7df25 71-75,85-92
+src/deployments/README.md
+  s_3f1f3b7597625f::t_244e6baa9e9b05 288,290,292
+  s_3f1f3b7597625f::t_550614953aff28 160,162-175,179,181-184
+  s_3f1f3b7597625f::t_aa10b6346e0a4f 231
+  s_3f1f3b7597625f::t_749eebd1bd2b67 283
+  s_05d300b4ae7516::t_3349c4a2e9938e 113
+  s_3f1f3b7597625f::t_399a1d84cf0795 139,141-148
+  s_3f1f3b7597625f::t_f6b8ff2a28656c 140
+  s_3f1f3b7597625f::t_7ae4cdb70b9bcf 161
+  s_3f1f3b7597625f::t_e4734a929f4de1 180
+tests/helpers/mocks/deployments/procedures/AaveV4EmergencyStewardRolesProcedureWrapper.sol
+  s_3f1f3b7597625f::t_c07cf4df6b81df 39-48
+tests/deployments/procedures/deploy/roles/AaveV4EmergencyStewardRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_d9b1f1b7a6e641 46,52,60,69-73,83-90,94-96,99-117,128-131
+tests/utils/BatchTestProcedures.sol
+  s_3f1f3b7597625f::t_177479d402ff3d 26
+  s_3f1f3b7597625f::t_2bdb68d46003e4 518-545
+  s_3f1f3b7597625f::t_53db276f09899f 498
+  s_3f1f3b7597625f::t_25c43dbd389324 570-609,616-627
+  s_3f1f3b7597625f::t_16ac9ff92b6a3e 928,930-935,937-944,955-957,959-966,968-977,979-984,996,998-1003,1005-1012
+src/deployments/utils/libraries/Roles.sol
+  s_3f1f3b7597625f::t_6f8a4ab7cce56b 56-62,72-81,85-87
+  s_05d300b4ae7516::t_b3773c97ef6248 32-33,35-37
+  s_3f1f3b7597625f::t_1e17a076ad2db1 223,225-228,238-339,345-347,350-370
+  s_3f1f3b7597625f::t_424435249bd9cc 120-134,137-192
+tests/config-engine/AaveV4Payload.t.sol
+  s_3f1f3b7597625f::t_c59eccc1434ee3 17-24
+  s_3f1f3b7597625f::t_6c46f7cb3b15fb 610
+  s_3f1f3b7597625f::t_af1744c821cad8 898-905
+src/deployments/procedures/roles/AaveV4SpokeConfiguratorRolesProcedure.sol
+  s_3f1f3b7597625f::t_02a4cb72f8f4ad 32
+  s_3f1f3b7597625f::t_c249093c1fe64b 11,21-31,33-38
+  s_3f1f3b7597625f::t_40a6930deee46b 51,70-129
+tests/deployments/procedures/deploy/roles/AaveV4SpokeConfiguratorRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_49ce81456db001 71-75,85-92
+  s_3f1f3b7597625f::t_c3eb9150abb6cd 103,105-108,113-192,203-206
+tests/deployments/procedures/deploy/roles/AaveV4AccessManagerRolesProcedure.t.sol
+  s_3f1f3b7597625f::t_fd137cdc44ab69 208-210,213-215,218-266,270-272,275-288,292
+  s_3f1f3b7597625f::t_ff3abedb148e62 155-159
+  s_3f1f3b7597625f::t_5f8a60e0390dec 134-136,139-154,160-164
+  s_3f1f3b7597625f::t_fbb0760835ae8c 315-324
+src/deployments/procedures/roles/AaveV4HubConfiguratorRolesProcedure.sol
+  s_3f1f3b7597625f::t_f2b0e22a38be1b 35,45-86
+  s_3f1f3b7597625f::t_62e3a580bbac21 11,13,16-22
+tests/contracts/libraries/types/Roles.t.sol
+  s_3f1f3b7597625f::t_9e5f7f44409caa 15-21,26-40
+src/deployments/orchestration/AaveV4DeployOrchestration.sol
+  s_3f1f3b7597625f::t_247b589a474238 533,541-544
+  s_3f1f3b7597625f::t_b87c1016bd55ba 545-546
+tests/utils/RoleSelectors.sol
+  s_3f1f3b7597625f::t_98329d4c97693d 1-82
+tests/helpers/mocks/deployments/procedures/AaveV4HubConfiguratorRolesProcedureWrapper.sol
+  s_3f1f3b7597625f::t_064da126a49587 42-69
+tests/helpers/mocks/deployments/procedures/AaveV4SpokeConfiguratorRolesProcedureWrapper.sol
+  s_3f1f3b7597625f::t_07d000b0ce13da 50-101
+tests/contracts/emergency/EmergencySteward.t.sol
+  s_05d300b4ae7516::t_ab75c8612dd5bf 22
+  s_3f1f3b7597625f::t_bc38572942d5a1 25
+  s_3f1f3b7597625f::t_0df6a3ad66feee 55-70,73
+tests/config-engine/GovernanceTopology.t.sol
+  s_3f1f3b7597625f::t_2dfd389615abf4 31-36
+snapshots/SignatureGateway.Operations.json
+  s_3f1f3b7597625f::t_99228814844b4d 2,6-8
+tests/deployments/orchestration/AaveV4TestOrchestration.sol
+  s_3f1f3b7597625f::t_0b0df49944149e 354,360-362
+  s_3f1f3b7597625f::t_bc8d8a494493c2 363-364
+snapshots/TakerPositionManager.Operations.json
+  s_3f1f3b7597625f::t_99228814844b4d 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "46783f662ff1895099da7b19649094a98321eca7",
+  "prompts": {},
+  "sessions": {
+    "s_05d300b4ae7516": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5852cce-bc99-4183-9c89-5ee57087d646",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_3f1f3b7597625f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9dde6a4b-e8c4-4ade-a5f6-c1abe81b43c4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

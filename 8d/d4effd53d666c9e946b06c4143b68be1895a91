@@ -1,0 +1,28 @@
+src/spoke/SpokeConfigurator.sol
+  s_cf35bbee9344d8::t_c6a335ce3f8e72 435-436,442-449
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_cf35bbee9344d8::t_d28cb0128de609 231-232
+  s_cf35bbee9344d8::t_c6a335ce3f8e72 507
+tests/contracts/emergency/EmergencySteward.Invariant.t.sol
+  s_cf35bbee9344d8::t_c6a335ce3f8e72 411-416
+tests/contracts/spoke/configurator/SpokeConfigurator.Freeze.t.sol
+  s_cf35bbee9344d8::t_d28cb0128de609 108-111
+  s_cf35bbee9344d8::t_1fbc95fec04baf 127-128,130-132,134-135,137-140
+  s_cf35bbee9344d8::t_c6a335ce3f8e72 96-107,112-126,129,133,136,141-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8dd4effd53d666c9e946b06c4143b68be1895a91",
+  "prompts": {},
+  "sessions": {
+    "s_cf35bbee9344d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c4c9afd-b459-4698-a8a2-56340cb2b661",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+tests/contracts/emergency/EmergencySteward.Invariant.t.sol
+  s_0d921866614b87::t_4e9ef9e5718278 217-233
+  s_0d921866614b87::t_fe2db604158ef7 34
+  s_0d921866614b87::t_18fe00741f8c73 402-404,406
+  s_0d921866614b87::t_6a8fcc62d5c752 290-291
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_0d921866614b87::t_538caaed91216c 595-596
+  s_0d921866614b87::t_037bd9381581ae 427
+  s_0d921866614b87::t_f66b44f7c245ce 397
+tests/contracts/emergency/EmergencySteward.t.sol
+  s_0d921866614b87::t_422453ba18fd46 1246-1274
+src/spoke/SpokeConfigurator.sol
+  s_0d921866614b87::t_6b966c566c4fe8 308,351
+tests/contracts/spoke/configurator/SpokeConfigurator.Freeze.t.sol
+  s_0d921866614b87::t_6947a73b91db23 346-347
+  s_0d921866614b87::t_40a06825ea65bf 394-398
+  s_0d921866614b87::t_ab04965e88dd96 369-373,376-377
+  s_0d921866614b87::t_4dac01466a2731 449-451,455-457,461-465,470-485,488-493,495-499,504,506,510,512
+src/emergency/interfaces/IEmergencySteward.sol
+  s_0d921866614b87::t_620a49a1a7f4a0 41-43,72-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12f09df519ad5932678c39db2e41d86f93f59728",
+  "prompts": {},
+  "sessions": {
+    "s_0d921866614b87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7fa7a5a8-9566-4af9-aafe-a0c09426d723",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+src/hub/HubConfigurator.sol
+  s_736696090cb7be::t_474d6668841417 487-493
+tests/contracts/hub/configurator/HubConfigurator.t.sol
+  s_736696090cb7be::t_00d9294a38a06d 1681-1705
+  s_736696090cb7be::t_39b0799d50f6f1 1766-1785
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56101fd765f49c129541a8511c4715e8ef3f39b8",
+  "prompts": {},
+  "sessions": {
+    "s_736696090cb7be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c306a878-e087-4c0f-a5f0-834bd6c3ae46",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

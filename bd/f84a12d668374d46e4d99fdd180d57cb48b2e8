@@ -1,0 +1,49 @@
+src/deployments/README.md
+  s_07819614060e70::t_08119e5bd1729e 177
+  s_07819614060e70::t_670b668452710b 139-148,181-182
+tests/deployments/procedures/ProceduresBase.t.sol
+  s_07819614060e70::t_57957b1627d05d 107,109-129
+  s_07819614060e70::t_4f02869cdce057 108
+tests/deployments/procedures/deploy/roles/AaveV4EmergencyStewardRolesProcedure.t.sol
+  s_07819614060e70::t_ad52e8788c3308 67-82
+tests/deployments/procedures/deploy/roles/AaveV4SpokeConfiguratorRolesProcedure.t.sol
+  s_07819614060e70::t_61e825d1a9987f 96-113
+tests/deployments/procedures/deploy/roles/AaveV4HubConfiguratorRolesProcedure.t.sol
+  s_07819614060e70::t_a98997e72b4533 96-109
+  s_07819614060e70::t_c15e3d03fa499d 117,123
+  s_07819614060e70::t_3420612d7c11f4 146-147,150-153
+src/deployments/utils/libraries/Roles.sol
+  s_07819614060e70::t_4f6dd111852561 112,118
+  s_07819614060e70::t_d4c275dc7d5e54 144-145,149-152
+  s_07819614060e70::t_0b82d6885ff34f 57
+src/deployments/procedures/roles/AaveV4AccessManagerRolesProcedure.sol
+  s_07819614060e70::t_340471b83a52b5 28
+src/deployments/procedures/roles/AaveV4HubConfiguratorRolesProcedure.sol
+  s_07819614060e70::t_c151f99eacdd8a 19,66-67
+tests/contracts/libraries/types/Roles.t.sol
+  s_07819614060e70::t_8826d8c1ac1f4e 18
+tests/deployments/procedures/deploy/roles/AaveV4AccessManagerRolesProcedure.t.sol
+  s_07819614060e70::t_e8f0f6d3571806 152-153
+tests/helpers/mocks/deployments/procedures/AaveV4HubConfiguratorRolesProcedureWrapper.sol
+  s_07819614060e70::t_0ad23ee4fb25f0 55-56
+tests/utils/BatchTestProcedures.sol
+  s_07819614060e70::t_dfaebedbe4e063 531-532
+tests/utils/RoleSelectors.sol
+  s_07819614060e70::t_ceee3caabaab49 23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bdf84a12d668374d46e4d99fdd180d57cb48b2e8",
+  "prompts": {},
+  "sessions": {
+    "s_07819614060e70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24bcbb28-d23d-4d23-bf83-59cc46166b8b",
+        "model": "unknown"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

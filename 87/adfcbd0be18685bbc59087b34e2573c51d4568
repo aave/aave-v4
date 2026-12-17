@@ -1,0 +1,19 @@
+src/hub/HubConfigurator.sol
+  s_8fec8bbd741d8c::t_87e2937b0aa693 215-220,231-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "87adfcbd0be18685bbc59087b34e2573c51d4568",
+  "prompts": {},
+  "sessions": {
+    "s_8fec8bbd741d8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fd9-4720-7802-a3ce-30726a7bfba5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

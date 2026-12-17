@@ -1,0 +1,61 @@
+src/emergency/interfaces/IEmergencySteward.sol
+  s_a7a3386c5fd27e::t_6c5b15893ae314 17-18,22-25
+  s_68cca5edf3fd15::t_fbdcbffc957344 30-31,35-39,51-52,57-61
+src/libraries/BulkLeversMap.sol
+  s_a7a3386c5fd27e::t_6c5b15893ae314 17-18,48-52
+  s_a7a3386c5fd27e::t_9af00a62e66d9a 53-54
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_68cca5edf3fd15::t_fbdcbffc957344 549-551
+  s_a7a3386c5fd27e::t_6c5b15893ae314 531-533
+  s_58b9c57c8cd7a9::t_f98cfe581eee73 571-574
+tests/contracts/emergency/EmergencySteward.t.sol
+  s_a7a3386c5fd27e::t_a4625282cc247e 235-237
+  s_68cca5edf3fd15::t_4aa02612384a1b 610-616,624,629-636,642,645,647,732,745-746,748,755-764,767,769,771,773,792-801,806,809-820,833-856,977,986,992-999,1005,1009,1011,1021-1035,1291,1295,1297,1499
+  s_58b9c57c8cd7a9::t_e9f79ca03ea619 423,1076,1252,1254-1266,1268,1271-1275
+  s_58b9c57c8cd7a9::t_2c24375e046b21 391,402-422
+  s_a7a3386c5fd27e::t_6c5b15893ae314 238-277,1036-1075
+  s_58b9c57c8cd7a9::t_b0b5d82b7e3c41 440
+  s_58b9c57c8cd7a9::t_362e7052ef9d20 1413-1415,1417-1419,1422-1429
+  s_58b9c57c8cd7a9::t_53b3a237b0bd9c 1453
+  s_58b9c57c8cd7a9::t_9433745084176e 1222,1224,1227-1233
+  s_58b9c57c8cd7a9::t_e920b16848c5f9 424
+  s_58b9c57c8cd7a9::t_a8aab4ff832b26 1077
+  s_58b9c57c8cd7a9::t_58af1bb28dc51a 1234
+  s_58b9c57c8cd7a9::t_29ee131b4697f8 1430
+src/spoke/SpokeConfigurator.sol
+  s_68cca5edf3fd15::t_b577a2e76b81a0 687-688,691-695,748-749,753-757
+  s_58b9c57c8cd7a9::t_337506cfdf4548 536-544
+  s_a7a3386c5fd27e::t_6c5b15893ae314 620-627,678,700,821-822,825-826,829-844,846
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b20a234072a872b5fd38253f4883efdaec4e1bdb",
+  "prompts": {},
+  "sessions": {
+    "s_58b9c57c8cd7a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e686179f-20cb-4eb9-b66b-90f29fb34f05",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_68cca5edf3fd15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff8ace39-139b-49b3-9fdb-7a7a57cb1319",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_a7a3386c5fd27e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "59a72d88-67bf-4477-84a6-7120048cdd97",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+src/deployments/utils/libraries/Roles.sol
+  s_68cca5edf3fd15::t_7bd10bfd71d6fb 213,215-225
+src/deployments/README.md
+  s_68cca5edf3fd15::t_7bd10bfd71d6fb 164-166
+src/emergency/interfaces/IEmergencySteward.sol
+  s_68cca5edf3fd15::t_7bd10bfd71d6fb 16-24,40
+tests/deployments/procedures/deploy/roles/AaveV4EmergencyStewardRolesProcedure.t.sol
+  s_68cca5edf3fd15::t_9cc543881953a4 94,96-106
+tests/contracts/emergency/EmergencySteward.t.sol
+  s_68cca5edf3fd15::t_9cc543881953a4 35-36,435-473,480-486,491-569
+  s_fb22d8d4f60cc9::t_2b6fc39b687d54 474-479,487-490
+  s_68cca5edf3fd15::t_fe81b50a71d199 570
+src/emergency/EmergencySteward.sol
+  s_68cca5edf3fd15::t_7bd10bfd71d6fb 43-61
+  s_68cca5edf3fd15::t_9cfe5b3d79f59c 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "36856192136a8e12aa03e3dc5076c7e755efc759",
+  "prompts": {},
+  "sessions": {
+    "s_68cca5edf3fd15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff8ace39-139b-49b3-9fdb-7a7a57cb1319",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    },
+    "s_fb22d8d4f60cc9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "318375c8-02d3-45bc-905a-8ff6a3b28aa3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
