@@ -1,0 +1,93 @@
+{
+  "securityCouncil": "0x187AAE17d4931310B3fc75743e7F16Bdc9eD77e9",
+  "securityCouncilExecutor": "0x74516924b6385F7F2290c5d8edd809aFeAe88429",
+  "aclManager": "0xeD1706A278980ea6d12c2415cA2Fd538351a80F7",
+  "poolAddressesProvider": "0x1847569b129f6f494E9Af445128601B084150834",
+  "configEngine": {
+    "salt": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "contracts": [
+      {
+        "name": "TokenizationSpokeDeployer",
+        "artifact": "src/config-engine/libraries/TokenizationSpokeDeployer.sol:TokenizationSpokeDeployer",
+        "address": "0xa5bAe1756fd1b621351263B50Ab8008Aed87b7F8",
+        "codeHash": "0x4eaedc4c3594ae3d97ca83b0b6eb68753bc70b1efb621a5841d97f5ed59f54bb"
+      },
+      {
+        "name": "HubEngine",
+        "artifact": "src/config-engine/libraries/HubEngine.sol:HubEngine",
+        "address": "0x0Ef779E001e051213a9F1588e7Dc718107B5a473",
+        "codeHash": "0x6a1ab74812e492239457b7cc851f99eeafb5d887d272a9ffb523acb45ce4faa2"
+      },
+      {
+        "name": "SpokeEngine",
+        "artifact": "src/config-engine/libraries/SpokeEngine.sol:SpokeEngine",
+        "address": "0x9b11C37b8c8B7f4E74ccfA0EaE48681d773D4361",
+        "codeHash": "0xb86ebb2e33a7d7a36d1754df334cf8f7b7459930301d3d7b31293fb57b11c40f"
+      },
+      {
+        "name": "AccessManagerEngine",
+        "artifact": "src/config-engine/libraries/AccessManagerEngine.sol:AccessManagerEngine",
+        "address": "0x92a70cf5ca317952faF5668bAe525375acAf929e",
+        "codeHash": "0xe5f098ae12d5f3c864f6d3372d9f2b855d3560793313735eb16396ea1b05e1de"
+      },
+      {
+        "name": "PositionManagerEngine",
+        "artifact": "src/config-engine/libraries/PositionManagerEngine.sol:PositionManagerEngine",
+        "address": "0x4Be21eBEe6eFC3e9d81F52f04023A9E40b2A01a6",
+        "codeHash": "0x77e87795618c1bd87341cda55e2705e9d892cd44ca37c12b47354d5692cb890d"
+      },
+      {
+        "name": "AaveV4ConfigEngine",
+        "artifact": "src/config-engine/AaveV4ConfigEngine.sol:AaveV4ConfigEngine",
+        "address": "0x17a200Af33bb06511b1F89709659E1807BD13957",
+        "codeHash": "0x486550d8540a6b9bbeae23ac3283181b4d82b300846ed32085427ef78b80163c"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "symbol": "cbBTC",
+      "underlying": "0x20C000000000000000000000c412Ec89D0c08be5",
+      "decimals": 6,
+      "priceSource": "0x09025C12E6aA648a209f68B82839b786fbAea2d1",
+      "fixedPrice": 0,
+      "liquidityFee": 0,
+      "optimalUsageRatio": 9900,
+      "baseDrawnRate": 0,
+      "rateGrowthBeforeOptimal": 0,
+      "rateGrowthAfterOptimal": 0,
+      "addCap": 250,
+      "drawCap": 0,
+      "riskPremiumThreshold": 0,
+      "collateralFactor": 7800,
+      "maxLiquidationBonus": 10777,
+      "liquidationFee": 1000,
+      "borrowable": false,
+      "receiveSharesEnabled": true,
+      "tokenize": false,
+      "tokenizationAddCap": 0
+    },
+    {
+      "symbol": "OUSD",
+      "underlying": "0x20c0000000000000000000006a37DA5C996874BE",
+      "decimals": 6,
+      "priceSource": "0xCcE4d712CA51098e89F26f79F114132942DE9134",
+      "fixedPrice": 100000000,
+      "liquidityFee": 1000,
+      "optimalUsageRatio": 9000,
+      "baseDrawnRate": 0,
+      "rateGrowthBeforeOptimal": 450,
+      "rateGrowthAfterOptimal": 2000,
+      "addCap": 25000000,
+      "drawCap": 22500000,
+      "riskPremiumThreshold": 110000,
+      "collateralFactor": 0,
+      "maxLiquidationBonus": 10000,
+      "liquidationFee": 0,
+      "borrowable": true,
+      "receiveSharesEnabled": true,
+      "tokenize": true,
+      "tokenizationAddCap": 2500000
+    }
+  ]
+}
