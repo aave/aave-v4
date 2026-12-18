@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "chainId": "4217",
+  "createdAt": 1797465600000,
+  "meta": {
+    "name": "Tempo: Aave V4 setup",
+    "description": "setACLManager on the PoolAddressesProvider, ACL RISK_ADMIN to the Security Council, ACL DEFAULT_ADMIN to its executor, and acceptOwnership() on the TreasurySpoke, the SignatureGateway and the three position managers. The market stays halted.",
+    "txBuilderVersion": "1.18.0",
+    "createdFromSafeAddress": "0x187AAE17d4931310B3fc75743e7F16Bdc9eD77e9",
+    "createdFromOwnerAddress": "",
+    "checksum": ""
+  },
+  "transactions": [
+    {
+      "to": "0x1847569b129f6f494E9Af445128601B084150834",
+      "value": "0",
+      "data": "0xed301ca9000000000000000000000000ed1706a278980ea6d12c2415ca2fd538351a80f7",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0xeD1706A278980ea6d12c2415cA2Fd538351a80F7",
+      "value": "0",
+      "data": "0x5b9a94e4000000000000000000000000187aae17d4931310b3fc75743e7f16bdc9ed77e9",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0xeD1706A278980ea6d12c2415cA2Fd538351a80F7",
+      "value": "0",
+      "data": "0x2f2ff15d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000074516924b6385f7f2290c5d8edd809afeae88429",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0xC80fdca153c7f09f4599a584847299BADc29859F",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0xAFF381A71495dF64bFa64E4043E2e2c9C85EC4C4",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x8Cfa9d40A4C9CfdfF65ae3778B042594b1cbCDD0",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x5fD307C0B29cf3AF8d5173Ab6f30E5a67aF1ffCB",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x68e27377d6C09DE95C8334Fd447357a5685A9304",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    }
+  ]
+}

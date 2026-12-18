@@ -1,0 +1,18 @@
+{
+  "deployer": "0x26D595DdDbAd81Bf976eF6f24686a12A800b141F",
+  "proxyAdminOwner": "0x26D595DdDbAd81Bf976eF6f24686a12A800b141F",
+  "treasurySpokeOwner": "0x26D595DdDbAd81Bf976eF6f24686a12A800b141F",
+  "gatewayOwner": "0x26D595DdDbAd81Bf976eF6f24686a12A800b141F",
+  "positionManagerOwner": "0x26D595DdDbAd81Bf976eF6f24686a12A800b141F",
+  "nativeWrapper": "0x0000000000000000000000000000000000000000",
+  "deployNativeTokenGateway": false,
+  "deploySignatureGateway": true,
+  "deployPositionManagers": true,
+  "grantRoles": false,
+  "hubLabels": ["core"],
+  "spokeLabels": ["main"],
+  "spokeMaxReservesLimits": [],
+  "salt": "0x2e6096bbc6e0a6aff8eb0692aa3be15b8de3cab80ad77add0ddded66d36f3f25",
+  "liquidationLogic": "0x818E84198224535FAeaEc1b583d3Ff6b812A5AF3",
+  "liquidationLogicCodeHash": "0x48b67534611a119431dd2cd2060671a571cd7e466645d506aef33bb90c9dd75b"
+}
