@@ -43,7 +43,8 @@ The four groups, and the virtual functions in each, are listed below.
 | `spokeLiquidationConfigUpdates()`      | `LiquidationConfigUpdate`      | Update liquidation config                                                              |
 | `spokeDynamicReserveConfigAdditions()` | `DynamicReserveConfigAddition` | Add a dynamic reserve config                                                           |
 | `spokeDynamicReserveConfigUpdates()`   | `DynamicReserveConfigUpdate`   | Update a dynamic reserve config                                                        |
-| `spokePositionManagerUpdates()`        | `PositionManagerUpdate`        | Activate/deactivate a PositionManager on a Spoke                                       |
+| `spokePositionManagerUpdates()`        | `PositionManagerUpdate`        | Activate/deactivate and set as mandatory a PositionManager on a Spoke                  |
+| `spokeGateUpdates()`                   | `GateUpdate`                   | Set or remove the gate of a Spoke                                                      |
 
 A `DynamicReserveConfigAddition` always states the full config. The engine has no counterpart to the SpokeConfigurator helpers `addCollateralFactor`, `addMaxLiquidationBonus` and `addLiquidationFee`, which copy the latest config, change one field and add the result under a new key. To change fields of an existing key in place, use `DynamicReserveConfigUpdate`.
 
@@ -101,6 +102,7 @@ When `execute()` is called, actions run in the following fixed order:
    4. Dynamic reserve config additions
    5. Dynamic reserve config updates
    6. Position manager updates
+   7. Gate updates
 5. **PositionManager actions** (in order):
    1. Spoke PositionManager Role renouncements
    2. Spoke registrations

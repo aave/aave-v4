@@ -32,6 +32,7 @@ contract AaveV4PayloadWrapper is AaveV4Payload {
   IAaveV4ConfigEngine.DynamicReserveConfigAddition[] private _spokeDynamicReserveConfigAdditions;
   IAaveV4ConfigEngine.DynamicReserveConfigUpdate[] private _spokeDynamicReserveConfigUpdates;
   IAaveV4ConfigEngine.PositionManagerUpdate[] private _spokePositionManagerUpdates;
+  IAaveV4ConfigEngine.GateUpdate[] private _spokeGateUpdates;
 
   // Position manager action storage
   IAaveV4ConfigEngine.SpokeRegistration[] private _positionManagerSpokeRegistrations;
@@ -169,6 +170,13 @@ contract AaveV4PayloadWrapper is AaveV4Payload {
     delete _spokePositionManagerUpdates;
     for (uint256 i = 0; i < items.length; i++) {
       _spokePositionManagerUpdates.push(items[i]);
+    }
+  }
+
+  function setSpokeGateUpdates(IAaveV4ConfigEngine.GateUpdate[] memory items) external {
+    delete _spokeGateUpdates;
+    for (uint256 i = 0; i < items.length; i++) {
+      _spokeGateUpdates.push(items[i]);
     }
   }
 
@@ -355,6 +363,15 @@ contract AaveV4PayloadWrapper is AaveV4Payload {
     returns (IAaveV4ConfigEngine.PositionManagerUpdate[] memory)
   {
     return _spokePositionManagerUpdates;
+  }
+
+  function spokeGateUpdates()
+    public
+    view
+    override
+    returns (IAaveV4ConfigEngine.GateUpdate[] memory)
+  {
+    return _spokeGateUpdates;
   }
 
   function accessManagerRoleMemberships()

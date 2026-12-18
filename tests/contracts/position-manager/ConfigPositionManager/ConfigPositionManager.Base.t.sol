@@ -18,7 +18,7 @@ contract ConfigPositionManagerBaseTest is Base, ConfigPositionManagerHelpers {
     emptyPermissions = ConfigPermissions.wrap(0);
 
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(positionManager), true);
+    spoke1.updatePositionManager(address(positionManager), true, false);
 
     vm.prank(alice);
     spoke1.setUserPositionManager(address(positionManager), true);

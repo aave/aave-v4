@@ -106,7 +106,8 @@ contract PositionManagerEngineTest is BaseConfigEngineTest {
           spokeConfigurator: spokeConfigurator,
           spoke: address(spoke1()),
           positionManager: address(positionManager),
-          active: true
+          active: true,
+          mandatory: false
         })
       )
     );
@@ -189,7 +190,8 @@ contract PositionManagerEngineTest is BaseConfigEngineTest {
           spokeConfigurator: spokeConfigurator,
           spoke: address(spoke1()),
           positionManager: address(positionManager),
-          active: true
+          active: true,
+          mandatory: false
         })
       )
     );

@@ -13,7 +13,7 @@ contract NativeTokenGatewayTest is Base {
     nativeTokenGateway = new NativeTokenGateway(address(tokenList.weth), address(ADMIN));
 
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(nativeTokenGateway), true);
+    spoke1.updatePositionManager(address(nativeTokenGateway), true, false);
 
     vm.prank(address(ADMIN));
     nativeTokenGateway.registerSpoke(address(spoke1), true);

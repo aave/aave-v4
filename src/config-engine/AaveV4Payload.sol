@@ -195,6 +195,17 @@ abstract contract AaveV4Payload {
     return new IAaveV4ConfigEngine.PositionManagerUpdate[](0);
   }
 
+  /// @notice Returns the Spoke gate updates to execute. Override to provide updates.
+  /// @return An array of GateUpdate structs (empty by default).
+  function spokeGateUpdates()
+    public
+    view
+    virtual
+    returns (IAaveV4ConfigEngine.GateUpdate[] memory)
+  {
+    return new IAaveV4ConfigEngine.GateUpdate[](0);
+  }
+
   /// @notice Returns the access manager role memberships to execute. Override to provide memberships.
   /// @return An array of RoleMembership structs (empty by default).
   function accessManagerRoleMemberships()
@@ -369,6 +380,13 @@ abstract contract AaveV4Payload {
     if (pmUpdates.length > 0) {
       _delegateCallEngine(
         abi.encodeCall(IAaveV4ConfigEngine.executeSpokePositionManagerUpdates, (pmUpdates))
+      );
+    }
+
+    IAaveV4ConfigEngine.GateUpdate[] memory gateUpdates = spokeGateUpdates();
+    if (gateUpdates.length > 0) {
+      _delegateCallEngine(
+        abi.encodeCall(IAaveV4ConfigEngine.executeSpokeGateUpdates, (gateUpdates))
       );
     }
   }

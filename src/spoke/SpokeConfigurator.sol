@@ -283,9 +283,15 @@ contract SpokeConfigurator is AccessManaged, ISpokeConfigurator {
   function updatePositionManager(
     address spoke,
     address positionManager,
-    bool active
+    bool active,
+    bool mandatory
   ) external restricted {
-    ISpoke(spoke).updatePositionManager(positionManager, active);
+    ISpoke(spoke).updatePositionManager(positionManager, active, mandatory);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function updateGate(address spoke, address gate) external restricted {
+    ISpoke(spoke).updateGate(gate);
   }
 
   /// @dev Returns the last dynamic config key of the reserve for the specified Spoke.

@@ -100,6 +100,10 @@ contract AaveV4PayloadEmptyReturnsTest is BaseConfigEngineTest {
     assertEq(minimal.spokePositionManagerUpdates().length, 0);
   }
 
+  function test_spokeGateUpdates_returnsEmpty() public view {
+    assertEq(minimal.spokeGateUpdates().length, 0);
+  }
+
   function test_accessManagerRoleMemberships_returnsEmpty() public view {
     assertEq(minimal.accessManagerRoleMemberships().length, 0);
   }

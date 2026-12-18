@@ -8,7 +8,7 @@ contract SignatureGateway_InsufficientAllowance_Test is SignatureGatewayBaseTest
     super.setUp();
 
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(gateway), true);
+    spoke1.updatePositionManager(address(gateway), true, false);
     vm.prank(alice);
     spoke1.setUserPositionManager(address(gateway), true);
 

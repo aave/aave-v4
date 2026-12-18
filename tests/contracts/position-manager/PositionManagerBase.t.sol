@@ -14,8 +14,8 @@ contract PositionManagerBaseTest is Base {
     positionManager2 = new PositionManagerNoMulticall(address(ADMIN));
 
     vm.startPrank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(positionManager), true);
-    spoke1.updatePositionManager(address(positionManager2), true);
+    spoke1.updatePositionManager(address(positionManager), true, false);
+    spoke1.updatePositionManager(address(positionManager2), true, false);
     vm.stopPrank();
   }
 
