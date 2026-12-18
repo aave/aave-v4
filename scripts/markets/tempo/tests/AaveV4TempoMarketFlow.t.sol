@@ -206,7 +206,8 @@ abstract contract AaveV4TempoMarketFlowBase is AaveV4TempoPhasedDeployBase {
     assertEq(count, 8, 'safe round 1 call count');
   }
 
-  /// @dev What the activation payload does, run by the Security Council Executor.
+  /// @dev What the activation payload does, run by the Security Council Executor. It leaves the OUSD
+  ///      TokenizationSpoke halted.
   function _activate() internal returns (address riskSteward) {
     riskSteward = address(new RiskStewardMock(SECURITY_COUNCIL_EXECUTOR));
 
@@ -216,15 +217,28 @@ abstract contract AaveV4TempoMarketFlowBase is AaveV4TempoPhasedDeployBase {
     IACLManager(ACL_MANAGER).addRiskAdmin(riskSteward);
     for (uint256 assetId; assetId < IHub(HUB).getAssetCount(); ++assetId) {
       for (uint256 i; i < IHub(HUB).getSpokeCount(assetId); ++i) {
+        address spoke = IHub(HUB).getSpokeAddress(assetId, i);
+        if (spoke == OUSD_TOKENIZATION_SPOKE) continue;
         IHubConfigurator(HUB_CONFIGURATOR).updateSpokeHalted({
           hub: HUB,
           assetId: assetId,
-          spoke: IHub(HUB).getSpokeAddress(assetId, i),
+          spoke: spoke,
           halted: false
         });
       }
     }
     vm.stopPrank();
+  }
+
+  /// @dev The later step that opens the OUSD TokenizationSpoke, run by the Security Council Executor.
+  function _enableTokenizationSpoke() internal {
+    vm.prank(SECURITY_COUNCIL_EXECUTOR);
+    IHubConfigurator(HUB_CONFIGURATOR).updateSpokeHalted({
+      hub: HUB,
+      assetId: OUSD_ID,
+      spoke: OUSD_TOKENIZATION_SPOKE,
+      halted: false
+    });
   }
 
   function _transactionPath(uint256 index) internal pure returns (string memory) {
@@ -761,8 +775,9 @@ contract AaveV4TempoMarketFlowTest is AaveV4TempoMarketFlowBase {
     _assertCall(calls[7], CONFIG_POSITION_MANAGER, acceptOwnership);
   }
 
-  /// @dev Supply, borrow, repay, withdraw and a liquidation on the Spoke, then a deposit and a withdrawal on
-  ///      the TokenizationSpoke, once the Security Council has activated the market.
+  /// @dev Supply, borrow, repay, withdraw and a liquidation on the Spoke once the Security Council has
+  ///      activated the market, then a deposit and a withdrawal on the TokenizationSpoke once its Executor
+  ///      has unhalted it.
   function test_activatedMarket_fullCycle() public {
     Flow memory flow = _newFlow('cycle');
     _steps(flow, RELINQUISH);
@@ -843,6 +858,14 @@ contract AaveV4TempoMarketFlowTest is AaveV4TempoMarketFlowBase {
     _fund({token: OUSD, holder: OUSD_HOLDER, to: carol, amount: 100e6});
     vm.startPrank(carol);
     IERC20(OUSD).approve(OUSD_TOKENIZATION_SPOKE, 100e6);
+    vm.expectRevert(IHub.SpokeHalted.selector);
+    ITokenizationSpoke(OUSD_TOKENIZATION_SPOKE).deposit(100e6, carol);
+    vm.stopPrank();
+
+    _enableTokenizationSpoke();
+    assertFalse(IHub(HUB).getSpokeConfig(OUSD_ID, OUSD_TOKENIZATION_SPOKE).halted, 'enabled');
+
+    vm.startPrank(carol);
     uint256 shares = ITokenizationSpoke(OUSD_TOKENIZATION_SPOKE).deposit(100e6, carol);
     assertEq(ITokenizationSpoke(OUSD_TOKENIZATION_SPOKE).balanceOf(carol), shares, 'carol shares');
     ITokenizationSpoke(OUSD_TOKENIZATION_SPOKE).withdraw({
@@ -1112,7 +1135,8 @@ contract AaveV4TempoMarketFlowTest is AaveV4TempoMarketFlowBase {
     }
   }
 
-  /// @dev The "Parameters" tables of the spec, percentages in the units the contracts store.
+  /// @dev The "Parameters" tables of the spec, percentages in the units the contracts store. `halted` is the
+  ///      flag of every pair but the OUSD TokenizationSpoke one, which the activation leaves halted.
   function _assertParameters(bool halted) internal view {
     ISpoke.LiquidationConfig memory liquidationConfig = ISpoke(SPOKE).getLiquidationConfig();
     assertEq(liquidationConfig.targetHealthFactor, 1.24e18, 'target health factor');
@@ -1183,7 +1207,7 @@ contract AaveV4TempoMarketFlowTest is AaveV4TempoMarketFlowBase {
       assetId: OUSD_ID,
       spoke: OUSD_TOKENIZATION_SPOKE,
       caps: SpokeCaps({addCap: 2_500_000, drawCap: 0, riskPremiumThreshold: 0}),
-      halted: halted
+      halted: true
     });
     _assertSpoke({
       assetId: OUSD_ID,

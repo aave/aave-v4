@@ -802,7 +802,8 @@ library AaveV4TempoVerification {
         drawCap: AaveV4TempoParameters.TOKENIZATION_DRAW_CAP,
         riskPremiumThreshold: AaveV4TempoParameters.TOKENIZATION_RISK_PREMIUM_THRESHOLD,
         active: true,
-        halted: stage < Stage.Activated
+        // the activation leaves it halted as a precaution, the Security Council enables it later
+        halted: true
       })
     });
   }
