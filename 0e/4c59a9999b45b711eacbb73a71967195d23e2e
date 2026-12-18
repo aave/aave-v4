@@ -1,0 +1,21 @@
+scripts/markets/tempo/libraries/AaveV4TempoVerification.sol
+  s_01e2846b334792::t_b8d63e5ce50026 805-806
+scripts/markets/tempo/tests/AaveV4TempoMarketFlow.t.sol
+  s_01e2846b334792::t_b8d63e5ce50026 209-210,220-221,225,233-243,778-780,861-868,1138-1139,1210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e4c59a9999b45b711eacbb73a71967195d23e2e",
+  "prompts": {},
+  "sessions": {
+    "s_01e2846b334792": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edb07ebc-7716-4352-8aff-e47cf1f1d53d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "DhairyaSethi <55102840+DhairyaSethi@users.noreply.github.com>"
+    }
+  }
+}
