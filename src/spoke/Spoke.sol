@@ -946,7 +946,7 @@ abstract contract Spoke is
   function _gateCheck(address caller, bytes calldata data) internal view {
     address gate = _gate;
     if (gate != address(0)) {
-      IGate(gate).gateCheck({caller: caller, data: data});
+      IGate(gate).gateCheck({spoke: address(this), caller: caller, data: data});
     }
   }
 

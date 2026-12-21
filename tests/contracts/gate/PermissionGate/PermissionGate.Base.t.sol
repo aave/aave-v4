@@ -76,7 +76,7 @@ contract PermissionGateBaseTest is Base {
 
   function _authorize(address positionManager) internal {
     vm.prank(ADMIN);
-    gate.setAuthorizedPositionManager(positionManager, true);
+    gate.setAuthorizedPositionManager(address(spoke1), positionManager, true);
   }
 
   /// @dev Returns whether `action` is only checked on the caller.

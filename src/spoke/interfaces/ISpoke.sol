@@ -105,7 +105,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Position manager configuration data.
   /// @dev approval The mapping of position manager user approvals.
   /// @dev active True if the position manager is active.
-  /// @dev mandatory True if the position manager is approved by all users, regardless of their approval.
+  /// @dev mandatory True if the position manager is treated as approved by every user, whatever their own approval.
   struct PositionManagerConfig {
     mapping(address user => bool) approval;
     bool active;
@@ -482,14 +482,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @dev While active and mandatory, positionManager is approved by all users, who cannot revoke it.
   /// @param positionManager The address of the position manager.
   /// @param active True if positionManager is to be set as active.
-  /// @param mandatory True if positionManager is to be approved by all users, regardless of their approval.
+  /// @param mandatory True if positionManager is to be treated as approved by every user, whatever their own approval.
   function updatePositionManager(address positionManager, bool active, bool mandatory) external;
 
   /// @notice Allows an approved caller (admin) to set the gate of the Spoke.
-  /// @dev While set, the caller and calldata of every `supply`, `withdraw`, `borrow`, `repay`, `liquidationCall`,
-  /// `setUsingAsCollateral`, `updateUserRiskPremium`, `updateUserDynamicConfig`, `setUserPositionManager`,
-  /// `setUserPositionManagersWithSig`, `renouncePositionManagerRole` and `permitReserve` call are forwarded to
-  /// the gate, which reverts to reject the call.
+  /// @dev While set, the caller and calldata of every user-facing action are forwarded to the gate, which reverts
+  /// to reject the call.
   /// @dev The zero address removes the gate.
   /// @param gate The address of the gate.
   function updateGate(address gate) external;

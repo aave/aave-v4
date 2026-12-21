@@ -19,10 +19,15 @@ interface IPermissionGate is ISpokeGate {
   /// @param approved True if the account is approved for permissioned actions.
   event SetApprovedAccount(address indexed account, bool approved);
 
-  /// @notice Emitted when the authorization status of a position manager is updated.
+  /// @notice Emitted when the authorization status of a position manager on a Spoke is updated.
+  /// @param spoke The address of the Spoke.
   /// @param positionManager The address of the position manager.
-  /// @param authorized True if the position manager can act on behalf of accounts that are not approved.
-  event SetAuthorizedPositionManager(address indexed positionManager, bool authorized);
+  /// @param authorized True if the position manager can act on behalf of accounts that are not approved on `spoke`.
+  event SetAuthorizedPositionManager(
+    address indexed spoke,
+    address indexed positionManager,
+    bool authorized
+  );
 
   /// @notice Thrown when the account is not approved to perform a permissioned action.
   /// @param account The address of the account.
@@ -38,11 +43,17 @@ interface IPermissionGate is ISpokeGate {
   /// @param approved True to approve the account, false to revoke approval.
   function setApprovedAccount(address account, bool approved) external;
 
-  /// @notice Sets the authorization status of a position manager to act on behalf of accounts that are not approved.
+  /// @notice Sets the authorization status of a position manager to act on behalf of accounts that are not approved,
+  /// on a Spoke.
   /// @dev The position manager must also be an approved account to perform permissioned actions.
+  /// @param spoke The address of the Spoke.
   /// @param positionManager The address of the position manager.
   /// @param authorized True to authorize the position manager, false to revoke authorization.
-  function setAuthorizedPositionManager(address positionManager, bool authorized) external;
+  function setAuthorizedPositionManager(
+    address spoke,
+    address positionManager,
+    bool authorized
+  ) external;
 
   /// @notice Returns whether the action is permissioned.
   /// @param action The action.
@@ -54,8 +65,12 @@ interface IPermissionGate is ISpokeGate {
   /// @return True if the account is approved.
   function isApprovedAccount(address account) external view returns (bool);
 
-  /// @notice Returns whether the position manager can act on behalf of accounts that are not approved.
+  /// @notice Returns whether the position manager can act on behalf of accounts that are not approved, on a Spoke.
+  /// @param spoke The address of the Spoke.
   /// @param positionManager The address of the position manager.
-  /// @return True if the position manager is authorized.
-  function isAuthorizedPositionManager(address positionManager) external view returns (bool);
+  /// @return True if the position manager is authorized on `spoke`.
+  function isAuthorizedPositionManager(
+    address spoke,
+    address positionManager
+  ) external view returns (bool);
 }

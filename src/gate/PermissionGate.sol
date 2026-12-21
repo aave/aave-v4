@@ -14,8 +14,8 @@ import {BaseSpokeGate} from 'src/gate/BaseSpokeGate.sol';
 /// @dev Contract must be set as the gate of a Spoke via `updateGate`, and may serve several Spokes.
 /// @dev Position managers acting on behalf of users are seen as the caller, hence they must be approved themselves
 /// for permissioned actions, and approving one means trusting its own access control.
-/// @dev An approved position manager that is also authorized by the owner can act on behalf of accounts that are
-/// not approved, such as accounts whose approval was revoked.
+/// @dev An approved position manager that is also authorized by the owner on a Spoke can act on behalf of accounts
+/// that are not approved on that Spoke, such as accounts whose approval was revoked.
 /// @dev `LiquidationCall` and `SetUserPositionManager` only check the caller: a user who is not approved remains
 /// liquidatable, and the position manager being set is only checked once it acts as a caller.
 /// @dev A `LiquidationCall` receiving shares supplies them to the caller, hence it is also permissioned when
@@ -33,8 +33,10 @@ contract PermissionGate is IPermissionGate, BaseSpokeGate, Ownable2StepUpgradeab
   /// @dev Map of accounts to their approval status for permissioned actions.
   mapping(address account => bool approved) internal _approvedAccounts;
 
-  /// @dev Map of position managers to their authorization status to act on behalf of accounts that are not approved.
-  mapping(address positionManager => bool authorized) internal _authorizedPositionManagers;
+  /// @dev Map of Spokes to position managers to their authorization status to act on behalf of accounts that are
+  /// not approved.
+  mapping(address spoke => mapping(address positionManager => bool authorized))
+    internal _authorizedPositionManagers;
 
   /// @dev Reserved storage space to allow for future layout updates.
   uint256[50] private __gap;
@@ -65,11 +67,12 @@ contract PermissionGate is IPermissionGate, BaseSpokeGate, Ownable2StepUpgradeab
 
   /// @inheritdoc IPermissionGate
   function setAuthorizedPositionManager(
+    address spoke,
     address positionManager,
     bool authorized
   ) external onlyOwner {
-    _authorizedPositionManagers[positionManager] = authorized;
-    emit SetAuthorizedPositionManager(positionManager, authorized);
+    _authorizedPositionManagers[spoke][positionManager] = authorized;
+    emit SetAuthorizedPositionManager(spoke, positionManager, authorized);
   }
 
   /// @inheritdoc IPermissionGate
@@ -83,12 +86,20 @@ contract PermissionGate is IPermissionGate, BaseSpokeGate, Ownable2StepUpgradeab
   }
 
   /// @inheritdoc IPermissionGate
-  function isAuthorizedPositionManager(address positionManager) external view returns (bool) {
-    return _authorizedPositionManagers[positionManager];
+  function isAuthorizedPositionManager(
+    address spoke,
+    address positionManager
+  ) external view returns (bool) {
+    return _authorizedPositionManagers[spoke][positionManager];
   }
 
   /// @dev Checks that `caller`, and the account the call acts on behalf of, are approved if `action` is permissioned.
-  function _checkAction(address caller, Action action, bytes calldata data) internal view override {
+  function _checkAction(
+    address spoke,
+    address caller,
+    Action action,
+    bytes calldata data
+  ) internal view override {
     bool permissioned = _permissionedActions.isPermissioned(action);
     if (!permissioned && action == Action.LiquidationCall) {
       (, , , , bool receiveShares) = data.decodeLiquidationCall();
@@ -100,7 +111,9 @@ contract PermissionGate is IPermissionGate, BaseSpokeGate, Ownable2StepUpgradeab
     require(_approvedAccounts[caller], AccountNotApproved(caller));
     address onBehalfOf = data.decodeOnBehalfOf({action: action, caller: caller});
     require(
-      onBehalfOf == caller || _approvedAccounts[onBehalfOf] || _authorizedPositionManagers[caller],
+      onBehalfOf == caller ||
+        _approvedAccounts[onBehalfOf] ||
+        _authorizedPositionManagers[spoke][caller],
       AccountNotApproved(onBehalfOf)
     );
   }

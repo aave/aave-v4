@@ -351,6 +351,28 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     assertEq(tokenList.usdx.balanceOf(positionManager), balance + 1e6);
   }
 
+  function test_withdraw_authorizedPositionManager_otherSpoke_revertsWith_AccountNotApproved()
+    public
+  {
+    address positionManager = _setAuthorizedPositionManager();
+    _setPermissioned(ISpokeGate.Action.Withdraw);
+    _approve(positionManager);
+    vm.startPrank(SPOKE_ADMIN);
+    spoke2.updatePositionManager(positionManager, true, true);
+    spoke2.updateGate(address(gate));
+    vm.stopPrank();
+
+    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
+    vm.prank(positionManager);
+    spoke2.withdraw(_usdxReserveId(spoke2), 1e6, alice);
+
+    uint256 suppliedAssets = spoke1.getUserSuppliedAssets(usdxReserveId, alice);
+    vm.prank(positionManager);
+    spoke1.withdraw(usdxReserveId, 1e6, alice);
+
+    assertEq(spoke1.getUserSuppliedAssets(usdxReserveId, alice), suppliedAssets - 1e6);
+  }
+
   function test_withdraw_positionManagerDeactivated_revertsWith_Unauthorized() public {
     address positionManager = _setAuthorizedPositionManager();
     _setPermissioned(ISpokeGate.Action.Withdraw);
@@ -502,11 +524,15 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
       abi.encodeWithSelector(IGate.gateCheck.selector),
       uint64(calls.length)
     );
-    vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector, alice), 0);
+    vm.expectCall(
+      address(gate),
+      abi.encodeWithSelector(IGate.gateCheck.selector, address(spoke1), alice),
+      0
+    );
     for (uint256 i; i < calls.length; ++i) {
       vm.expectCall(
         address(gate),
-        abi.encodeCall(IGate.gateCheck, (POSITION_MANAGER, calls[i])),
+        abi.encodeCall(IGate.gateCheck, (address(spoke1), POSITION_MANAGER, calls[i])),
         1
       );
     }
@@ -531,10 +557,22 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     uint256 totalDebt = spoke1.getUserTotalDebt(daiReserveId, alice);
 
     vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector), 4);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, calls[0])), 0);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, calls[1])), 1);
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, calls[0])),
+      0
+    );
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, calls[1])),
+      1
+    );
     for (uint256 i; i < innerCalls.length; ++i) {
-      vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, innerCalls[i])), 1);
+      vm.expectCall(
+        address(gate),
+        abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, innerCalls[i])),
+        1
+      );
     }
     vm.prank(alice);
     spoke1.multicall(calls);
@@ -548,12 +586,18 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
 
     vm.expectCall(
       address(gate),
-      abi.encodeCall(IGate.gateCheck, (alice, abi.encodeCall(IMulticall.multicall, (calls)))),
+      abi.encodeCall(
+        IGate.gateCheck,
+        (address(spoke1), alice, abi.encodeCall(IMulticall.multicall, (calls)))
+      ),
       0
     );
     vm.expectCall(
       address(gate),
-      abi.encodeCall(IGate.gateCheck, (alice, abi.encodeCall(IMulticall.multicall, (nestedCalls)))),
+      abi.encodeCall(
+        IGate.gateCheck,
+        (address(spoke1), alice, abi.encodeCall(IMulticall.multicall, (nestedCalls)))
+      ),
       0
     );
     vm.startPrank(alice);

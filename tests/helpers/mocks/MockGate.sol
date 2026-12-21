@@ -17,11 +17,11 @@ contract MockGate is IGate {
     rejectedSelector = selector;
   }
 
-  function gateCheck(address caller, bytes calldata data) external view {
-    require(isAllowed(caller, data), GateRejected());
+  function gateCheck(address spoke, address caller, bytes calldata data) external view {
+    require(isAllowed(spoke, caller, data), GateRejected());
   }
 
-  function isAllowed(address, bytes calldata data) public view returns (bool) {
+  function isAllowed(address, address, bytes calldata data) public view returns (bool) {
     return !rejectAll && bytes4(data) != rejectedSelector;
   }
 }

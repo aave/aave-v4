@@ -321,7 +321,11 @@ contract SpokeGateTest is Base {
 
     bytes memory data = abi.encodeCall(ISpoke.borrow, (daiReserveId, 1e18, alice));
     _expectGateCheck(POSITION_MANAGER, data);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, data)), 0);
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, data)),
+      0
+    );
     vm.prank(POSITION_MANAGER);
     spoke1.borrow(daiReserveId, 1e18, alice);
   }
@@ -379,11 +383,15 @@ contract SpokeGateTest is Base {
     );
     vm.expectCall(
       address(gate),
-      abi.encodeWithSelector(IGate.gateCheck.selector, address(spoke1)),
+      abi.encodeWithSelector(IGate.gateCheck.selector, address(spoke1), address(spoke1)),
       0
     );
     for (uint256 i; i < calls.length; ++i) {
-      vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, calls[i])), 1);
+      vm.expectCall(
+        address(gate),
+        abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, calls[i])),
+        1
+      );
     }
 
     vm.prank(alice);
@@ -397,7 +405,10 @@ contract SpokeGateTest is Base {
 
     vm.expectCall(
       address(gate),
-      abi.encodeCall(IGate.gateCheck, (alice, abi.encodeCall(IMulticall.multicall, (calls)))),
+      abi.encodeCall(
+        IGate.gateCheck,
+        (address(spoke1), alice, abi.encodeCall(IMulticall.multicall, (calls)))
+      ),
       0
     );
     vm.expectCall(
@@ -447,10 +458,26 @@ contract SpokeGateTest is Base {
     calls[3] = abi.encodeCall(ISpoke.updateUserRiskPremium, (alice));
 
     vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector), 2);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (SPOKE_ADMIN, calls[0])), 0);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (SPOKE_ADMIN, calls[1])), 1);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (SPOKE_ADMIN, calls[2])), 0);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (SPOKE_ADMIN, calls[3])), 1);
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), SPOKE_ADMIN, calls[0])),
+      0
+    );
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), SPOKE_ADMIN, calls[1])),
+      1
+    );
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), SPOKE_ADMIN, calls[2])),
+      0
+    );
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), SPOKE_ADMIN, calls[3])),
+      1
+    );
 
     vm.prank(SPOKE_ADMIN);
     spoke1.multicall(calls);
@@ -468,10 +495,26 @@ contract SpokeGateTest is Base {
     calls[1] = abi.encodeCall(ISpoke.updateUserRiskPremium, (alice));
 
     vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector), 3);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, innerCalls[0])), 1);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, innerCalls[1])), 1);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, calls[0])), 0);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (alice, calls[1])), 1);
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, innerCalls[0])),
+      1
+    );
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, innerCalls[1])),
+      1
+    );
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, calls[0])),
+      0
+    );
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), alice, calls[1])),
+      1
+    );
 
     vm.prank(alice);
     spoke1.multicall(calls);
@@ -491,11 +534,15 @@ contract SpokeGateTest is Base {
       abi.encodeWithSelector(IGate.gateCheck.selector),
       uint64(calls.length)
     );
-    vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector, alice), 0);
+    vm.expectCall(
+      address(gate),
+      abi.encodeWithSelector(IGate.gateCheck.selector, address(spoke1), alice),
+      0
+    );
     for (uint256 i; i < calls.length; ++i) {
       vm.expectCall(
         address(gate),
-        abi.encodeCall(IGate.gateCheck, (POSITION_MANAGER, calls[i])),
+        abi.encodeCall(IGate.gateCheck, (address(spoke1), POSITION_MANAGER, calls[i])),
         1
       );
     }
@@ -507,7 +554,11 @@ contract SpokeGateTest is Base {
   /// @dev Expects exactly one gate check, made with `caller` and `data`.
   function _expectGateCheck(address caller, bytes memory data) internal {
     vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector), 1);
-    vm.expectCall(address(gate), abi.encodeCall(IGate.gateCheck, (caller, data)), 1);
+    vm.expectCall(
+      address(gate),
+      abi.encodeCall(IGate.gateCheck, (address(spoke1), caller, data)),
+      1
+    );
   }
 
   /// @dev Returns an intent signed by alice approving `POSITION_MANAGER`.

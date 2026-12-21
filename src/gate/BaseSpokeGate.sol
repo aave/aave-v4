@@ -13,20 +13,29 @@ abstract contract BaseSpokeGate is ISpokeGate {
   using SpokeCalldataDecoder for bytes;
 
   /// @inheritdoc IGate
-  function gateCheck(address caller, bytes calldata data) external view virtual {
-    _checkAction({caller: caller, action: data.decodeAction(), data: data});
+  function gateCheck(address spoke, address caller, bytes calldata data) external view virtual {
+    _checkAction({spoke: spoke, caller: caller, action: data.decodeAction(), data: data});
   }
 
   /// @inheritdoc IGate
   /// @dev Returns false for any revert of `gateCheck`, including an unsupported selector.
-  function isAllowed(address caller, bytes calldata data) external view returns (bool) {
-    try this.gateCheck(caller, data) {
+  function isAllowed(
+    address spoke,
+    address caller,
+    bytes calldata data
+  ) external view returns (bool) {
+    try this.gateCheck(spoke, caller, data) {
       return true;
     } catch {
       return false;
     }
   }
 
-  /// @dev Must revert if `caller` is not allowed to perform `action` with the Spoke calldata `data`.
-  function _checkAction(address caller, Action action, bytes calldata data) internal view virtual;
+  /// @dev Must revert if `caller` is not allowed to perform `action` with the calldata `data` on `spoke`.
+  function _checkAction(
+    address spoke,
+    address caller,
+    Action action,
+    bytes calldata data
+  ) internal view virtual;
 }
