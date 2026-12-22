@@ -449,7 +449,7 @@ abstract contract Spoke is
   }
 
   /// @inheritdoc ISpoke
-  function setUserPositionManager(address positionManager, bool approve) external gateCheck {
+  function setUserPositionManager(address positionManager, bool approve) external {
     _setUserPositionManager({positionManager: positionManager, user: msg.sender, approve: approve});
   }
 
@@ -457,7 +457,7 @@ abstract contract Spoke is
   function setUserPositionManagersWithSig(
     SetUserPositionManagers calldata params,
     bytes calldata signature
-  ) external gateCheck {
+  ) external {
     _verifyAndConsumeIntent({
       signer: params.onBehalfOf,
       intentHash: params.hash(),
@@ -476,7 +476,7 @@ abstract contract Spoke is
   }
 
   /// @inheritdoc ISpoke
-  function renouncePositionManagerRole(address onBehalfOf) external gateCheck {
+  function renouncePositionManagerRole(address onBehalfOf) external {
     if (!_positionManager[msg.sender].approval[onBehalfOf]) {
       return;
     }

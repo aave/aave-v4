@@ -486,8 +486,8 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   function updatePositionManager(address positionManager, bool active, bool mandatory) external;
 
   /// @notice Allows an approved caller (admin) to set the gate of the Spoke.
-  /// @dev While set, the caller and calldata of every user-facing action are forwarded to the gate, which reverts
-  /// to reject the call.
+  /// @dev While set, the caller and calldata of every user-facing action, except position manager approval updates,
+  /// are forwarded to the gate, which reverts to reject the call.
   /// @dev The zero address removes the gate.
   /// @param gate The address of the gate.
   function updateGate(address gate) external;

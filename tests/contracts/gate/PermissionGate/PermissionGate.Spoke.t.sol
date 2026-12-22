@@ -206,74 +206,24 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     spoke1.updateUserDynamicConfig(alice);
   }
 
-  function test_setUserPositionManager_revertsWith_AccountNotApproved() public {
-    _setPermissioned(ISpokeGate.Action.SetUserPositionManager);
-    // the position manager being approved does not matter
-    _approve(POSITION_MANAGER);
-
-    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
-    vm.prank(alice);
-    spoke1.setUserPositionManager(POSITION_MANAGER, true);
-  }
-
-  function test_setUserPositionManager_approved_positionManagerNotApproved() public {
-    _setPermissioned(ISpokeGate.Action.SetUserPositionManager);
-    _approve(alice);
-
-    vm.prank(alice);
-    spoke1.setUserPositionManager(POSITION_MANAGER, true);
-
-    assertTrue(spoke1.isPositionManager(alice, POSITION_MANAGER));
-  }
-
-  function test_setUserPositionManagersWithSig_requiresBothApproved() public {
-    _setPermissioned(ISpokeGate.Action.SetUserPositionManagersWithSig);
+  function test_positionManagerApprovalUpdates_notGated() public {
+    _setAllPermissioned();
     (
       ISpoke.SetUserPositionManagers memory params,
       bytes memory signature
     ) = _signedSetUserPositionManagers();
 
-    _approve(alice);
-    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, bob));
-    vm.prank(bob);
-    spoke1.setUserPositionManagersWithSig(params, signature);
-
-    _setApproved(alice, false);
-    _approve(bob);
-    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
-    vm.prank(bob);
-    spoke1.setUserPositionManagersWithSig(params, signature);
-
-    _approve(alice);
-    vm.prank(bob);
-    spoke1.setUserPositionManagersWithSig(params, signature);
-
-    assertTrue(spoke1.isPositionManager(alice, POSITION_MANAGER));
-  }
-
-  function test_renouncePositionManagerRole_requiresBothApproved() public {
     vm.prank(alice);
     spoke1.setUserPositionManager(POSITION_MANAGER, true);
-    _setPermissioned(ISpokeGate.Action.RenouncePositionManagerRole);
+    assertTrue(spoke1.isPositionManager(alice, POSITION_MANAGER));
 
-    _approve(alice);
-    vm.expectRevert(
-      abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, POSITION_MANAGER)
-    );
     vm.prank(POSITION_MANAGER);
     spoke1.renouncePositionManagerRole(alice);
-
-    _setApproved(alice, false);
-    _approve(POSITION_MANAGER);
-    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, alice));
-    vm.prank(POSITION_MANAGER);
-    spoke1.renouncePositionManagerRole(alice);
-
-    _approve(alice);
-    vm.prank(POSITION_MANAGER);
-    spoke1.renouncePositionManagerRole(alice);
-
     assertFalse(spoke1.isPositionManager(alice, POSITION_MANAGER));
+
+    vm.prank(bob);
+    spoke1.setUserPositionManagersWithSig(params, signature);
+    assertTrue(spoke1.isPositionManager(alice, POSITION_MANAGER));
   }
 
   function test_permitReserve_requiresBothApproved() public {

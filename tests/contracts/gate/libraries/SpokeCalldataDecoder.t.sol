@@ -15,7 +15,7 @@ contract SpokeCalldataDecoderTest is Test {
   }
 
   function test_decodeAction_fuzz(bytes memory params) public view {
-    bytes4[12] memory selectors = _selectors();
+    bytes4[9] memory selectors = _selectors();
     for (uint256 i; i < selectors.length; ++i) {
       assertEq(
         uint8(w.decodeAction(abi.encodePacked(selectors[i], params))),
@@ -30,7 +30,7 @@ contract SpokeCalldataDecoderTest is Test {
     bytes4 selector,
     bytes memory params
   ) public {
-    bytes4[12] memory selectors = _selectors();
+    bytes4[9] memory selectors = _selectors();
     for (uint256 i; i < selectors.length; ++i) {
       vm.assume(selector != selectors[i]);
     }
@@ -80,10 +80,7 @@ contract SpokeCalldataDecoderTest is Test {
     uint256 count;
     for (uint8 i; i <= uint8(type(ISpokeGate.Action).max); ++i) {
       ISpokeGate.Action action = ISpokeGate.Action(i);
-      if (
-        action == ISpokeGate.Action.LiquidationCall ||
-        action == ISpokeGate.Action.SetUserPositionManager
-      ) {
+      if (action == ISpokeGate.Action.LiquidationCall) {
         continue;
       }
       assertEq(
@@ -92,7 +89,7 @@ contract SpokeCalldataDecoderTest is Test {
       );
       ++count;
     }
-    assertEq(count, 10);
+    assertEq(count, 8);
   }
 
   function test_decodeOnBehalfOf_liquidationCall_fuzz(
@@ -110,17 +107,6 @@ contract SpokeCalldataDecoderTest is Test {
     );
 
     assertEq(w.decodeOnBehalfOf(data, ISpokeGate.Action.LiquidationCall, caller), caller);
-  }
-
-  function test_decodeOnBehalfOf_setUserPositionManager_fuzz(
-    address caller,
-    address positionManager,
-    bool approve
-  ) public view {
-    vm.assume(caller != positionManager);
-    bytes memory data = abi.encodeCall(ISpoke.setUserPositionManager, (positionManager, approve));
-
-    assertEq(w.decodeOnBehalfOf(data, ISpokeGate.Action.SetUserPositionManager, caller), caller);
   }
 
   function test_decodeSupply_fuzz(
@@ -229,45 +215,6 @@ contract SpokeCalldataDecoderTest is Test {
     );
   }
 
-  function test_decodeSetUserPositionManager_fuzz(
-    address positionManager,
-    bool approve
-  ) public view {
-    (address decodedPositionManager, bool decodedApprove) = w.decodeSetUserPositionManager(
-      abi.encodeCall(ISpoke.setUserPositionManager, (positionManager, approve))
-    );
-    assertEq(decodedPositionManager, positionManager);
-    assertEq(decodedApprove, approve);
-  }
-
-  function test_decodeSetUserPositionManagersWithSig_fuzz(
-    ISpoke.SetUserPositionManagers memory params,
-    bytes memory signature
-  ) public view {
-    (ISpoke.SetUserPositionManagers memory decodedParams, bytes memory decodedSignature) = w
-      .decodeSetUserPositionManagersWithSig(
-        abi.encodeCall(ISpoke.setUserPositionManagersWithSig, (params, signature))
-      );
-    assertEq(decodedParams.onBehalfOf, params.onBehalfOf);
-    assertEq(decodedParams.nonce, params.nonce);
-    assertEq(decodedParams.deadline, params.deadline);
-    assertEq(decodedParams.updates.length, params.updates.length);
-    for (uint256 i; i < params.updates.length; ++i) {
-      assertEq(decodedParams.updates[i].positionManager, params.updates[i].positionManager);
-      assertEq(decodedParams.updates[i].approve, params.updates[i].approve);
-    }
-    assertEq(decodedSignature, signature);
-  }
-
-  function test_decodeRenouncePositionManagerRole_fuzz(address user) public view {
-    assertEq(
-      w.decodeRenouncePositionManagerRole(
-        abi.encodeCall(ISpoke.renouncePositionManagerRole, (user))
-      ),
-      user
-    );
-  }
-
   function test_decodePermitReserve_fuzz(
     uint256 reserveId,
     address onBehalfOf,
@@ -320,32 +267,7 @@ contract SpokeCalldataDecoderTest is Test {
     w.decodeSupply(data);
   }
 
-  function test_decodeSetUserPositionManagersWithSig_revertsWith_truncatedCalldata_fuzz(
-    uint256 length
-  ) public {
-    ISpoke.PositionManagerUpdate[] memory updates = new ISpoke.PositionManagerUpdate[](2);
-    updates[0] = ISpoke.PositionManagerUpdate(address(1), true);
-    updates[1] = ISpoke.PositionManagerUpdate(address(2), false);
-    bytes memory data = abi.encodeCall(
-      ISpoke.setUserPositionManagersWithSig,
-      (
-        ISpoke.SetUserPositionManagers({
-          onBehalfOf: address(this),
-          updates: updates,
-          nonce: 1,
-          deadline: 2
-        }),
-        new bytes(65)
-      )
-    );
-    // the decoder does not check the trailing padding of the signature bytes
-    length = bound(length, 0, data.length - 32);
-
-    vm.expectRevert();
-    w.decodeSetUserPositionManagersWithSig(_truncate(data, length));
-  }
-
-  function _selectors() internal pure returns (bytes4[12] memory) {
+  function _selectors() internal pure returns (bytes4[9] memory) {
     return
       [
         ISpoke.supply.selector,
@@ -356,9 +278,6 @@ contract SpokeCalldataDecoderTest is Test {
         ISpoke.liquidationCall.selector,
         ISpoke.updateUserRiskPremium.selector,
         ISpoke.updateUserDynamicConfig.selector,
-        ISpoke.setUserPositionManager.selector,
-        ISpoke.setUserPositionManagersWithSig.selector,
-        ISpoke.renouncePositionManagerRole.selector,
         ISpoke.permitReserve.selector
       ];
   }
@@ -382,24 +301,6 @@ contract SpokeCalldataDecoderTest is Test {
       return abi.encodeCall(ISpoke.updateUserRiskPremium, (onBehalfOf));
     } else if (action == ISpokeGate.Action.UpdateUserDynamicConfig) {
       return abi.encodeCall(ISpoke.updateUserDynamicConfig, (onBehalfOf));
-    } else if (action == ISpokeGate.Action.SetUserPositionManagersWithSig) {
-      ISpoke.PositionManagerUpdate[] memory updates = new ISpoke.PositionManagerUpdate[](1);
-      updates[0] = ISpoke.PositionManagerUpdate(address(1), true);
-      return
-        abi.encodeCall(
-          ISpoke.setUserPositionManagersWithSig,
-          (
-            ISpoke.SetUserPositionManagers({
-              onBehalfOf: onBehalfOf,
-              updates: updates,
-              nonce: 1,
-              deadline: 2
-            }),
-            new bytes(65)
-          )
-        );
-    } else if (action == ISpokeGate.Action.RenouncePositionManagerRole) {
-      return abi.encodeCall(ISpoke.renouncePositionManagerRole, (onBehalfOf));
     } else {
       return
         abi.encodeCall(

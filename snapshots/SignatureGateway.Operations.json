@@ -1,10 +1,10 @@
 {
-  "borrowWithSig": "224494",
-  "repayWithSig": "194815",
-  "setSelfAsUserPositionManagerWithSig": "77312",
+  "borrowWithSig": "224506",
+  "repayWithSig": "194827",
+  "setSelfAsUserPositionManagerWithSig": "75138",
   "setUsingAsCollateralWithSig": "87644",
   "supplyWithSig": "157760",
   "updateUserDynamicConfigWithSig": "65411",
-  "updateUserRiskPremiumWithSig": "64305",
+  "updateUserRiskPremiumWithSig": "64281",
   "withdrawWithSig": "136933"
 }

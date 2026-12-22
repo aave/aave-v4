@@ -170,7 +170,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
       }
     }
     vm.stopPrank();
-    assertEq(reverts, 10);
+    assertEq(reverts, 8);
   }
 
   function test_gateCheck_authorizedPositionManager_onBehalfOfNotApproved_fuzz(
@@ -302,22 +302,6 @@ contract PermissionGateTest is PermissionGateBaseTest {
       gate.gateCheck(address(spoke1), caller, data);
       _approve(caller);
     }
-    gate.gateCheck(address(spoke1), caller, data);
-  }
-
-  function test_gateCheck_setUserPositionManager_onlyChecksCaller_fuzz(
-    address caller,
-    address positionManager,
-    bool approve
-  ) public {
-    vm.assume(caller != positionManager);
-    _setPermissioned(ISpokeGate.Action.SetUserPositionManager);
-    bytes memory data = abi.encodeCall(ISpoke.setUserPositionManager, (positionManager, approve));
-
-    vm.expectRevert(abi.encodeWithSelector(IPermissionGate.AccountNotApproved.selector, caller));
-    gate.gateCheck(address(spoke1), caller, data);
-
-    _approve(caller);
     gate.gateCheck(address(spoke1), caller, data);
   }
 

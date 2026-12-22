@@ -56,20 +56,6 @@ contract SpokeCalldataDecoderWrapper {
     return data.decodeUpdateUserDynamicConfig();
   }
 
-  function decodeSetUserPositionManager(bytes calldata data) external pure returns (address, bool) {
-    return data.decodeSetUserPositionManager();
-  }
-
-  function decodeSetUserPositionManagersWithSig(
-    bytes calldata data
-  ) external pure returns (ISpoke.SetUserPositionManagers memory, bytes memory) {
-    return data.decodeSetUserPositionManagersWithSig();
-  }
-
-  function decodeRenouncePositionManagerRole(bytes calldata data) external pure returns (address) {
-    return data.decodeRenouncePositionManagerRole();
-  }
-
   function decodePermitReserve(
     bytes calldata data
   ) external pure returns (uint256, address, uint256, uint256, uint8, bytes32, bytes32) {

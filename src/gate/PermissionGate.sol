@@ -16,8 +16,7 @@ import {BaseSpokeGate} from 'src/gate/BaseSpokeGate.sol';
 /// for permissioned actions, and approving one means trusting its own access control.
 /// @dev An approved position manager that is also authorized by the owner on a Spoke can act on behalf of accounts
 /// that are not approved on that Spoke, such as accounts whose approval was revoked.
-/// @dev `LiquidationCall` and `SetUserPositionManager` only check the caller: a user who is not approved remains
-/// liquidatable, and the position manager being set is only checked once it acts as a caller.
+/// @dev `LiquidationCall` only checks the caller: a user who is not approved remains liquidatable.
 /// @dev A `LiquidationCall` receiving shares supplies them to the caller, hence it is also permissioned when
 /// `Supply` is.
 contract PermissionGate is IPermissionGate, BaseSpokeGate, Ownable2StepUpgradeable {

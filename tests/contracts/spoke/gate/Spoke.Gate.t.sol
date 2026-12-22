@@ -232,68 +232,6 @@ contract SpokeGateTest is Base {
     spoke1.updateUserDynamicConfig(alice);
   }
 
-  function test_setUserPositionManager_gateCheck() public {
-    _expectGateCheck(
-      alice,
-      abi.encodeCall(ISpoke.setUserPositionManager, (POSITION_MANAGER, true))
-    );
-    vm.prank(alice);
-    spoke1.setUserPositionManager(POSITION_MANAGER, true);
-  }
-
-  function test_setUserPositionManager_revertsWith_GateRejected() public {
-    gate.setRejectAll(true);
-    vm.expectRevert(MockGate.GateRejected.selector);
-    vm.prank(alice);
-    spoke1.setUserPositionManager(POSITION_MANAGER, true);
-  }
-
-  function test_setUserPositionManagersWithSig_gateCheck() public {
-    (
-      ISpoke.SetUserPositionManagers memory params,
-      bytes memory signature
-    ) = _signedSetUserPositionManagers();
-
-    _expectGateCheck(
-      bob,
-      abi.encodeCall(ISpoke.setUserPositionManagersWithSig, (params, signature))
-    );
-    vm.prank(bob);
-    spoke1.setUserPositionManagersWithSig(params, signature);
-
-    assertTrue(spoke1.isPositionManager(alice, POSITION_MANAGER));
-  }
-
-  function test_setUserPositionManagersWithSig_revertsWith_GateRejected() public {
-    (
-      ISpoke.SetUserPositionManagers memory params,
-      bytes memory signature
-    ) = _signedSetUserPositionManagers();
-
-    gate.setRejectAll(true);
-    vm.expectRevert(MockGate.GateRejected.selector);
-    vm.prank(bob);
-    spoke1.setUserPositionManagersWithSig(params, signature);
-  }
-
-  function test_renouncePositionManagerRole_gateCheck() public {
-    vm.prank(alice);
-    spoke1.setUserPositionManager(POSITION_MANAGER, true);
-
-    _expectGateCheck(POSITION_MANAGER, abi.encodeCall(ISpoke.renouncePositionManagerRole, (alice)));
-    vm.prank(POSITION_MANAGER);
-    spoke1.renouncePositionManagerRole(alice);
-
-    assertFalse(spoke1.isPositionManager(alice, POSITION_MANAGER));
-  }
-
-  function test_renouncePositionManagerRole_revertsWith_GateRejected() public {
-    gate.setRejectAll(true);
-    vm.expectRevert(MockGate.GateRejected.selector);
-    vm.prank(POSITION_MANAGER);
-    spoke1.renouncePositionManagerRole(alice);
-  }
-
   function test_permitReserve_gateCheck() public {
     uint256 deadline = vm.getBlockTimestamp();
     _expectGateCheck(
@@ -337,14 +275,6 @@ contract SpokeGateTest is Base {
     vm.expectRevert(bytes(''));
     vm.prank(alice);
     spoke1.supply(usdxReserveId, 1e6, alice);
-
-    vm.expectRevert(bytes(''));
-    vm.prank(alice);
-    spoke1.setUserPositionManager(POSITION_MANAGER, true);
-
-    vm.expectRevert(bytes(''));
-    vm.prank(POSITION_MANAGER);
-    spoke1.renouncePositionManagerRole(alice);
   }
 
   function test_gateCheck_nonGatedFunctions() public {
@@ -362,7 +292,18 @@ contract SpokeGateTest is Base {
     vm.startPrank(alice);
     spoke1.useNonce(0);
     spoke1.multicall(new bytes[](0));
+    spoke1.setUserPositionManager(POSITION_MANAGER, true);
     vm.stopPrank();
+
+    vm.prank(POSITION_MANAGER);
+    spoke1.renouncePositionManagerRole(alice);
+
+    (
+      ISpoke.SetUserPositionManagers memory params,
+      bytes memory signature
+    ) = _signedSetUserPositionManagers();
+    vm.prank(bob);
+    spoke1.setUserPositionManagersWithSig(params, signature);
 
     spoke1.getGate();
     spoke1.getReserve(usdxReserveId);
@@ -457,7 +398,7 @@ contract SpokeGateTest is Base {
     calls[2] = abi.encodeCall(ISpoke.updateLiquidationConfig, (spoke1.getLiquidationConfig()));
     calls[3] = abi.encodeCall(ISpoke.updateUserRiskPremium, (alice));
 
-    vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector), 2);
+    vm.expectCall(address(gate), abi.encodeWithSelector(IGate.gateCheck.selector), 1);
     vm.expectCall(
       address(gate),
       abi.encodeCall(IGate.gateCheck, (address(spoke1), SPOKE_ADMIN, calls[0])),
@@ -466,7 +407,7 @@ contract SpokeGateTest is Base {
     vm.expectCall(
       address(gate),
       abi.encodeCall(IGate.gateCheck, (address(spoke1), SPOKE_ADMIN, calls[1])),
-      1
+      0
     );
     vm.expectCall(
       address(gate),

@@ -17,9 +17,6 @@ interface ISpokeGate is IGate {
     LiquidationCall,
     UpdateUserRiskPremium,
     UpdateUserDynamicConfig,
-    SetUserPositionManager,
-    SetUserPositionManagersWithSig,
-    RenouncePositionManagerRole,
     PermitReserve
   }
 

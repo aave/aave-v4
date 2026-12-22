@@ -42,15 +42,6 @@ library SpokeCalldataDecoder {
     if (selector == ISpoke.updateUserDynamicConfig.selector) {
       return ISpokeGate.Action.UpdateUserDynamicConfig;
     }
-    if (selector == ISpoke.setUserPositionManager.selector) {
-      return ISpokeGate.Action.SetUserPositionManager;
-    }
-    if (selector == ISpoke.setUserPositionManagersWithSig.selector) {
-      return ISpokeGate.Action.SetUserPositionManagersWithSig;
-    }
-    if (selector == ISpoke.renouncePositionManagerRole.selector) {
-      return ISpokeGate.Action.RenouncePositionManagerRole;
-    }
     if (selector == ISpoke.permitReserve.selector) {
       return ISpokeGate.Action.PermitReserve;
     }
@@ -58,8 +49,8 @@ library SpokeCalldataDecoder {
   }
 
   /// @notice Returns the account the Spoke call acts on behalf of.
-  /// @dev It is `caller` for `liquidationCall` and `setUserPositionManager`, which act on the caller's own behalf:
-  /// the liquidated user and the position manager being set are targets of the call, not accounts acted on behalf of.
+  /// @dev It is `caller` for `liquidationCall`, which acts on the caller's own behalf: the liquidated user is the
+  /// target of the call, not an account acted on behalf of.
   /// @dev `action` must be the action of `data` as returned by `decodeAction`, it is not re-derived.
   /// @param data The Spoke calldata.
   /// @param action The action of the Spoke calldata.
@@ -84,17 +75,9 @@ library SpokeCalldataDecoder {
       onBehalfOf = decodeUpdateUserRiskPremium(data);
     } else if (action == ISpokeGate.Action.UpdateUserDynamicConfig) {
       onBehalfOf = decodeUpdateUserDynamicConfig(data);
-    } else if (action == ISpokeGate.Action.SetUserPositionManagersWithSig) {
-      (ISpoke.SetUserPositionManagers memory params, ) = decodeSetUserPositionManagersWithSig(data);
-      onBehalfOf = params.onBehalfOf;
-    } else if (action == ISpokeGate.Action.RenouncePositionManagerRole) {
-      onBehalfOf = decodeRenouncePositionManagerRole(data);
     } else if (action == ISpokeGate.Action.PermitReserve) {
       (, onBehalfOf, , , , , ) = decodePermitReserve(data);
-    } else if (
-      action == ISpokeGate.Action.LiquidationCall ||
-      action == ISpokeGate.Action.SetUserPositionManager
-    ) {
+    } else if (action == ISpokeGate.Action.LiquidationCall) {
       onBehalfOf = caller;
     }
   }
@@ -192,35 +175,6 @@ library SpokeCalldataDecoder {
   function decodeUpdateUserDynamicConfig(
     bytes calldata data
   ) internal pure returns (address onBehalfOf) {
-    return abi.decode(data[SELECTOR_LENGTH:], (address));
-  }
-
-  /// @notice Decodes the parameters of a `setUserPositionManager` call.
-  /// @param data The Spoke calldata.
-  /// @return positionManager The address of the position manager.
-  /// @return approve True to approve the position manager, false to revoke approval.
-  function decodeSetUserPositionManager(
-    bytes calldata data
-  ) internal pure returns (address positionManager, bool approve) {
-    return abi.decode(data[SELECTOR_LENGTH:], (address, bool));
-  }
-
-  /// @notice Decodes the parameters of a `setUserPositionManagersWithSig` call.
-  /// @param data The Spoke calldata.
-  /// @return params The structured setUserPositionManagers parameter.
-  /// @return signature The EIP712-compliant signature bytes.
-  function decodeSetUserPositionManagersWithSig(
-    bytes calldata data
-  ) internal pure returns (ISpoke.SetUserPositionManagers memory params, bytes memory signature) {
-    return abi.decode(data[SELECTOR_LENGTH:], (ISpoke.SetUserPositionManagers, bytes));
-  }
-
-  /// @notice Decodes the parameters of a `renouncePositionManagerRole` call.
-  /// @param data The Spoke calldata.
-  /// @return user The address of the user.
-  function decodeRenouncePositionManagerRole(
-    bytes calldata data
-  ) internal pure returns (address user) {
     return abi.decode(data[SELECTOR_LENGTH:], (address));
   }
 

@@ -16,7 +16,7 @@ contract PermissionedActionsMapTest is Test {
   }
 
   function test_action_bits() public view {
-    assertEq(ACTION_COUNT, 12);
+    assertEq(ACTION_COUNT, 9);
     for (uint256 i; i < ACTION_COUNT; ++i) {
       PermissionedActions actions = w.setPermissioned(
         PermissionedActions.wrap(0),

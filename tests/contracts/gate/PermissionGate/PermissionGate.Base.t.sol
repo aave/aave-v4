@@ -81,13 +81,11 @@ contract PermissionGateBaseTest is Base {
 
   /// @dev Returns whether `action` is only checked on the caller.
   function _isCallerOnly(ISpokeGate.Action action) internal pure returns (bool) {
-    return
-      action == ISpokeGate.Action.LiquidationCall ||
-      action == ISpokeGate.Action.SetUserPositionManager;
+    return action == ISpokeGate.Action.LiquidationCall;
   }
 
   /// @dev Returns Spoke calldata for `action` where `account` is the address parameter checked by the gate, i.e.
-  /// the position owner, or the liquidated user and the position manager for caller only actions.
+  /// the position owner, or the liquidated user for caller only actions.
   function _calldata(
     ISpokeGate.Action action,
     address account
@@ -112,26 +110,6 @@ contract PermissionGateBaseTest is Base {
       return abi.encodeCall(ISpoke.updateUserRiskPremium, (account));
     } else if (action == ISpokeGate.Action.UpdateUserDynamicConfig) {
       return abi.encodeCall(ISpoke.updateUserDynamicConfig, (account));
-    } else if (action == ISpokeGate.Action.SetUserPositionManager) {
-      return abi.encodeCall(ISpoke.setUserPositionManager, (account, true));
-    } else if (action == ISpokeGate.Action.SetUserPositionManagersWithSig) {
-      ISpoke.PositionManagerUpdate[] memory updates = new ISpoke.PositionManagerUpdate[](1);
-      updates[0] = ISpoke.PositionManagerUpdate(POSITION_MANAGER, true);
-      return
-        abi.encodeCall(
-          ISpoke.setUserPositionManagersWithSig,
-          (
-            ISpoke.SetUserPositionManagers({
-              onBehalfOf: account,
-              updates: updates,
-              nonce: 0,
-              deadline: vm.getBlockTimestamp()
-            }),
-            new bytes(65)
-          )
-        );
-    } else if (action == ISpokeGate.Action.RenouncePositionManagerRole) {
-      return abi.encodeCall(ISpoke.renouncePositionManagerRole, (account));
     } else {
       return
         abi.encodeCall(
