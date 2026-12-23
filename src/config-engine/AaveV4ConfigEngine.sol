@@ -124,6 +124,11 @@ contract AaveV4ConfigEngine is IAaveV4ConfigEngine {
   }
 
   /// @inheritdoc IAaveV4ConfigEngine
+  function executeSpokeGateUpdates(GateUpdate[] calldata updates) external onlyDelegateCall {
+    SpokeEngine.executeSpokeGateUpdates(updates);
+  }
+
+  /// @inheritdoc IAaveV4ConfigEngine
   function executePositionManagerSpokeRegistrations(
     SpokeRegistration[] calldata registrations
   ) external onlyDelegateCall {

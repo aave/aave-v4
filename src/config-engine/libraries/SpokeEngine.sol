@@ -218,8 +218,18 @@ library SpokeEngine {
       updates[i].spokeConfigurator.updatePositionManager(
         updates[i].spoke,
         updates[i].positionManager,
-        updates[i].active
+        updates[i].active,
+        updates[i].mandatory
       );
+    }
+  }
+
+  /// @notice Updates gates on Spokes.
+  /// @param updates The gate updates to execute on Spokes.
+  function executeSpokeGateUpdates(IAaveV4ConfigEngine.GateUpdate[] calldata updates) external {
+    uint256 length = updates.length;
+    for (uint256 i; i < length; ++i) {
+      updates[i].spokeConfigurator.updateGate(updates[i].spoke, updates[i].gate);
     }
   }
 

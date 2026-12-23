@@ -143,17 +143,17 @@ Domain admin role holds all selectors initially. Granular roles (201+) are carve
 
 #### `Spoke` Roles (on Spoke contract)
 
-| ID  | Name                             | Granted To                             | Functions                                                                                                                                                      |
-| --- | -------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 300 | SPOKE_DOMAIN_ADMIN_ROLE          | spokeAdmin                             | (reserved for future use)                                                                                                                                      |
-| 301 | SPOKE_CONFIGURATOR_ROLE          | spokeAdmin, SpokeConfigurator contract | updateLiquidationConfig, addReserve, updateReserveConfig, updateDynamicReserveConfig, addDynamicReserveConfig, updatePositionManager, updateReservePriceSource |
-| 302 | SPOKE_USER_POSITION_UPDATER_ROLE | spokeAdmin                             | updateUserDynamicConfig, updateUserRiskPremium                                                                                                                 |
+| ID  | Name                             | Granted To                             | Functions                                                                                                                                                                  |
+| --- | -------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 300 | SPOKE_DOMAIN_ADMIN_ROLE          | spokeAdmin                             | (reserved for future use)                                                                                                                                                  |
+| 301 | SPOKE_CONFIGURATOR_ROLE          | spokeAdmin, SpokeConfigurator contract | updateLiquidationConfig, addReserve, updateReserveConfig, updateDynamicReserveConfig, addDynamicReserveConfig, updatePositionManager, updateReservePriceSource, updateGate |
+| 302 | SPOKE_USER_POSITION_UPDATER_ROLE | spokeAdmin                             | updateUserDynamicConfig, updateUserRiskPremium                                                                                                                             |
 
 #### `SpokeConfigurator` Roles (on SpokeConfigurator contract)
 
 | ID  | Name                                 | Granted To             | Functions                                          |
 | --- | ------------------------------------ | ---------------------- | -------------------------------------------------- |
-| 400 | SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE | spokeConfiguratorAdmin | All 24 SpokeConfigurator selectors (see Roles.sol) |
+| 400 | SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE | spokeConfiguratorAdmin | All 25 SpokeConfigurator selectors (see Roles.sol) |
 
 Domain admin role holds all selectors initially. Granular roles (401+) are carved out as needed.
 

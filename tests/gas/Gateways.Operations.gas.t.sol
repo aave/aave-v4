@@ -15,7 +15,7 @@ contract NativeTokenGateway_Gas_Tests is Base {
     nativeTokenGateway = new NativeTokenGateway(address(tokenList.weth), address(ADMIN));
 
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(nativeTokenGateway), true);
+    spoke1.updatePositionManager(address(nativeTokenGateway), true, false);
     vm.prank(address(ADMIN));
     nativeTokenGateway.registerSpoke(address(spoke1), true);
     vm.prank(bob);
@@ -176,7 +176,7 @@ contract SignatureGateway_Gas_Tests is Base, SignatureGatewayHelpers {
     vm.prank(address(ADMIN));
     gateway.registerSpoke(address(spoke1), true);
     vm.prank(SPOKE_ADMIN);
-    spoke1.updatePositionManager(address(gateway), true);
+    spoke1.updatePositionManager(address(gateway), true, false);
     vm.prank(alice);
     spoke1.setUserPositionManager(address(gateway), true);
     vm.prank(alice);

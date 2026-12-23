@@ -23,6 +23,7 @@ import {Multicall} from 'src/utils/Multicall.sol';
 import {ExtSload} from 'src/utils/ExtSload.sol';
 import {IAaveOracle} from 'src/spoke/interfaces/IAaveOracle.sol';
 import {IHubBase} from 'src/hub/interfaces/IHubBase.sol';
+import {IGate} from 'src/gate/interfaces/IGate.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 import {SpokeStorage} from 'src/spoke/SpokeStorage.sol';
 
@@ -89,6 +90,12 @@ abstract contract Spoke is
   /// @notice Modifier that checks if the caller is an approved positionManager for `onBehalfOf`.
   modifier onlyPositionManager(address onBehalfOf) {
     require(_isPositionManager({user: onBehalfOf, manager: msg.sender}), Unauthorized());
+    _;
+  }
+
+  /// @notice Modifier that checks if the caller is allowed by the gate to perform the call.
+  modifier gateCheck() {
+    _gateCheck({caller: msg.sender, data: msg.data});
     _;
   }
 
@@ -216,9 +223,21 @@ abstract contract Spoke is
   }
 
   /// @inheritdoc ISpoke
-  function updatePositionManager(address positionManager, bool active) external restricted {
-    _positionManager[positionManager].active = active;
-    emit UpdatePositionManager(positionManager, active);
+  function updatePositionManager(
+    address positionManager,
+    bool active,
+    bool mandatory
+  ) external restricted {
+    PositionManagerConfig storage config = _positionManager[positionManager];
+    config.active = active;
+    config.mandatory = mandatory;
+    emit UpdatePositionManager(positionManager, active, mandatory);
+  }
+
+  /// @inheritdoc ISpoke
+  function updateGate(address gate) external restricted {
+    _gate = gate;
+    emit UpdateGate(gate);
   }
 
   /// @inheritdoc ISpoke
@@ -226,7 +245,7 @@ abstract contract Spoke is
     uint256 reserveId,
     uint256 amount,
     address onBehalfOf
-  ) external nonReentrant onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
+  ) external nonReentrant gateCheck onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
     Reserve storage reserve = _reserves.get(reserveId);
     UserPosition storage userPosition = _userPositions[onBehalfOf][reserveId];
     _validateSupply(reserve.flags);
@@ -245,7 +264,7 @@ abstract contract Spoke is
     uint256 reserveId,
     uint256 amount,
     address onBehalfOf
-  ) external nonReentrant onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
+  ) external nonReentrant gateCheck onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
     Reserve storage reserve = _reserves.get(reserveId);
     UserPosition storage userPosition = _userPositions[onBehalfOf][reserveId];
     _validateWithdraw(reserve.flags);
@@ -275,7 +294,7 @@ abstract contract Spoke is
     uint256 reserveId,
     uint256 amount,
     address onBehalfOf
-  ) external nonReentrant onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
+  ) external nonReentrant gateCheck onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
     Reserve storage reserve = _reserves.get(reserveId);
     UserPosition storage userPosition = _userPositions[onBehalfOf][reserveId];
     PositionStatus storage positionStatus = _positionStatus[onBehalfOf];
@@ -306,7 +325,7 @@ abstract contract Spoke is
     uint256 reserveId,
     uint256 amount,
     address onBehalfOf
-  ) external nonReentrant onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
+  ) external nonReentrant gateCheck onlyPositionManager(onBehalfOf) returns (uint256, uint256) {
     Reserve storage reserve = _reserves.get(reserveId);
     UserPosition storage userPosition = _userPositions[onBehalfOf][reserveId];
     _validateRepay(reserve.flags);
@@ -350,7 +369,7 @@ abstract contract Spoke is
     address user,
     uint256 debtToCover,
     bool receiveShares
-  ) external nonReentrant {
+  ) external nonReentrant gateCheck {
     UserAccountData memory userAccountData = _calculateUserAccountData(user);
     LiquidationLogic.LiquidateUserParams memory params = LiquidationLogic.LiquidateUserParams({
       collateralReserveId: collateralReserveId,
@@ -392,7 +411,7 @@ abstract contract Spoke is
     uint256 reserveId,
     bool usingAsCollateral,
     address onBehalfOf
-  ) external nonReentrant onlyPositionManager(onBehalfOf) {
+  ) external nonReentrant gateCheck onlyPositionManager(onBehalfOf) {
     Reserve storage reserve = _reserves.get(reserveId);
     PositionStatus storage positionStatus = _positionStatus[onBehalfOf];
     if (positionStatus.isUsingAsCollateral(reserveId) == usingAsCollateral) {
@@ -412,7 +431,7 @@ abstract contract Spoke is
   }
 
   /// @inheritdoc ISpoke
-  function updateUserRiskPremium(address onBehalfOf) external nonReentrant {
+  function updateUserRiskPremium(address onBehalfOf) external nonReentrant gateCheck {
     if (!_isPositionManager({user: onBehalfOf, manager: msg.sender})) {
       _checkCanCall(msg.sender, msg.data);
     }
@@ -421,7 +440,7 @@ abstract contract Spoke is
   }
 
   /// @inheritdoc ISpoke
-  function updateUserDynamicConfig(address onBehalfOf) external nonReentrant {
+  function updateUserDynamicConfig(address onBehalfOf) external nonReentrant gateCheck {
     if (!_isPositionManager({user: onBehalfOf, manager: msg.sender})) {
       _checkCanCall(msg.sender, msg.data);
     }
@@ -474,7 +493,7 @@ abstract contract Spoke is
     uint8 permitV,
     bytes32 permitR,
     bytes32 permitS
-  ) external {
+  ) external gateCheck {
     Reserve storage reserve = _reserves[reserveId];
     address underlying = reserve.underlying;
     require(underlying != address(0), ReserveNotListed());
@@ -659,8 +678,18 @@ abstract contract Spoke is
   }
 
   /// @inheritdoc ISpoke
+  function isPositionManagerMandatory(address positionManager) external view returns (bool) {
+    return _positionManager[positionManager].mandatory;
+  }
+
+  /// @inheritdoc ISpoke
   function isPositionManager(address user, address positionManager) external view returns (bool) {
     return _isPositionManager(user, positionManager);
+  }
+
+  /// @inheritdoc ISpoke
+  function getGate() external view returns (address) {
+    return _gate;
   }
 
   /// @inheritdoc ISpoke
@@ -905,11 +934,20 @@ abstract contract Spoke is
     return _reserves[reserveId].assetId == assetId && address(_reserves[reserveId].hub) == hub;
   }
 
-  /// @notice Returns whether `manager` is active and approved positionManager for `user`.
+  /// @notice Returns whether `manager` is allowed to act on behalf of `user`.
+  /// @dev `manager` is allowed if it is `user`, or if it is active and either mandatory or approved by `user`.
   function _isPositionManager(address user, address manager) internal view returns (bool) {
     if (user == manager) return true;
     PositionManagerConfig storage config = _positionManager[manager];
-    return config.active && config.approval[user];
+    return config.active && (config.mandatory || config.approval[user]);
+  }
+
+  /// @notice Forwards `caller` and `data` to the gate, if set, which reverts if the call is not allowed.
+  function _gateCheck(address caller, bytes calldata data) internal view {
+    address gate = _gate;
+    if (gate != address(0)) {
+      IGate(gate).gateCheck({spoke: address(this), caller: caller, data: data});
+    }
   }
 
   function _validateReserveConfig(ReserveConfig calldata config) internal pure {

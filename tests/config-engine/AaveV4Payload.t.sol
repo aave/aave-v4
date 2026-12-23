@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
+import {Vm} from 'forge-std/Vm.sol';
 import {IAccessManaged} from 'src/dependencies/openzeppelin/IAccessManaged.sol';
 import 'tests/config-engine/BaseConfigEngine.t.sol';
 
@@ -62,7 +63,8 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spokeConfigurator: spokeConfigurator,
       spoke: address(spoke1()),
       positionManager: address(payloadPositionManager),
-      active: true
+      active: true,
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(updates);
 
@@ -105,9 +107,13 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spokeConfigurator: spokeConfigurator,
       spoke: address(spoke1()),
       positionManager: address(payloadPositionManager),
-      active: true
+      active: true,
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(pmUpdates);
+
+    address gate = makeAddr('gate');
+    payload.setSpokeGateUpdates(_toGateUpdateArray(_defaultGateUpdate(gate)));
 
     IAaveV4ConfigEngine.RoleMembership[]
       memory memberships = new IAaveV4ConfigEngine.RoleMembership[](1);
@@ -129,6 +135,7 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
     assertTrue(spokeConfig.halted);
 
     assertTrue(spoke1().isPositionManagerActive(address(payloadPositionManager)));
+    assertEq(spoke1().getGate(), gate);
 
     (bool isMember, ) = accessManager.hasRole(Roles.HUB_CONFIGURATOR_ROLE, ACCOUNT);
     assertTrue(isMember);
@@ -820,13 +827,53 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spokeConfigurator: spokeConfigurator,
       spoke: address(spoke1()),
       positionManager: address(payloadPositionManager),
-      active: true
+      active: true,
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(updates);
 
     payload.execute();
 
     assertTrue(spoke1().isPositionManagerActive(address(payloadPositionManager)));
+  }
+
+  function test_execute_spokeGateUpdates() public {
+    address gate = makeAddr('gate');
+    payload.setSpokeGateUpdates(_toGateUpdateArray(_defaultGateUpdate(gate)));
+
+    vm.expectEmit(address(spoke1()));
+    emit ISpoke.UpdateGate(gate);
+    payload.execute();
+
+    assertEq(spoke1().getGate(), gate);
+  }
+
+  function test_execute_spokeGateUpdates_afterPositionManagerUpdates() public {
+    payload.setSpokePositionManagerUpdates(
+      _toPositionManagerUpdateArray(
+        IAaveV4ConfigEngine.PositionManagerUpdate({
+          spokeConfigurator: spokeConfigurator,
+          spoke: address(spoke1()),
+          positionManager: address(payloadPositionManager),
+          active: true,
+          mandatory: false
+        })
+      )
+    );
+    payload.setSpokeGateUpdates(_toGateUpdateArray(_defaultGateUpdate(makeAddr('gate'))));
+
+    vm.recordLogs();
+    payload.execute();
+
+    Vm.Log[] memory logs = vm.getRecordedLogs();
+    uint256 pmUpdateIndex = type(uint256).max;
+    uint256 gateUpdateIndex = type(uint256).max;
+    for (uint256 i; i < logs.length; ++i) {
+      if (logs[i].topics[0] == ISpoke.UpdatePositionManager.selector) pmUpdateIndex = i;
+      if (logs[i].topics[0] == ISpoke.UpdateGate.selector) gateUpdateIndex = i;
+    }
+    assertNotEq(gateUpdateIndex, type(uint256).max);
+    assertLt(pmUpdateIndex, gateUpdateIndex);
   }
 
   function test_execute_accessManagerRoleMemberships_revoke() public {
@@ -1004,7 +1051,8 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spokeConfigurator: spokeConfigurator,
       spoke: address(spoke1()),
       positionManager: address(freshPm),
-      active: true
+      active: true,
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(pmUpdates);
     payload.execute();
@@ -1049,7 +1097,8 @@ contract AaveV4PayloadTest is BaseConfigEngineTest {
       spokeConfigurator: spokeConfigurator,
       spoke: address(spoke1()),
       positionManager: address(freshPm),
-      active: true
+      active: true,
+      mandatory: false
     });
     payload.setSpokePositionManagerUpdates(pmUpdates);
     payload.execute();

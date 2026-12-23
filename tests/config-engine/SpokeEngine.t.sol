@@ -713,16 +713,43 @@ contract SpokeEngineTest is BaseConfigEngineTest {
       address(spokeConfigurator),
       abi.encodeCall(
         ISpokeConfigurator.updatePositionManager,
-        (address(spoke1()), address(positionManager), true)
+        (address(spoke1()), address(positionManager), true, false)
       )
     );
 
     vm.expectEmit(address(spoke1()));
-    emit ISpoke.UpdatePositionManager(address(positionManager), true);
+    emit ISpoke.UpdatePositionManager(address(positionManager), true, false);
 
     engine.executeSpokePositionManagerUpdates(_toPositionManagerUpdateArray(update));
 
     assertTrue(spoke1().isPositionManagerActive(address(positionManager)));
+    assertFalse(spoke1().isPositionManagerMandatory(address(positionManager)));
+  }
+
+  function test_executeSpokePositionManagerUpdates_mandatory() public {
+    IAaveV4ConfigEngine.PositionManagerUpdate memory update = _defaultPositionManagerUpdate();
+    update.mandatory = true;
+
+    vm.expectCall(
+      address(spokeConfigurator),
+      abi.encodeCall(
+        ISpokeConfigurator.updatePositionManager,
+        (address(spoke1()), address(positionManager), true, true)
+      )
+    );
+    vm.expectCall(
+      address(spoke1()),
+      abi.encodeCall(ISpoke.updatePositionManager, (address(positionManager), true, true))
+    );
+
+    vm.expectEmit(address(spoke1()));
+    emit ISpoke.UpdatePositionManager(address(positionManager), true, true);
+
+    engine.executeSpokePositionManagerUpdates(_toPositionManagerUpdateArray(update));
+
+    assertTrue(spoke1().isPositionManagerActive(address(positionManager)));
+    assertTrue(spoke1().isPositionManagerMandatory(address(positionManager)));
+    assertTrue(spoke1().isPositionManager(USER, address(positionManager)));
   }
 
   function test_executeSpokePositionManagerUpdates_deactivate() public {
@@ -736,12 +763,76 @@ contract SpokeEngineTest is BaseConfigEngineTest {
         spokeConfigurator: spokeConfigurator,
         spoke: address(spoke1()),
         positionManager: address(positionManager),
-        active: false
+        active: false,
+        mandatory: false
       });
 
     engine.executeSpokePositionManagerUpdates(_toPositionManagerUpdateArray(update));
 
     assertFalse(spoke1().isPositionManagerActive(address(positionManager)));
+  }
+
+  function test_executeSpokeGateUpdates() public {
+    address gate = makeAddr('gate');
+
+    vm.expectCall(
+      address(spokeConfigurator),
+      abi.encodeCall(ISpokeConfigurator.updateGate, (address(spoke1()), gate))
+    );
+    vm.expectCall(address(spoke1()), abi.encodeCall(ISpoke.updateGate, (gate)));
+
+    vm.expectEmit(address(spoke1()));
+    emit ISpoke.UpdateGate(gate);
+
+    engine.executeSpokeGateUpdates(_toGateUpdateArray(_defaultGateUpdate(gate)));
+
+    assertEq(spoke1().getGate(), gate);
+  }
+
+  function test_executeSpokeGateUpdates_unset() public {
+    engine.executeSpokeGateUpdates(_toGateUpdateArray(_defaultGateUpdate(makeAddr('gate'))));
+
+    vm.expectEmit(address(spoke1()));
+    emit ISpoke.UpdateGate(address(0));
+
+    engine.executeSpokeGateUpdates(_toGateUpdateArray(_defaultGateUpdate(address(0))));
+
+    assertEq(spoke1().getGate(), address(0));
+  }
+
+  function test_executeSpokeGateUpdates_multipleUpdates() public {
+    address gate1 = makeAddr('gate1');
+    address gate2 = makeAddr('gate2');
+
+    IAaveV4ConfigEngine.GateUpdate[] memory updates = new IAaveV4ConfigEngine.GateUpdate[](2);
+    updates[0] = _defaultGateUpdate(gate1);
+    updates[1] = IAaveV4ConfigEngine.GateUpdate({
+      spokeConfigurator: spokeConfigurator,
+      spoke: address(spoke2()),
+      gate: gate2
+    });
+
+    vm.expectEmit(address(spoke1()));
+    emit ISpoke.UpdateGate(gate1);
+    vm.expectEmit(address(spoke2()));
+    emit ISpoke.UpdateGate(gate2);
+
+    engine.executeSpokeGateUpdates(updates);
+
+    assertEq(spoke1().getGate(), gate1);
+    assertEq(spoke2().getGate(), gate2);
+  }
+
+  function test_executeSpokeGateUpdates_emptyArray() public {
+    vm.expectCall(
+      address(spokeConfigurator),
+      abi.encodeWithSelector(ISpokeConfigurator.updateGate.selector),
+      0
+    );
+
+    engine.executeSpokeGateUpdates(new IAaveV4ConfigEngine.GateUpdate[](0));
+
+    assertEq(spoke1().getGate(), address(0));
   }
 
   function test_executeSpokeReserveConfigUpdates_multipleSpokes() public {
@@ -927,14 +1018,16 @@ contract SpokeEngineTest is BaseConfigEngineTest {
       spokeConfigurator: spokeConfigurator,
       spoke: address(spoke1()),
       positionManager: address(positionManager),
-      active: true
+      active: true,
+      mandatory: false
     });
 
     updates[1] = IAaveV4ConfigEngine.PositionManagerUpdate({
       spokeConfigurator: spokeConfigurator,
       spoke: address(spoke1()),
       positionManager: address(pm2),
-      active: true
+      active: true,
+      mandatory: false
     });
 
     engine.executeSpokePositionManagerUpdates(updates);
