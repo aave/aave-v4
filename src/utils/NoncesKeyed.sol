@@ -5,7 +5,8 @@ import {INoncesKeyed} from 'src/interfaces/INoncesKeyed.sol';
 
 /// @title NoncesKeyed
 /// @author Aave Labs
-/// @notice Provides tracking nonces for addresses. Supports keyed nonces, where nonces will only increment for each key.
+/// @notice Provides nonce tracking for addresses. Supports keyed nonces, where each key has its own
+/// independently incrementing nonce.
 /// @dev Follows the https://eips.ethereum.org/EIPS/eip-4337#semi-abstracted-nonce-support[ERC-4337's semi-abstracted nonce system].
 /// @dev Inspired by the OpenZeppelin NoncesKeyed contract.
 contract NoncesKeyed is INoncesKeyed {
@@ -30,7 +31,7 @@ contract NoncesKeyed is INoncesKeyed {
   }
 
   /// @notice Consumes the next unused nonce for an address and key.
-  /// @dev Returns the current packed `keyNonce`. Consumed nonce is increased, so calling this function twice
+  /// @dev Returns the current packed `keyNonce`. The consumed nonce is incremented, so calling this function twice
   /// with the same arguments will return different (sequential) results.
   function _useNonce(address owner, uint192 key) internal returns (uint256) {
     // For each account, the nonce has an initial value of 0, can only be incremented by one, and cannot be
@@ -41,19 +42,19 @@ contract NoncesKeyed is INoncesKeyed {
     }
   }
 
-  /// @dev Same as `_useNonce` but checking that `nonce` is the next valid for `owner` for specified packed `keyNonce`.
+  /// @dev Same as `_useNonce` but checking that the packed `keyNonce` is the next valid one for `owner`.
   function _useCheckedNonce(address owner, uint256 keyNonce) internal {
     (uint192 key, ) = _unpack(keyNonce);
     uint256 current = _useNonce(owner, key);
     require(keyNonce == current, InvalidAccountNonce(owner, current));
   }
 
-  /// @dev Pack key and nonce into a keyNonce.
+  /// @dev Packs key and nonce into a keyNonce.
   function _pack(uint192 key, uint64 nonce) private pure returns (uint256) {
     return (uint256(key) << 64) | nonce;
   }
 
-  /// @dev Unpack a keyNonce into its key and nonce components.
+  /// @dev Unpacks a keyNonce into its key and nonce components.
   function _unpack(uint256 keyNonce) private pure returns (uint192 key, uint64 nonce) {
     return (uint192(keyNonce >> 64), uint64(keyNonce));
   }

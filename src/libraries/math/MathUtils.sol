@@ -9,14 +9,14 @@ library MathUtils {
   using SafeCast for uint256;
 
   uint256 internal constant RAY = 1e27;
-  /// @dev Ignoring leap years
+  /// @dev Ignores leap years.
   uint256 internal constant SECONDS_PER_YEAR = 365 days;
 
   /// @notice Calculates the interest accumulated using a linear interest rate formula.
   /// @dev Reverts if `lastUpdateTimestamp` is greater than `block.timestamp`.
   /// @param rate The interest rate, expressed in RAY.
-  /// @param lastUpdateTimestamp The timestamp to calculate interest rate from.
-  /// @return result The interest rate linearly accumulated during the time delta, expressed in RAY.
+  /// @param lastUpdateTimestamp The timestamp from which interest is accrued.
+  /// @return result The linear interest growth factor over the time delta (`RAY + rate * timeDelta / SECONDS_PER_YEAR`), expressed in RAY.
   function calculateLinearInterest(
     uint96 rate,
     uint40 lastUpdateTimestamp
@@ -44,7 +44,7 @@ library MathUtils {
     }
   }
 
-  /// @notice Returns the sum of an unsigned and signed integer.
+  /// @notice Returns the sum of an unsigned and a signed integer.
   /// @dev Reverts on underflow.
   function add(uint256 a, int256 b) internal pure returns (uint256) {
     if (b >= 0) return a + uint256(b);
@@ -60,6 +60,7 @@ library MathUtils {
   }
 
   /// @notice Returns the difference of two unsigned integers as a signed integer.
+  /// @dev Reverts if `a` or `b` exceeds `type(int256).max`.
   function signedSub(uint256 a, uint256 b) internal pure returns (int256) {
     return a.toInt256() - b.toInt256();
   }
@@ -81,7 +82,7 @@ library MathUtils {
   }
 
   /// @notice Divides `a` by `b`, rounding up.
-  /// @dev Reverts if division by zero.
+  /// @dev Reverts on division by zero.
   /// @return c = ceil(a / b).
   function divUp(uint256 a, uint256 b) internal pure returns (uint256 c) {
     assembly ('memory-safe') {
@@ -93,7 +94,7 @@ library MathUtils {
   }
 
   /// @notice Multiplies `a` and `b` in 256 bits and divides the result by `c`, rounding down.
-  /// @dev Reverts if division by zero or overflow occurs on intermediate multiplication.
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
   /// @return d = floor(a * b / c).
   function mulDivDown(uint256 a, uint256 b, uint256 c) internal pure returns (uint256 d) {
     // to avoid overflow, a <= type(uint256).max / b
@@ -109,7 +110,7 @@ library MathUtils {
   }
 
   /// @notice Multiplies `a` and `b` in 256 bits and divides the result by `c`, rounding up.
-  /// @dev Reverts if division by zero or overflow occurs on intermediate multiplication.
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
   /// @return d = ceil(a * b / c).
   function mulDivUp(uint256 a, uint256 b, uint256 c) internal pure returns (uint256 d) {
     // to avoid overflow, a <= type(uint256).max / b

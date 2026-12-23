@@ -7,7 +7,7 @@ import {INoncesKeyed} from 'src/interfaces/INoncesKeyed.sol';
 /// @author Aave Labs
 /// @notice Minimal interface for IntentConsumer.
 interface IIntentConsumer is INoncesKeyed {
-  /// @notice Thrown when given signature is invalid.
+  /// @notice Thrown when the given signature is invalid or the intent deadline has passed.
   error InvalidSignature();
 
   /// @notice Returns the EIP-712 domain separator.

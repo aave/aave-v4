@@ -3,10 +3,10 @@ pragma solidity ^0.8.20;
 
 import {Arrays} from 'src/dependencies/openzeppelin/Arrays.sol';
 
-/// @title KeyValueList Library
+/// @title KeyValueList library
 /// @author Aave Labs
 /// @notice Library to pack key-value pairs in a list.
-/// @dev The `sortByKey` helper sorts by ascending order of the `key` & in case of collision by descending order of the `value`.
+/// @dev The `sortByKey` helper sorts by ascending order of the `key` and in case of collision by descending order of the `value`.
 /// @dev This is achieved by sorting the packed `key-value` pair in descending order, but storing the invert of the `key` (ie `MAX_KEY - key`).
 /// @dev Uninitialized keys are returned as (key: 0, value: 0) and are placed at the end of the list after sorting.
 library KeyValueList {
@@ -16,7 +16,7 @@ library KeyValueList {
   /// @notice Thrown when adding a key which can't be stored in `KEY_BITS` or value in `VALUE_BITS`.
   error MaxDataSizeExceeded();
 
-  /// @notice Container for packed key value dynamic list.
+  /// @notice Container for a packed key-value dynamic list.
   struct List {
     uint256[] _inner;
   }

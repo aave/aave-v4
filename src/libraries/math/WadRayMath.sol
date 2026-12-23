@@ -40,7 +40,7 @@ library WadRayMath {
   }
 
   /// @notice Divides two WAD numbers, rounding down.
-  /// @dev Reverts if division by zero or intermediate multiplication overflows.
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
   /// @return c = floor(a * WAD / b), expressed in WAD.
   function wadDivDown(uint256 a, uint256 b) internal pure returns (uint256 c) {
     assembly ('memory-safe') {
@@ -54,7 +54,7 @@ library WadRayMath {
   }
 
   /// @notice Divides two WAD numbers, rounding up.
-  /// @dev Reverts if division by zero or intermediate multiplication overflows.
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
   /// @return c = ceil(a * WAD / b), expressed in WAD.
   function wadDivUp(uint256 a, uint256 b) internal pure returns (uint256 c) {
     assembly ('memory-safe') {
@@ -98,7 +98,7 @@ library WadRayMath {
   }
 
   /// @notice Divides two RAY numbers, rounding down.
-  /// @dev Reverts if division by zero or intermediate multiplication overflows.
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
   /// @return c = floor(a * RAY / b), expressed in RAY.
   function rayDivDown(uint256 a, uint256 b) internal pure returns (uint256 c) {
     assembly ('memory-safe') {
@@ -112,7 +112,7 @@ library WadRayMath {
   }
 
   /// @notice Divides two RAY numbers, rounding up.
-  /// @dev Reverts if division by zero or intermediate multiplication overflows.
+  /// @dev Reverts on division by zero or if the intermediate multiplication overflows.
   /// @return c = ceil(a * RAY / b), expressed in RAY.
   function rayDivUp(uint256 a, uint256 b) internal pure returns (uint256 c) {
     assembly ('memory-safe') {

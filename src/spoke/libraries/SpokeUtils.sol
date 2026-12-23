@@ -12,8 +12,8 @@ library SpokeUtils {
   /// @dev See Spoke.ORACLE_DECIMALS docs
   uint8 public constant ORACLE_DECIMALS = 8;
 
-  /// @notice Returns the reserve for a given reserve id.
-  /// @param reserves The mapping of reserves per reserve id.
+  /// @notice Returns the reserve for a given reserve identifier.
+  /// @param reserves The mapping of reserves per reserve identifier.
   /// @param reserveId The identifier of the reserve.
   /// @return The reserve.
   function get(
@@ -26,7 +26,7 @@ library SpokeUtils {
   }
 
   /// @notice Converts an asset amount to Value. 1e26 represents 1 USD.
-  /// @dev Reverts if asset uses more than 18 decimals. Reverts if multiplication overflows.
+  /// @dev Reverts if the asset uses more than 18 decimals. Reverts if multiplication overflows.
   /// @param amount The asset amount.
   /// @param decimals The decimals of the asset.
   /// @param price The price of the asset.

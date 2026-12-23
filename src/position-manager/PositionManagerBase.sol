@@ -12,14 +12,14 @@ import {IPositionManagerBase} from 'src/position-manager/interfaces/IPositionMan
 /// @title PositionManagerBase
 /// @author Aave Labs
 /// @notice Base implementation for position manager common functionalities.
-/// @dev This base contract is not mandatory for position managers, it only implements optional convenience methods for position managers.
-/// @dev Contract must be an active and approved user position manager in order to execute spoke actions on a user's behalf.
+/// @dev This base contract is not mandatory for position managers; it only implements optional convenience methods for position managers.
+/// @dev Contract must be an active and approved user position manager in order to execute Spoke actions on a user's behalf.
 /// @dev The `_multicallEnabled()` function must be implemented to specify whether multicall is enabled.
 abstract contract PositionManagerBase is IPositionManagerBase, Ownable2Step, Rescuable, Multicall {
-  /// @dev Map of registered spokes.
+  /// @dev Map of registered Spokes.
   mapping(address spoke => bool registered) internal _registeredSpokes;
 
-  /// @notice Modifier that checks if the specified spoke is registered.
+  /// @notice Modifier that checks if the specified Spoke is registered.
   modifier onlyRegisteredSpoke(address spoke) {
     require(_isSpokeRegistered(spoke), SpokeNotRegistered());
     _;
@@ -106,12 +106,12 @@ abstract contract PositionManagerBase is IPositionManagerBase, Ownable2Step, Res
     return _isSpokeRegistered(spoke);
   }
 
-  /// @dev Verifies the specified spoke is registered.
+  /// @dev Returns whether the specified Spoke is registered.
   function _isSpokeRegistered(address spoke) internal view returns (bool) {
     return _registeredSpokes[spoke];
   }
 
-  /// @return The underlying asset for `reserveId` on the specified spoke.
+  /// @return The underlying asset for `reserveId` on the specified Spoke.
   function _getReserveUnderlying(address spoke, uint256 reserveId) internal view returns (address) {
     return ISpoke(spoke).getReserve(reserveId).underlying;
   }

@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 import {ReserveFlags} from 'src/spoke/interfaces/ISpoke.sol';
 
-/// @title ReserveFlags Library
+/// @title ReserveFlagsMap library
 /// @author Aave Labs
 /// @notice Implements the bitmap logic to handle the Reserve flags configuration.
 library ReserveFlagsMap {

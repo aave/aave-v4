@@ -11,7 +11,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to supply.
-  /// @param onBehalfOf The address of the user on whose behalf the supply is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Supply {
@@ -27,7 +27,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to withdraw.
-  /// @param onBehalfOf The address of the user on whose behalf the withdraw is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Withdraw {
@@ -43,7 +43,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to borrow.
-  /// @param onBehalfOf The address of the user on whose behalf the borrow is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Borrow {
@@ -59,7 +59,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to repay.
-  /// @param onBehalfOf The address of the user on whose behalf the repay is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Repay {
@@ -75,7 +75,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param useAsCollateral True to enable the reserve as collateral, false to disable it.
-  /// @param onBehalfOf The address of the user on whose behalf the action is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct SetUsingAsCollateral {
@@ -89,7 +89,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
 
   /// @notice Intent data to update the risk premium of a user position.
   /// @param spoke The address of the registered Spoke.
-  /// @param onBehalfOf The address of the user whose risk premium is being updated.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct UpdateUserRiskPremium {
@@ -101,7 +101,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
 
   /// @notice Intent data to update the dynamic configuration of a user position.
   /// @param spoke The address of the registered Spoke.
-  /// @param onBehalfOf The address of the user whose dynamic config is being updated.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct UpdateUserDynamicConfig {
@@ -113,7 +113,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
 
   /// @notice Facilitates `supply` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
   /// @dev Supplied assets are pulled from `onBehalfOf`, prior approval to this gateway is required.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param params The structured supply parameters.
   /// @param signature The EIP712-typed signed bytes for the intent.
@@ -127,7 +127,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @notice Facilitates `withdraw` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
   /// @dev Providing an amount exceeding the user's current withdrawable balance indicates a request for a maximum withdrawal.
   /// @dev Withdrawn assets are pushed to `onBehalfOf`.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param params The structured withdraw parameters.
   /// @param signature The EIP712-typed signed bytes for the intent.
@@ -140,7 +140,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
 
   /// @notice Facilitates `borrow` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
   /// @dev Borrowed assets are pushed to `onBehalfOf`.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param params The structured borrow parameters.
   /// @param signature The EIP712-typed signed bytes for the intent.
@@ -152,9 +152,9 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   ) external returns (uint256, uint256);
 
   /// @notice Facilitates `repay` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
-  /// @dev Repay assets are pulled from `onBehalfOf`, prior approval to this gateway is required.
+  /// @dev Assets to repay are pulled from `onBehalfOf`; prior approval to this gateway is required.
   /// @dev Providing an amount greater than the user's current debt indicates a request to repay the maximum possible amount.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param params The structured repay parameters.
   /// @param signature The EIP712-typed signed bytes for the intent.
@@ -166,7 +166,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   ) external returns (uint256, uint256);
 
   /// @notice Facilitates `setUsingAsCollateral` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param params The structured setUsingAsCollateral parameters.
   /// @param signature The EIP712-typed signed bytes for the intent.
@@ -176,7 +176,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Facilitates `updateUserRiskPremium` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param params The structured updateUserRiskPremium parameters.
   /// @param signature The EIP712-typed signed bytes for the intent.
@@ -186,7 +186,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   ) external;
 
   /// @notice Facilitates `updateUserDynamicConfig` action on the specified registered Spoke with a typed signature from `onBehalfOf`.
-  /// @dev Uses keyed-nonces where for each key's namespace nonce is consumed sequentially.
+  /// @dev Uses keyed-nonces where for each key's namespace the nonce is consumed sequentially.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param params The structured updateUserDynamicConfig parameters.
   /// @param signature The EIP712-typed signed bytes for the intent.

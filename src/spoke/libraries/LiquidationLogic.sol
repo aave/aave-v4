@@ -185,7 +185,7 @@ library LiquidationLogic {
   uint256 public constant DUST_LIQUIDATION_THRESHOLD = 1000e26;
 
   /// @notice Liquidates a user position.
-  /// @param reserves The mapping of reserves per reserve id.
+  /// @param reserves The mapping of reserves per reserve identifier.
   /// @param userPositions The mapping of user positions per user per reserve.
   /// @param positionStatus The mapping of position status per user.
   /// @param dynamicConfig The mapping of dynamic config per reserve per dynamic config key.
@@ -303,7 +303,7 @@ library LiquidationLogic {
   }
 
   /// @notice Calculates the liquidation bonus at a given health factor.
-  /// @dev Liquidation Bonus is expressed as a BPS value greater than `PercentageMath.PERCENTAGE_FACTOR`.
+  /// @dev It uses `PercentageMath.PERCENTAGE_FACTOR` as the base (e.g. 105_00 is a 5% bonus).
   /// @param healthFactorForMaxBonus The health factor for max bonus, expressed in WAD.
   /// @param liquidationBonusFactor The liquidation bonus factor, expressed in BPS.
   /// @param healthFactor The health factor, expressed in WAD.
@@ -800,8 +800,9 @@ library LiquidationLogic {
       params.collateralFactor
     );
 
-    // denominator cannot be zero as `liquidationPenalty` is always < PercentageMath.PERCENTAGE_FACTOR
-    // `liquidationBonus.percentMulUp(collateralFactor) < PercentageMath.PERCENTAGE_FACTOR` is enforced in `_validateDynamicReserveConfig`
+    // denominator cannot be zero as `liquidationPenalty` is always < WadRayMath.WAD
+    // `maxLiquidationBonus.percentMulUp(collateralFactor) < PercentageMath.PERCENTAGE_FACTOR` is enforced in `_validateDynamicReserveConfig`
+    // with `liquidationBonus <= maxLiquidationBonus`
     // and targetHealthFactor is always >= HEALTH_FACTOR_LIQUIDATION_THRESHOLD
     return
       Math.mulDiv(

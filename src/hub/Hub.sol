@@ -17,7 +17,7 @@ import {HubStorage} from 'src/hub/HubStorage.sol';
 
 /// @title Hub
 /// @author Aave Labs
-/// @notice A liquidity hub that manages assets and spokes.
+/// @notice A liquidity Hub that manages assets and Spokes.
 abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
   using EnumerableSet for EnumerableSet.AddressSet;
   using SafeCast for *;
@@ -684,7 +684,7 @@ abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
       });
   }
 
-  /// @notice Adds a new spoke to an asset with default feeReceiver configuration (maximum add cap, zero draw cap).
+  /// @notice Adds a new Spoke to an asset with default feeReceiver configuration (maximum add cap, zero draw cap).
   function _addFeeReceiver(uint256 assetId, address feeReceiver) internal {
     _addSpoke(assetId, feeReceiver);
     _updateSpokeConfig(
@@ -700,8 +700,8 @@ abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
     );
   }
 
-  /// @notice Adds a spoke to an asset.
-  /// @dev Reverts with `SpokeAlreadyListed` if spoke is already listed for the given asset.
+  /// @notice Adds a Spoke to an asset.
+  /// @dev Reverts with `SpokeAlreadyListed` if Spoke is already listed for the given asset.
   function _addSpoke(uint256 assetId, address spoke) internal {
     require(_assetToSpokes[assetId].add(spoke), SpokeAlreadyListed());
     emit AddSpoke(assetId, spoke);
@@ -717,7 +717,6 @@ abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
     emit UpdateSpokeConfig(assetId, spoke, config);
   }
 
-  /// @dev Receiver `addCap` is validated in `_validateTransferShares`.
   function _transferShares(
     SpokeData storage sender,
     SpokeData storage receiver,
@@ -727,7 +726,7 @@ abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
     receiver.addedShares += shares.toUint120();
   }
 
-  /// @dev Applies premium deltas on asset & spoke premium owed.
+  /// @dev Applies premium deltas on asset and Spoke premium owed.
   /// @dev Checks premium owed decreases by exactly `restoredPremiumRay`.
   /// @dev Checks updated risk premium is within allowed threshold.
   /// @dev Uses last stored index; asset accrual should have already occurred.
@@ -746,7 +745,7 @@ abstract contract Hub is IHub, HubStorage, AccessManagedUpgradeable {
       premiumDelta
     );
 
-    // spoke premium change
+    // Spoke premium change
     (spoke.premiumShares, spoke.premiumOffsetRay) = _validateApplyPremiumDelta(
       drawnIndex,
       spoke.premiumShares,

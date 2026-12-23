@@ -12,7 +12,7 @@ import {PositionManagerIntentBase} from 'src/position-manager/PositionManagerInt
 
 /// @title ConfigPositionManager
 /// @author Aave Labs
-/// @notice Position manager to handle position configuration actions on behalf of users.
+/// @notice Position manager to facilitate position configuration actions on behalf of users.
 contract ConfigPositionManager is IConfigPositionManager, PositionManagerIntentBase {
   using ConfigPermissionsMap for ConfigPermissions;
   using EIP712Hash for *;

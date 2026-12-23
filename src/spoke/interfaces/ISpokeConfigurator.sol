@@ -17,22 +17,22 @@ interface ISpokeConfigurator {
   /// @param priceSource The new price source.
   function updateReservePriceSource(address spoke, uint256 reserveId, address priceSource) external;
 
-  /// @notice Updates the liquidation target health factor of a spoke.
+  /// @notice Updates the liquidation target health factor of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param targetHealthFactor The new liquidation target health factor.
   function updateLiquidationTargetHealthFactor(address spoke, uint256 targetHealthFactor) external;
 
-  /// @notice Updates the health factor for max liquidation bonus of a spoke.
+  /// @notice Updates the health factor for max liquidation bonus of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param healthFactorForMaxBonus The new health factor for max liquidation bonus.
   function updateHealthFactorForMaxBonus(address spoke, uint256 healthFactorForMaxBonus) external;
 
-  /// @notice Updates the liquidation bonus factor of a spoke.
+  /// @notice Updates the liquidation bonus factor of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param liquidationBonusFactor The new liquidation bonus factor.
   function updateLiquidationBonusFactor(address spoke, uint256 liquidationBonusFactor) external;
 
-  /// @notice Updates the liquidation config of a spoke.
+  /// @notice Updates the liquidation config of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param liquidationConfig The new liquidation config.
   function updateLiquidationConfig(
@@ -40,7 +40,7 @@ interface ISpokeConfigurator {
     ISpoke.LiquidationConfig calldata liquidationConfig
   ) external;
 
-  /// @notice Adds a new reserve to a spoke.
+  /// @notice Adds a new reserve to a Spoke.
   /// @dev The asset corresponding to the reserve must be already listed on the Hub.
   /// @dev The price source must implement IPriceFeed.
   /// @param spoke The address of the Spoke.
@@ -49,7 +49,7 @@ interface ISpokeConfigurator {
   /// @param priceSource The address of the price source.
   /// @param config The configuration of the reserve.
   /// @param dynamicConfig The dynamic configuration of the reserve.
-  /// @return reserveId The identifier of the reserve.
+  /// @return The identifier of the reserve.
   function addReserve(
     address spoke,
     address hub,
@@ -97,7 +97,7 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param collateralFactor The new collateral factor.
-  /// @return The dynamicConfigKey of the added dynamic configuration.
+  /// @return The key of the added dynamic config.
   function addCollateralFactor(
     address spoke,
     uint256 reserveId,
@@ -120,18 +120,18 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param maxLiquidationBonus The new max liquidation bonus.
-  /// @return The dynamicConfigKey of the added dynamic configuration.
+  /// @return The key of the added dynamic config.
   function addMaxLiquidationBonus(
     address spoke,
     uint256 reserveId,
     uint256 maxLiquidationBonus
   ) external returns (uint32);
 
-  /// @notice Updates an existing liquidation bonus of a reserve at the specified key.
+  /// @notice Updates an existing max liquidation bonus of a reserve at the specified key.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param dynamicConfigKey The key of the dynamic config to update.
-  /// @param maxLiquidationBonus The new liquidation bonus.
+  /// @param maxLiquidationBonus The new max liquidation bonus.
   function updateMaxLiquidationBonus(
     address spoke,
     uint256 reserveId,
@@ -143,7 +143,7 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param liquidationFee The new liquidation fee.
-  /// @return The dynamicConfigKey of the added dynamic configuration.
+  /// @return The key of the added dynamic config.
   function addLiquidationFee(
     address spoke,
     uint256 reserveId,
@@ -166,7 +166,7 @@ interface ISpokeConfigurator {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param dynamicConfig The new dynamic config.
-  /// @return dynamicConfigKey The key of the added dynamic config.
+  /// @return The key of the added dynamic config.
   function addDynamicReserveConfig(
     address spoke,
     uint256 reserveId,
@@ -185,25 +185,25 @@ interface ISpokeConfigurator {
     ISpoke.DynamicReserveConfig calldata dynamicConfig
   ) external;
 
-  /// @notice Pauses all reserves of a spoke.
+  /// @notice Pauses all reserves of a Spoke.
   /// @param spoke The address of the Spoke.
   function pauseAllReserves(address spoke) external;
 
-  /// @notice Freezes all reserves of a spoke.
+  /// @notice Freezes all reserves of a Spoke.
   /// @param spoke The address of the Spoke.
   function freezeAllReserves(address spoke) external;
 
-  /// @notice Pauses a reserve of a spoke.
+  /// @notice Pauses a reserve of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   function pauseReserve(address spoke, uint256 reserveId) external;
 
-  /// @notice Freezes a reserve of a spoke.
+  /// @notice Freezes a reserve of a Spoke.
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   function freezeReserve(address spoke, uint256 reserveId) external;
 
-  /// @notice Updates the active flag of a spoke's position manager.
+  /// @notice Updates the active flag of a Spoke's position manager.
   /// @param spoke The address of the Spoke.
   /// @param positionManager The address of the position manager.
   /// @param active The new active flag.

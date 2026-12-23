@@ -35,7 +35,7 @@ abstract contract TokenizationSpoke is ITokenizationSpoke, ERC20Upgradeable, Int
   /// @inheritdoc ITokenizationSpoke
   uint40 public immutable MAX_ALLOWED_SPOKE_CAP;
 
-  /// @dev Immutable references to the Hub and tokenized asset details.
+  // Immutable references to the Hub and tokenized asset details.
   IHub internal immutable HUB;
   uint256 internal immutable ASSET_ID;
   address internal immutable ASSET;
@@ -44,7 +44,7 @@ abstract contract TokenizationSpoke is ITokenizationSpoke, ERC20Upgradeable, Int
 
   /// @dev Constructor.
   /// @param hub_ The address of the associated Hub contract.
-  /// @param underlying_ The address of the underlying asset to be tokenized by this spoke.
+  /// @param underlying_ The address of the underlying asset to be tokenized by this Spoke.
   constructor(address hub_, address underlying_) {
     HUB = IHub(hub_);
     ASSET_ID = HUB.getAssetId(underlying_); // reverts if invalid
@@ -330,7 +330,7 @@ abstract contract TokenizationSpoke is ITokenizationSpoke, ERC20Upgradeable, Int
     return nonces({owner: owner, key: PERMIT_NONCE_NAMESPACE});
   }
 
-  /// @inheritdoc IERC20Permit
+  /// @inheritdoc ITokenizationSpoke
   function DOMAIN_SEPARATOR()
     public
     view

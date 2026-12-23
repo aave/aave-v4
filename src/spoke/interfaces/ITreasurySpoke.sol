@@ -33,6 +33,7 @@ interface ITreasurySpoke {
 
   /// @notice Withdraws a specified amount of underlying asset from the specified Hub.
   /// @dev Providing an amount greater than the maximum withdrawable value signals a full withdrawal.
+  /// @dev If this Spoke is the fee receiver, accrued fees can only be withdrawn once they are minted as added shares via `IHub.mintFeeShares` (see `IHub.getAssetAccruedFees`).
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   /// @param amount The amount of asset to withdraw.
@@ -50,14 +51,16 @@ interface ITreasurySpoke {
   /// @param amount The amount of tokens to transfer.
   function transfer(address token, address to, uint256 amount) external;
 
-  /// @notice Returns the amount of assets supplied by this spoke.
+  /// @notice Returns the amount of assets supplied by this Spoke.
+  /// @dev If this Spoke is the fee receiver, excludes accrued fees that are not yet minted as added shares (see `IHub.getAssetAccruedFees`).
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   /// @return The amount of assets supplied.
   function getSuppliedAssets(address hub, address underlying) external view returns (uint256);
 
-  /// @notice Returns the amount of shares supplied by this spoke.
+  /// @notice Returns the amount of shares supplied by this Spoke.
   /// @dev Shares are denominated relative to the supply side.
+  /// @dev If this Spoke is the fee receiver, excludes accrued fees that are not yet minted as added shares (see `IHub.getAssetAccruedFees`).
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.
   /// @return The amount of shares supplied.

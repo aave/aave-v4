@@ -21,7 +21,7 @@ contract MetadataLogger is Logger {
     _write('spokeConfigurator', report.configuratorBatchReport.spokeConfigurator);
     _write('treasurySpoke', report.treasurySpokeBatchReport.treasurySpoke);
 
-    // Group hubs by property type
+    // Group Hubs by property type
     uint256 hubLen = report.hubInstanceBatchReports.length;
     Logger.AddressEntry[] memory hubEntries = new Logger.AddressEntry[](hubLen);
     Logger.AddressEntry[] memory hubImplEntries = new Logger.AddressEntry[](hubLen);
@@ -44,7 +44,7 @@ contract MetadataLogger is Logger {
     _writeGroup('hubImplementation', hubImplEntries);
     _writeGroup('irStrategy', irEntries);
 
-    // Group spokes by property type
+    // Group Spokes by property type
     uint256 spokeLen = report.spokeInstanceBatchReports.length;
     Logger.AddressEntry[] memory spokeEntries = new Logger.AddressEntry[](spokeLen);
     Logger.AddressEntry[] memory spokeImplEntries = new Logger.AddressEntry[](spokeLen);

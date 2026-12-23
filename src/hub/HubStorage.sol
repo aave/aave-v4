@@ -15,10 +15,10 @@ abstract contract HubStorage {
   /// @dev Map of asset identifiers to Asset data.
   mapping(uint256 assetId => IHub.Asset) internal _assets;
 
-  /// @dev Map of asset identifiers and spoke addresses to Spoke data.
+  /// @dev Map of asset identifiers and Spoke addresses to Spoke data.
   mapping(uint256 assetId => mapping(address spoke => IHub.SpokeData)) internal _spokes;
 
-  /// @dev Map of asset identifiers to set of spoke addresses.
+  /// @dev Map of asset identifiers to set of Spoke addresses.
   mapping(uint256 assetId => EnumerableSet.AddressSet) internal _assetToSpokes;
 
   /// @dev Map of underlying addresses to asset identifiers.

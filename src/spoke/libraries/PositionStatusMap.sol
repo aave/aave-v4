@@ -4,7 +4,7 @@ pragma solidity ^0.8.20;
 import {LibBit} from 'src/dependencies/solady/LibBit.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 
-/// @title PositionStatusMap Library
+/// @title PositionStatusMap library
 /// @author Aave Labs
 /// @notice Implements the bitmap logic to handle the user configuration.
 library PositionStatusMap {
@@ -119,9 +119,9 @@ library PositionStatusMap {
   /// @dev Returns `NOT_FOUND` if no borrowing or collateralized reserve exists before the bound.
   /// @dev Ignores dirty bits beyond the configured `reserveCount` within the last bucket.
   /// @param fromReserveId The identifier of the reserve to start searching from.
-  /// @return reserveId The reserve identifier for the next reserve that is borrowed or used as collateral.
-  /// @return borrowing True if the next reserveId is borrowed.
-  /// @return collateral True if the next reserveId is used as collateral.
+  /// @return reserveId The reserve identifier for the previous reserve that is borrowed or used as collateral.
+  /// @return borrowing True if the previous reserveId is borrowed.
+  /// @return collateral True if the previous reserveId is used as collateral.
   function next(
     ISpoke.PositionStatus storage self,
     uint256 fromReserveId
