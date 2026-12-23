@@ -100,7 +100,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Emitted when setting using as collateral on behalf of a user.
   /// @param spoke The address of the Spoke.
   /// @param caller The transaction initiator.
-  /// @param onBehalfOf The owner of the position being modified.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param reserveId The identifier of the reserve.
   /// @param usingAsCollateral Whether the reserve is enabled or disabled as collateral.
   event SetUsingAsCollateralOnBehalfOf(
@@ -114,7 +114,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Emitted when updating user risk premium on behalf of a user.
   /// @param spoke The address of the Spoke.
   /// @param caller The transaction initiator.
-  /// @param onBehalfOf The owner of the position being modified.
+  /// @param onBehalfOf The address of the position being modified.
   event UpdateUserRiskPremiumOnBehalfOf(
     address indexed spoke,
     address indexed caller,
@@ -124,7 +124,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @notice Emitted when updating dynamic config on behalf of a user.
   /// @param spoke The address of the Spoke.
   /// @param caller The transaction initiator.
-  /// @param onBehalfOf The owner of the position being modified.
+  /// @param onBehalfOf The address of the position being modified.
   event UpdateUserDynamicConfigOnBehalfOf(
     address indexed spoke,
     address indexed caller,
@@ -232,7 +232,7 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param usingAsCollateral The new using as collateral status.
-  /// @param onBehalfOf The address of the user.
+  /// @param onBehalfOf The address of the position being modified.
   function setUsingAsCollateralOnBehalfOf(
     address spoke,
     uint256 reserveId,
@@ -244,14 +244,14 @@ interface IConfigPositionManager is IPositionManagerIntentBase {
   /// @dev The `msg.sender` must be the delegatee to perform this action on behalf of the user.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
-  /// @param onBehalfOf The address of the user.
+  /// @param onBehalfOf The address of the position being modified.
   function updateUserRiskPremiumOnBehalfOf(address spoke, address onBehalfOf) external;
 
   /// @notice Updates the user dynamic config on behalf of a user.
   /// @dev The `msg.sender` must be the delegatee to perform this action on behalf of the user.
   /// @dev Contract must be an active and approved user position manager of `onBehalfOf`.
   /// @param spoke The address of the Spoke.
-  /// @param onBehalfOf The address of the user.
+  /// @param onBehalfOf The address of the position being modified.
   function updateUserDynamicConfigOnBehalfOf(address spoke, address onBehalfOf) external;
 
   /// @notice Returns the config permissions for a delegatee on behalf of a user.

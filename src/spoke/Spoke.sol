@@ -847,7 +847,7 @@ abstract contract Spoke is
     emit UpdateUserRiskPremium(user, newRiskPremium);
   }
 
-  /// @dev Collateral factor of existing config keys cannot be 0, which allows liquidations to proceed.
+  /// @dev Collateral factor of existing config keys cannot be updated to 0, which allows liquidations to proceed.
   function _validateUpdateDynamicReserveConfig(
     DynamicReserveConfig storage currentConfig,
     DynamicReserveConfig calldata newConfig

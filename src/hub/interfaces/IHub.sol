@@ -69,7 +69,7 @@ interface IHub is IHubBase, IAccessManaged {
   /// @dev premiumOffsetRay The premium offset of a Spoke for a given asset, used to calculate the premium, expressed in asset units and scaled by RAY.
   /// @dev addedShares The added shares of a Spoke for a given asset.
   /// @dev addCap The maximum amount that can be added by a Spoke, expressed in whole assets (not scaled by decimals). A value of `MAX_ALLOWED_SPOKE_CAP` indicates no cap.
-  /// @dev drawCap The maximum amount that can be drawn by a Spoke, expressed in whole assets (not scaled by decimals). A value of `MAX_ALLOWED_SPOKE_CAP` indicates no cap.
+  /// @dev drawCap The maximum amount that can be owed by a Spoke (drawn, premium, and reported deficit), expressed in whole assets (not scaled by decimals). A value of `MAX_ALLOWED_SPOKE_CAP` indicates no cap.
   /// @dev riskPremiumThreshold The maximum ratio of premium to drawn shares a Spoke can have, expressed in BPS. A value of `MAX_RISK_PREMIUM_THRESHOLD` indicates no threshold.
   /// @dev active True if the Spoke is allowed to perform any action.
   /// @dev halted True if the Spoke is prevented from performing actions that instantly update liquidity.
@@ -298,7 +298,7 @@ interface IHub is IHubBase, IAccessManaged {
   function setInterestRateData(uint256 assetId, bytes calldata irData) external;
 
   /// @notice Mints shares to the fee receiver from accrued fees.
-  /// @dev No-op when fees are worth less than one share.
+  /// @dev No shares are minted when fees are worth less than one share, but the asset is still accrued and its drawn rate updated.
   /// @param assetId The identifier of the asset.
   /// @return The amount of shares minted.
   function mintFeeShares(uint256 assetId) external returns (uint256);

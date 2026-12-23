@@ -311,7 +311,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   event RefreshSingleUserDynamicConfig(address indexed user, uint256 reserveId);
 
   /// @notice Emitted when a position manager of a user is updated.
-  /// @param user The address of the user on whose behalf position manager can act.
+  /// @param user The address of the user on whose behalf the position manager can act.
   /// @param positionManager The address of the position manager.
   /// @param approve True if the position manager approval was granted, false if it was revoked.
   event SetUserPositionManager(address indexed user, address indexed positionManager, bool approve);
@@ -354,7 +354,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @notice Thrown when an action causes a user's health factor to fall below the liquidation threshold.
   error HealthFactorBelowThreshold();
 
-  /// @notice Thrown when the reserve is not enabled as collateral or has a zero collateral factor during liquidation.
+  /// @notice Thrown during liquidation when the user has not enabled the reserve as collateral, or its collateral factor in the user's dynamic config is zero.
   error ReserveNotEnabledAsCollateral();
 
   /// @notice Thrown when a specified reserve is not supplied by the user during liquidation.
@@ -483,7 +483,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @dev Caller must be `onBehalfOf` or an authorized position manager for `onBehalfOf`.
   /// @param reserveId The reserve identifier.
   /// @param amount The amount of asset to supply.
-  /// @param onBehalfOf The owner of the position to add supply shares to.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares supplied.
   /// @return The amount of assets supplied.
   function supply(
@@ -499,7 +499,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @dev Caller receives the underlying asset withdrawn.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of asset to withdraw.
-  /// @param onBehalfOf The owner of the position to remove supply shares from.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares withdrawn.
   /// @return The amount of assets withdrawn.
   function withdraw(
@@ -515,7 +515,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @dev Caller receives the underlying asset borrowed.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of asset to borrow.
-  /// @param onBehalfOf The owner of the position against which debt is generated.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares borrowed.
   /// @return The amount of assets borrowed.
   function borrow(
@@ -530,7 +530,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @dev Caller must be `onBehalfOf` or an authorized position manager for `onBehalfOf`.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of asset to repay.
-  /// @param onBehalfOf The owner of the position whose debt is repaid.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares repaid.
   /// @return The amount of assets repaid.
   function repay(
@@ -562,7 +562,7 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
   /// @dev Caller must be `onBehalfOf` or an authorized position manager for `onBehalfOf`.
   /// @param reserveId The reserve identifier of the underlying asset.
   /// @param usingAsCollateral True if the user wants to use the supply as collateral.
-  /// @param onBehalfOf The owner of the position being modified.
+  /// @param onBehalfOf The address of the position being modified.
   function setUsingAsCollateral(
     uint256 reserveId,
     bool usingAsCollateral,
@@ -571,12 +571,12 @@ interface ISpoke is IAccessManaged, IIntentConsumer, IExtSload, IMulticall {
 
   /// @notice Allows updating the risk premium of a user position.
   /// @dev Caller must be `onBehalfOf`, an authorized position manager for `onBehalfOf`, or admin.
-  /// @param onBehalfOf The user's address of the position being modified.
+  /// @param onBehalfOf The address of the position being modified.
   function updateUserRiskPremium(address onBehalfOf) external;
 
   /// @notice Allows updating the dynamic configuration for all collateral reserves of a user position.
   /// @dev Caller must be `onBehalfOf`, an authorized position manager for `onBehalfOf`, or admin.
-  /// @param onBehalfOf The user's address of the position being modified.
+  /// @param onBehalfOf The address of the position being modified.
   function updateUserDynamicConfig(address onBehalfOf) external;
 
   /// @notice Enables a user to grant or revoke approval for a position manager.

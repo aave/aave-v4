@@ -76,7 +76,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @notice Emitted when withdrawing on behalf of a user.
   /// @param spoke The address of the Spoke.
   /// @param caller The transaction initiator, and recipient of the underlying asset being withdrawn.
-  /// @param onBehalfOf The owner of the modified position.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param reserveId The identifier of the reserve.
   /// @param withdrawnShares The amount of supply shares burned.
   /// @param withdrawnAmount The amount of underlying asset withdrawn.
@@ -92,7 +92,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @notice Emitted when borrowing on behalf of a user.
   /// @param spoke The address of the Spoke.
   /// @param caller The transaction initiator, and recipient of the underlying asset being borrowed.
-  /// @param onBehalfOf The owner of the position on which debt is generated.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param reserveId The identifier of the reserve.
   /// @param drawnShares The amount of debt shares minted.
   /// @param drawnAmount The amount of underlying asset borrowed.
@@ -178,7 +178,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount to withdraw.
-  /// @param onBehalfOf The address of the user to withdraw on behalf of.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares withdrawn.
   /// @return The amount of assets withdrawn.
   function withdrawOnBehalfOf(
@@ -196,7 +196,7 @@ interface ITakerPositionManager is IPositionManagerIntentBase {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount to borrow.
-  /// @param onBehalfOf The address of the user to borrow on behalf of.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares borrowed.
   /// @return The amount of assets borrowed.
   function borrowOnBehalfOf(

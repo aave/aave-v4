@@ -23,8 +23,8 @@ contract AaveOracle is IAaveOracle {
   mapping(uint256 reserveId => IPriceFeed) internal _sources;
 
   /// @dev Constructor.
-  /// @dev The oracle and Spoke denominations must match, based on their decimals.
-  /// @param decimals_ The number of decimals, as the denomination of the oracle.
+  /// @dev `decimals_` must match the oracle decimals expected by the Spoke.
+  /// @param decimals_ The number of decimals of the prices returned by the oracle.
   constructor(uint8 decimals_) {
     DEPLOYER = msg.sender;
     DECIMALS = decimals_;

@@ -11,7 +11,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to supply.
-  /// @param onBehalfOf The address of the user on whose behalf the supply is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Supply {
@@ -27,7 +27,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to withdraw.
-  /// @param onBehalfOf The address of the user on whose behalf the withdraw is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Withdraw {
@@ -43,7 +43,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to borrow.
-  /// @param onBehalfOf The address of the user on whose behalf the borrow is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Borrow {
@@ -59,7 +59,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount of assets to repay.
-  /// @param onBehalfOf The address of the user on whose behalf the repay is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct Repay {
@@ -75,7 +75,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
   /// @param spoke The address of the registered Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param useAsCollateral True to enable the reserve as collateral, false to disable it.
-  /// @param onBehalfOf The address of the user on whose behalf the action is performed.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct SetUsingAsCollateral {
@@ -89,7 +89,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
 
   /// @notice Intent data to update the risk premium of a user position.
   /// @param spoke The address of the registered Spoke.
-  /// @param onBehalfOf The address of the user whose risk premium is being updated.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct UpdateUserRiskPremium {
@@ -101,7 +101,7 @@ interface ISignatureGateway is IPositionManagerIntentBase {
 
   /// @notice Intent data to update the dynamic configuration of a user position.
   /// @param spoke The address of the registered Spoke.
-  /// @param onBehalfOf The address of the user whose dynamic config is being updated.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param nonce The key-prefixed nonce for the signature.
   /// @param deadline The deadline for the intent.
   struct UpdateUserDynamicConfig {

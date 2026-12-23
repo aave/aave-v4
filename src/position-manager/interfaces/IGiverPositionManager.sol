@@ -10,7 +10,7 @@ interface IGiverPositionManager is IPositionManagerBase {
   /// @notice Emitted when supplying on behalf of a user.
   /// @param spoke The address of the Spoke.
   /// @param caller The transaction initiator, and supplier of the underlying asset.
-  /// @param onBehalfOf The owner of the modified position.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param reserveId The identifier of the reserve.
   /// @param suppliedShares The amount of supply shares minted.
   /// @param suppliedAmount The amount of underlying asset supplied.
@@ -26,7 +26,7 @@ interface IGiverPositionManager is IPositionManagerBase {
   /// @notice Emitted when repaying on behalf of a user.
   /// @param spoke The address of the Spoke.
   /// @param caller The transaction initiator who is repaying the underlying asset.
-  /// @param onBehalfOf The owner of the position whose debt is being repaid.
+  /// @param onBehalfOf The address of the position being modified.
   /// @param reserveId The identifier of the reserve.
   /// @param repaidShares The amount of debt shares burned.
   /// @param repaidAmount The amount of underlying asset repaid.
@@ -47,7 +47,7 @@ interface IGiverPositionManager is IPositionManagerBase {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount to supply.
-  /// @param onBehalfOf The address of the user to supply on behalf of.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares supplied.
   /// @return The amount of assets supplied.
   function supplyOnBehalfOf(
@@ -64,7 +64,7 @@ interface IGiverPositionManager is IPositionManagerBase {
   /// @param spoke The address of the Spoke.
   /// @param reserveId The identifier of the reserve.
   /// @param amount The amount to repay.
-  /// @param onBehalfOf The address of the user to repay on behalf of.
+  /// @param onBehalfOf The address of the position being modified.
   /// @return The amount of shares repaid.
   /// @return The amount of assets repaid.
   function repayOnBehalfOf(
