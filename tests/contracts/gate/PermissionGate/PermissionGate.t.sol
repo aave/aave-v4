@@ -47,7 +47,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     assertTrue(gate.isActionPermissioned(ISpokeGate.Action.PermitReserve));
   }
 
-  function test_setPermissionedAction_revertsWith_OwnableUnauthorizedAccount_fuzz(
+  function test_setPermissionedAction_fuzz_revertsWith_OwnableUnauthorizedAccount(
     address caller
   ) public {
     vm.assume(caller != ADMIN && caller != _getProxyAdminAddress(address(gate)));
@@ -79,7 +79,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     assertTrue(gate.isApprovedAccount(bob));
   }
 
-  function test_setApprovedAccount_revertsWith_OwnableUnauthorizedAccount_fuzz(
+  function test_setApprovedAccount_fuzz_revertsWith_OwnableUnauthorizedAccount(
     address caller
   ) public {
     vm.assume(caller != ADMIN && caller != _getProxyAdminAddress(address(gate)));
@@ -102,7 +102,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     assertEq(gate.isAuthorizedPositionManager(spoke, positionManager), authorized);
   }
 
-  function test_setAuthorizedPositionManager_onlyAppliesToSpoke_fuzz(
+  function test_setAuthorizedPositionManager_fuzz_onlyAppliesToSpoke(
     address spoke,
     address otherSpoke,
     address positionManager
@@ -116,7 +116,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     assertFalse(gate.isAuthorizedPositionManager(otherSpoke, positionManager));
   }
 
-  function test_setAuthorizedPositionManager_revertsWith_OwnableUnauthorizedAccount_fuzz(
+  function test_setAuthorizedPositionManager_fuzz_revertsWith_OwnableUnauthorizedAccount(
     address caller
   ) public {
     vm.assume(caller != ADMIN && caller != _getProxyAdminAddress(address(gate)));
@@ -126,14 +126,14 @@ contract PermissionGateTest is PermissionGateBaseTest {
     gate.setAuthorizedPositionManager(address(spoke1), caller, true);
   }
 
-  function test_gateCheck_notPermissioned_fuzz(address caller, address account) public view {
+  function test_gateCheck_fuzz_notPermissioned(address caller, address account) public view {
     for (uint8 i; i <= MAX_ACTION; ++i) {
       gate.gateCheck(address(spoke1), caller, _calldata(ISpokeGate.Action(i), account));
       gate.gateCheck(address(spoke1), ADMIN, _calldata(ISpokeGate.Action(i), account));
     }
   }
 
-  function test_gateCheck_revertsWith_AccountNotApproved_caller_fuzz(
+  function test_gateCheck_fuzz_revertsWith_AccountNotApproved_caller(
     address caller,
     address account
   ) public {
@@ -147,7 +147,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     }
   }
 
-  function test_gateCheck_revertsWith_AccountNotApproved_onBehalfOf_fuzz(
+  function test_gateCheck_fuzz_revertsWith_AccountNotApproved_onBehalfOf(
     address caller,
     address onBehalfOf
   ) public {
@@ -173,7 +173,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     assertEq(reverts, 8);
   }
 
-  function test_gateCheck_authorizedPositionManager_onBehalfOfNotApproved_fuzz(
+  function test_gateCheck_fuzz_authorizedPositionManager_onBehalfOfNotApproved(
     address onBehalfOf
   ) public {
     address positionManager = makeAddr('authorizedPositionManager');
@@ -187,7 +187,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     }
   }
 
-  function test_gateCheck_authorizedPositionManager_otherSpoke_revertsWith_AccountNotApproved_fuzz(
+  function test_gateCheck_fuzz_authorizedPositionManager_otherSpoke_revertsWith_AccountNotApproved(
     address otherSpoke,
     address onBehalfOf
   ) public {
@@ -205,7 +205,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     gate.gateCheck(otherSpoke, positionManager, data);
   }
 
-  function test_gateCheck_authorizedPositionManagerNotApproved_revertsWith_AccountNotApproved_fuzz(
+  function test_gateCheck_fuzz_authorizedPositionManagerNotApproved_revertsWith_AccountNotApproved(
     address onBehalfOf
   ) public {
     address positionManager = makeAddr('authorizedPositionManager');
@@ -223,7 +223,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     );
   }
 
-  function test_gateCheck_positionManagerNotAuthorized_revertsWith_AccountNotApproved_fuzz(
+  function test_gateCheck_fuzz_positionManagerNotAuthorized_revertsWith_AccountNotApproved(
     address onBehalfOf
   ) public {
     address positionManager = makeAddr('positionManager');
@@ -243,7 +243,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     );
   }
 
-  function test_gateCheck_bothApproved_fuzz(address caller, address onBehalfOf) public {
+  function test_gateCheck_fuzz_bothApproved(address caller, address onBehalfOf) public {
     _setAllPermissioned();
     _approve(caller);
     _approve(onBehalfOf);
@@ -253,7 +253,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     }
   }
 
-  function test_gateCheck_callerIsOnBehalfOf_fuzz(address caller) public {
+  function test_gateCheck_fuzz_callerIsOnBehalfOf(address caller) public {
     _setAllPermissioned();
     _approve(caller);
 
@@ -262,7 +262,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     }
   }
 
-  function test_gateCheck_liquidationCall_onlyChecksCaller_fuzz(
+  function test_gateCheck_fuzz_liquidationCall_onlyChecksCaller(
     address caller,
     uint256 collateralReserveId,
     uint256 debtReserveId,
@@ -284,7 +284,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     gate.gateCheck(address(spoke1), caller, data);
   }
 
-  function test_gateCheck_liquidationCall_receiveShares_fuzz(
+  function test_gateCheck_fuzz_liquidationCall_receiveShares(
     address caller,
     address user,
     bool supplyPermissioned,
@@ -305,7 +305,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     gate.gateCheck(address(spoke1), caller, data);
   }
 
-  function test_gateCheck_permissionedActionOnlyRestrictsItself_fuzz(
+  function test_gateCheck_fuzz_permissionedActionOnlyRestrictsItself(
     address caller,
     address account
   ) public {
@@ -323,7 +323,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     }
   }
 
-  function test_gateCheck_revertsWith_UnsupportedSelector_fuzz(
+  function test_gateCheck_fuzz_revertsWith_UnsupportedSelector(
     address caller,
     bytes4 selector,
     bytes memory params
@@ -378,7 +378,7 @@ contract PermissionGateTest is PermissionGateBaseTest {
     }
   }
 
-  function test_isAllowed_unsupportedSelector_fuzz(
+  function test_isAllowed_fuzz_unsupportedSelector(
     address caller,
     bytes4 selector,
     bytes memory params

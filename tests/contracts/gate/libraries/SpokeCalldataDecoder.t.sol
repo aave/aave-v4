@@ -26,7 +26,7 @@ contract SpokeCalldataDecoderTest is Test {
     }
   }
 
-  function test_decodeAction_revertsWith_UnsupportedSelector_fuzz(
+  function test_decodeAction_fuzz_revertsWith_UnsupportedSelector(
     bytes4 selector,
     bytes memory params
   ) public {
@@ -62,7 +62,7 @@ contract SpokeCalldataDecoderTest is Test {
     w.decodeAction('');
   }
 
-  function test_decodeAction_revertsWith_UnsupportedSelector_shortData_fuzz(
+  function test_decodeAction_fuzz_revertsWith_UnsupportedSelector_shortData(
     bytes32 raw,
     uint256 length
   ) public {
@@ -92,7 +92,7 @@ contract SpokeCalldataDecoderTest is Test {
     assertEq(count, 8);
   }
 
-  function test_decodeOnBehalfOf_liquidationCall_fuzz(
+  function test_decodeOnBehalfOf_fuzz_liquidationCall(
     address caller,
     uint256 collateralReserveId,
     uint256 debtReserveId,
@@ -247,7 +247,7 @@ contract SpokeCalldataDecoderTest is Test {
     assertEq(decodedPermitS, permitS);
   }
 
-  function test_decodeSupply_revertsWith_truncatedCalldata_fuzz(uint256 length) public {
+  function test_decodeSupply_fuzz_revertsWith_truncatedCalldata(uint256 length) public {
     bytes memory data = abi.encodeCall(ISpoke.supply, (1, 1e18, address(this)));
     length = bound(length, 0, data.length - 1);
 

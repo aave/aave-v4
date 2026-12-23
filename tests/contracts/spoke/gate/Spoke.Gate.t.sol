@@ -362,7 +362,7 @@ contract SpokeGateTest is Base {
     spoke1.multicall(calls);
   }
 
-  function test_multicall_revertsWith_GateRejected_fuzz(uint256 rejectedIndex) public {
+  function test_multicall_fuzz_revertsWith_GateRejected(uint256 rejectedIndex) public {
     bytes[] memory calls = new bytes[](3);
     calls[0] = abi.encodeCall(ISpoke.supply, (usdxReserveId, 1e6, alice));
     calls[1] = abi.encodeCall(ISpoke.setUsingAsCollateral, (daiReserveId, true, alice));

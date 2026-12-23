@@ -410,7 +410,7 @@ contract PermissionGateSpokeTest is PermissionGateBaseTest {
     _assertMulticallRevertsWithoutStateChange(alice, _userCalls(), alice);
   }
 
-  function test_multicall_mixed_revertsWith_AccountNotApproved_fuzz(
+  function test_multicall_fuzz_mixed_revertsWith_AccountNotApproved(
     uint256 permissionedIndex
   ) public {
     bytes[] memory calls = _userCalls();
