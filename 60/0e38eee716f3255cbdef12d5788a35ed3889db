@@ -1,0 +1,14 @@
+README.md
+  h_3d89fbcd479ab9 166,170,174,176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "600e38eee716f3255cbdef12d5788a35ed3889db",
+  "prompts": {},
+  "humans": {
+    "h_3d89fbcd479ab9": {
+      "author": "miki <miki@AMWM-J4HG9DJXPK.local>"
+    }
+  }
+}

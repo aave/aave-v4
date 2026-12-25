@@ -1,0 +1,79 @@
+scripts/markets/tempo/AaveV4RelinquishTempo.s.sol
+  s_01e2846b334792::t_73be50201d84ce 1-74
+scripts/markets/tempo/AaveV4ConfigureTempo.s.sol
+  s_01e2846b334792::t_d86e80975274a5 1-107,112-119,121-123,125-127,129-130,132-133,148,152-153
+  s_01e2846b334792::t_e8b84a33de9cbe 108-111,120,124,128,131,134-147,149-151
+scripts/markets/tempo/tests/AaveV4TempoMarketFlow.t.sol
+  s_01e2846b334792::t_263a113cdf57a4 1-127,129,131,133-1373
+  s_01e2846b334792::t_7d32119cca1d1a 128,130,132
+scripts/markets/tempo/AaveV4DeployTempoConfigEngine.s.sol
+  s_01e2846b334792::t_6f1134c54b95be 60-62
+  s_01e2846b334792::t_c0db909c4d11bd 1-20,22-39,46-54,57-59,63-69
+  s_01e2846b334792::t_29fd2bd0e8a4dc 21,40-45,55-56
+scripts/markets/tempo/config/config.json
+  s_01e2846b334792::t_f0b78d94850569 1-93
+scripts/markets/tempo/libraries/AaveV4TempoHandover.sol
+  s_01e2846b334792::t_7b2a837428a111 1-115
+scripts/markets/tempo/libraries/AaveV4TempoDeployReport.sol
+  s_01e2846b334792::t_e1631241521939 1-35,54-133
+  s_01e2846b334792::t_92efe84993d60c 36-53
+scripts/markets/tempo/tests/AaveV4TempoDeployConfig.t.sol
+  s_01e2846b334792::t_1fe6b228ad05a3 1-202
+scripts/markets/tempo/tests/AaveV4TempoPhasedDeploy.t.sol
+  s_01e2846b334792::t_9b437c260085de 1-450,452-454,456-465,469-473,475-804
+  s_01e2846b334792::t_3bb33ca0195777 451,455,466-468,474
+scripts/markets/tempo/libraries/AaveV4TempoSafeBatch.sol
+  s_01e2846b334792::t_bb98df6f1dcac6 1-97
+scripts/markets/tempo/AaveV4DeployTempoMarket.s.sol
+  s_01e2846b334792::t_19b14ea7fa744d 1-34,36-102,104-229,231-294,296-332,334-361,363,365-389,391-424,427,429,431-438,440-442,444-450,452-456,459-464,466,468-473,475-480,482-489,491-493,495,497-499,501-523,526-527
+  s_01e2846b334792::t_2f5fb40a66b0e9 35,103,230,295,333,362,364,390,425-426,428,430,439,443,451,457-458,465,467,474,481,490,494,496,500,524-525
+scripts/markets/tempo/AaveV4TempoRunBase.sol
+  s_01e2846b334792::t_a99040c4b65a15 1-59
+scripts/markets/tempo/libraries/AaveV4TempoParameters.sol
+  s_01e2846b334792::t_8d05749da98e92 1-49
+scripts/markets/tempo/libraries/AaveV4TempoAddresses.sol
+  s_01e2846b334792::t_0fd88f32fccd60 1-90,101-227,342-368
+  s_01e2846b334792::t_316407be4961bd 91-100,228-341
+scripts/markets/tempo/libraries/AaveV4TempoConfigInputs.sol
+  s_01e2846b334792::t_f0f3cf72b72933 1-164,166-238
+  s_01e2846b334792::t_8d6663da489736 165
+scripts/markets/tempo/libraries/AaveV4TempoConfiguration.sol
+  s_01e2846b334792::t_6c5fc94f3c92cb 1-55,57-204
+  s_01e2846b334792::t_f43a275c069f9e 56
+scripts/markets/tempo/docs/deploy.md
+  s_01e2846b334792::t_7c1b3d983512b3 1-5,7-8,11-16,18-19,21-26,28-35,37-106,108-236,239-287,289-298,300-344,346-349
+  s_01e2846b334792::t_caf9147d39b279 6,9-10,17,20,27,36,107,237-238,288,299,345,350
+scripts/markets/tempo/libraries/AaveV4TempoVerification.sol
+  s_01e2846b334792::t_7e0114cba82083 1-89,95-117,143-150,157-164,176-183,185,191-196,202-203,209-210,222,228-243,245-322,328,334-335,341-344,350-357,364-407,423-425,436-437,448-453,464-465,471-473,479-503,509,526-527,538-548,554,565-566,587-590,611,615-620,622,628,630-639,641-659,665,691-692,710-711,727,733-749,755-765,796-813,816-888,894-906,917-923,949-951,957-959,966-1017
+  s_01e2846b334792::t_b26a446bea36ab 90-94,118-142,151-156,165-175,184,186-190,197-201,204-208,211-221,223-227,244,323-327,329-333,336-340,345-349,358-363,408-422,426-435,438-447,454-463,466-470,474-478,504-508,510-525,528-537,549-553,555-564,567-586,591-610,612-614,621,623-627,629,640,660-664,666-690,693-709,712-726,728-732,750-754,766-795,814-815,889-893,907-916,924-948,952-956,960-965
+Makefile
+  s_01e2846b334792::t_e2f5325bec8d44 47-91
+foundry.toml
+  s_01e2846b334792::t_eb094aed96b14e 10-11,51-53,81
+scripts/markets/tempo/AaveV4TempoSafeRound1.s.sol
+  s_01e2846b334792::t_17995437cfff08 1-21
+scripts/markets/tempo/AaveV4VerifyTempo.s.sol
+  s_01e2846b334792::t_7463328f0a41fe 1-94
+scripts/markets/tempo/config/deploy.json
+  s_01e2846b334792::t_7e485046522219 1-18
+scripts/markets/tempo/docs/safe-1-setup.json
+  s_01e2846b334792::t_835754b905bb04 1-71
+scripts/markets/tempo/libraries/AaveV4TempoLiquidationLogic.sol
+  s_01e2846b334792::t_1172070cd5f11d 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dc3cda87992bc70de728efcb1e215b23ce02f199",
+  "prompts": {},
+  "sessions": {
+    "s_01e2846b334792": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edb07ebc-7716-4352-8aff-e47cf1f1d53d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "DhairyaSethi <55102840+DhairyaSethi@users.noreply.github.com>"
+    }
+  }
+}
