@@ -1,0 +1,64 @@
+tests/utils/BatchTestProcedures.sol
+  s_f9e7b3e6ff6917::t_bcc18908e09483 489
+tests/contracts/spoke/configurator/SpokeConfigurator.t.sol
+  s_f9e7b3e6ff6917::t_b3496cf631b710 1361,1621,1644,1656
+  s_f9e7b3e6ff6917::t_bcc18908e09483 1685-1686
+  s_f9e7b3e6ff6917::t_338cca4ac07fc6 1610,1635,1640,1645,1649,1661,1666,1668,1675,1680,1684,1690,1695,1697-1698,1701,1705,1713,1719,1726,1732
+snapshots/TakerPositionManager.Operations.json
+  s_f9e7b3e6ff6917::t_7556d7af95b1ab 5
+src/deployments/utils/libraries/InputUtils.sol
+  s_f9e7b3e6ff6917::t_0fc9505cc582fa 17
+tests/deployments/procedures/deploy/roles/AaveV4SpokeConfiguratorRolesProcedure.t.sol
+  s_f9e7b3e6ff6917::t_b3496cf631b710 101,121-140
+snapshots/SignatureGateway.Operations.json
+  s_f9e7b3e6ff6917::t_7556d7af95b1ab 2-3,5
+src/deployments/procedures/roles/AaveV4SpokeConfiguratorRolesProcedure.sol
+  s_f9e7b3e6ff6917::t_0fc9505cc582fa 11,13,28
+src/spoke/SpokeConfigurator.sol
+  s_f9e7b3e6ff6917::t_1dac08fe8d12ad 7,408-422,475-476,480-481,485-486,490-491,495-496,500-501,543-563,631-637,640-827
+  s_f9e7b3e6ff6917::t_02f0b191f25f0f 638-639
+  s_f9e7b3e6ff6917::t_563892da65ca03 828
+src/deployments/utils/libraries/Roles.sol
+  s_f9e7b3e6ff6917::t_9cb3b6f72d51cf 30,32,34,38
+  s_f9e7b3e6ff6917::t_0fc9505cc582fa 148,168-187
+tests/contracts/spoke/configurator/SpokeConfigurator.BulkLevers.t.sol
+  s_f9e7b3e6ff6917::t_b3496cf631b710 1-1721,1725,1730,1737,1740-1741,1744-1820
+  s_f9e7b3e6ff6917::t_02f0b191f25f0f 1743
+  s_f9e7b3e6ff6917::t_df716d09fc2b5f 1722-1724,1726-1729,1731-1736,1738-1739,1742
+tests/deployments/procedures/deploy/roles/AaveV4AccessManagerRolesProcedure.t.sol
+  s_f9e7b3e6ff6917::t_b3496cf631b710 202
+src/deployments/README.md
+  s_f9e7b3e6ff6917::t_9cb3b6f72d51cf 35,110,112,116,154-156
+  s_f9e7b3e6ff6917::t_4905d2604014ad 199,252
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_f9e7b3e6ff6917::t_02f0b191f25f0f 248,577,584-585,598-599,629,639-640
+  s_f9e7b3e6ff6917::t_1dac08fe8d12ad 10-21,249-253,512-528,561-563,565,567-569,571,573-576,578-580,582-583,586-588,590-591,593-595,597,600-602,626-628,630-638,641-657
+  s_f9e7b3e6ff6917::t_9c0fa1b9679afe 658
+tests/contracts/spoke/configurator/SpokeConfigurator.Freeze.t.sol
+  s_f9e7b3e6ff6917::t_bcc18908e09483 1061-1062,1068,1073,1075-1076,1081,1083,1087,1089-1090,1095,1097,1104,1107,1119,1121-1122,1128,1131-1132,1135,1139,1144,1146,1150,1157,1160,1163,1169,1172,1177,1183,1187,1190,1193,1197-1198,1203,1208,1211-1212,1218,1222,1228,1230-1231,1236,1238,1244,1246-1247
+  s_f9e7b3e6ff6917::t_b3496cf631b710 99,114-115,841-845,857,1289-1292,1312-1316,1475,1482,1488,1493,1498
+  s_f9e7b3e6ff6917::t_ef17cd2acb0d84 98,130,139,333,343,1012,1019,1042,1059,1255-1256,1262,1468-1474,1476-1481,1483-1486,1491,1496
+tests/contracts/spoke/configurator/SpokeConfigurator.Invariant.t.sol
+  s_f9e7b3e6ff6917::t_b3496cf631b710 1-6,8-776
+  s_f9e7b3e6ff6917::t_275fc28eeae044 7
+tests/config-engine/SpokeEngine.t.sol
+  s_f9e7b3e6ff6917::t_5a9f47efe22599 292,344-345
+tests/contracts/spoke/configurator/SpokeConfigurator.GranularAccessControl.t.sol
+  s_f9e7b3e6ff6917::t_3f1ea85f1de00e 47-48,64-81,206-210,215,218,221,223-224,226,229,232,235,244,247,250,480,482,493,495-496,502,504,515,518-519,525,527,533,535-536
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "814bca87db7671c42e82fcaeb44071066387a7b3",
+  "prompts": {},
+  "sessions": {
+    "s_f9e7b3e6ff6917": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a188a7dc-5ac2-4baf-afa1-6a4c86d1ec50",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
