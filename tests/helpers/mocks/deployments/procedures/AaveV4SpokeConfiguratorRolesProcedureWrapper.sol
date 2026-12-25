@@ -39,12 +39,4 @@ contract AaveV4SpokeConfiguratorRolesProcedureWrapper {
   function getSpokeConfiguratorDomainAdminRoleSelectors() external pure returns (bytes4[] memory) {
     return Roles.getSpokeConfiguratorDomainAdminRoleSelectors();
   }
-
-  function getSpokeConfiguratorEmergencyStewardRoleSelectors()
-    external
-    pure
-    returns (bytes4[] memory)
-  {
-    return Roles.getSpokeConfiguratorEmergencyStewardRoleSelectors();
-  }
 }

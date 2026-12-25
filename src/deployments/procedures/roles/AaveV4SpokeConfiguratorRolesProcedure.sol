@@ -8,16 +8,11 @@ import {Roles} from 'src/deployments/utils/libraries/Roles.sol';
 /// @author Aave Labs
 /// @notice Procedures for granting and setting up SpokeConfigurator roles on the AccessManager.
 library AaveV4SpokeConfiguratorRolesProcedure {
-  /// @notice Grants the SpokeConfigurator domain admin role (400) and EmergencySteward role (401) to `admin`.
+  /// @notice Grants the SpokeConfigurator domain admin role (400) to `admin`.
   /// @param accessManager The address of the AccessManager contract.
-  /// @param admin The address to receive the SpokeConfigurator roles.
+  /// @param admin The address to receive the SpokeConfigurator domain admin role.
   function grantSpokeConfiguratorAllRoles(address accessManager, address admin) internal {
     grantSpokeConfiguratorRole(accessManager, Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE, admin);
-    grantSpokeConfiguratorRole(
-      accessManager,
-      Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
-      admin
-    );
   }
 
   /// @notice Grants a specific SpokeConfigurator role to the given address.
@@ -30,7 +25,7 @@ library AaveV4SpokeConfiguratorRolesProcedure {
     IAccessManager(accessManager).grantRole({roleId: role, account: admin, executionDelay: 0});
   }
 
-  /// @notice Sets up the SpokeConfigurator domain admin and EmergencySteward roles with their target selectors.
+  /// @notice Sets up the SpokeConfigurator domain admin role with all target selectors.
   /// @param accessManager The address of the AccessManager contract.
   /// @param spokeConfigurator The address of the SpokeConfigurator contract.
   function setupSpokeConfiguratorAllRoles(
@@ -42,12 +37,6 @@ library AaveV4SpokeConfiguratorRolesProcedure {
       spokeConfigurator,
       Roles.SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE,
       Roles.getSpokeConfiguratorDomainAdminRoleSelectors()
-    );
-    setupSpokeConfiguratorRole(
-      accessManager,
-      spokeConfigurator,
-      Roles.SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE,
-      Roles.getSpokeConfiguratorEmergencyStewardRoleSelectors()
     );
   }
 

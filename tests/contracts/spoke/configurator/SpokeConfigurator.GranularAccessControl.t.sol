@@ -44,8 +44,8 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     manager.grantRole(LIQUIDATION_CONFIG_MANAGER_ROLE, LIQUIDATION_CONFIG_MANAGER, 0);
     manager.grantRole(POSITION_MANAGER_ADMIN_ROLE, POSITION_MANAGER_ADMIN, 0);
 
-    // Set up RESERVE_MANAGER_ROLE permissions (28 functions)
-    bytes4[] memory reserveSelectors = new bytes4[](28);
+    // Set up RESERVE_MANAGER_ROLE permissions (33 functions)
+    bytes4[] memory reserveSelectors = new bytes4[](33);
     reserveSelectors[0] = ISpokeConfigurator.updateReservePriceSource.selector;
     reserveSelectors[1] = ISpokeConfigurator.addReserve.selector;
     reserveSelectors[2] = ISpokeConfigurator.updatePaused.selector;
@@ -61,19 +61,24 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     reserveSelectors[12] = ISpokeConfigurator.updateLiquidationFee.selector;
     reserveSelectors[13] = ISpokeConfigurator.addDynamicReserveConfig.selector;
     reserveSelectors[14] = ISpokeConfigurator.updateDynamicReserveConfig.selector;
-    reserveSelectors[15] = ISpokeConfigurator.pauseReserve.selector;
-    reserveSelectors[16] = ISpokeConfigurator.freezeReserve.selector;
-    reserveSelectors[17] = ISpokeConfigurator.unfreezeReserve.selector;
-    reserveSelectors[18] = ISpokeConfigurator.disableBorrowing.selector;
-    reserveSelectors[19] = ISpokeConfigurator.holdPaused.selector;
-    reserveSelectors[20] = ISpokeConfigurator.releasePaused.selector;
-    reserveSelectors[21] = ISpokeConfigurator.holdFrozen.selector;
-    reserveSelectors[22] = ISpokeConfigurator.releaseFrozen.selector;
-    reserveSelectors[23] = ISpokeConfigurator.zeroCollateralFactor.selector;
-    reserveSelectors[24] = ISpokeConfigurator.restoreCollateralFactor.selector;
-    reserveSelectors[25] = ISpokeConfigurator.holdZeroCollateralFactor.selector;
-    reserveSelectors[26] = ISpokeConfigurator.releaseZeroCollateralFactor.selector;
-    reserveSelectors[27] = ISpokeConfigurator.pauseReserveAndZeroCF.selector;
+    reserveSelectors[15] = ISpokeConfigurator.pauseAllReserves.selector;
+    reserveSelectors[16] = ISpokeConfigurator.pauseAllReservesAndZeroCF.selector;
+    reserveSelectors[17] = ISpokeConfigurator.unpauseAllReserves.selector;
+    reserveSelectors[18] = ISpokeConfigurator.pauseReserve.selector;
+    reserveSelectors[19] = ISpokeConfigurator.pauseReserveAndZeroCF.selector;
+    reserveSelectors[20] = ISpokeConfigurator.freezeReserve.selector;
+    reserveSelectors[21] = ISpokeConfigurator.unfreezeReserve.selector;
+    reserveSelectors[22] = ISpokeConfigurator.freezeSpoke.selector;
+    reserveSelectors[23] = ISpokeConfigurator.unfreezeSpoke.selector;
+    reserveSelectors[24] = ISpokeConfigurator.freezeAsset.selector;
+    reserveSelectors[25] = ISpokeConfigurator.unfreezeAsset.selector;
+    reserveSelectors[26] = ISpokeConfigurator.disableBorrowing.selector;
+    reserveSelectors[27] = ISpokeConfigurator.disableAssetBorrowing.selector;
+    reserveSelectors[28] = ISpokeConfigurator.zeroCollateralFactor.selector;
+    reserveSelectors[29] = ISpokeConfigurator.restoreCollateralFactor.selector;
+    reserveSelectors[30] = ISpokeConfigurator.zeroAssetCollateralFactor.selector;
+    reserveSelectors[31] = ISpokeConfigurator.restoreAssetCollateralFactor.selector;
+    reserveSelectors[32] = ISpokeConfigurator.restoreSpokeCollateralFactor.selector;
     manager.setTargetFunctionRole(
       address(spokeConfigurator),
       reserveSelectors,
@@ -198,8 +203,16 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
         (spokeAddr, hubAddr, underlying, 0, dynamicConfig)
       )
     );
+    reserveManagerCalldata.push(abi.encodeCall(ISpokeConfigurator.pauseAllReserves, (spokeAddr)));
+    reserveManagerCalldata.push(
+      abi.encodeCall(ISpokeConfigurator.pauseAllReservesAndZeroCF, (spokeAddr))
+    );
+    reserveManagerCalldata.push(abi.encodeCall(ISpokeConfigurator.unpauseAllReserves, (spokeAddr)));
     reserveManagerCalldata.push(
       abi.encodeCall(ISpokeConfigurator.pauseReserve, (spokeAddr, hubAddr, underlying))
+    );
+    reserveManagerCalldata.push(
+      abi.encodeCall(ISpokeConfigurator.pauseReserveAndZeroCF, (spokeAddr, hubAddr, underlying))
     );
     reserveManagerCalldata.push(
       abi.encodeCall(ISpokeConfigurator.freezeReserve, (spokeAddr, hubAddr, underlying))
@@ -207,32 +220,19 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     reserveManagerCalldata.push(
       abi.encodeCall(ISpokeConfigurator.unfreezeReserve, (spokeAddr, hubAddr, underlying))
     );
+    reserveManagerCalldata.push(abi.encodeCall(ISpokeConfigurator.freezeSpoke, (spokeAddr)));
+    reserveManagerCalldata.push(abi.encodeCall(ISpokeConfigurator.unfreezeSpoke, (spokeAddr)));
+    reserveManagerCalldata.push(
+      abi.encodeCall(ISpokeConfigurator.freezeAsset, (hubAddr, underlying))
+    );
+    reserveManagerCalldata.push(
+      abi.encodeCall(ISpokeConfigurator.unfreezeAsset, (hubAddr, underlying))
+    );
     reserveManagerCalldata.push(
       abi.encodeCall(ISpokeConfigurator.disableBorrowing, (spokeAddr, hubAddr, underlying))
     );
     reserveManagerCalldata.push(
-      abi.encodeCall(
-        ISpokeConfigurator.holdPaused,
-        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
-      )
-    );
-    reserveManagerCalldata.push(
-      abi.encodeCall(
-        ISpokeConfigurator.releasePaused,
-        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
-      )
-    );
-    reserveManagerCalldata.push(
-      abi.encodeCall(
-        ISpokeConfigurator.holdFrozen,
-        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
-      )
-    );
-    reserveManagerCalldata.push(
-      abi.encodeCall(
-        ISpokeConfigurator.releaseFrozen,
-        (spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK)
-      )
+      abi.encodeCall(ISpokeConfigurator.disableAssetBorrowing, (hubAddr, underlying))
     );
     reserveManagerCalldata.push(
       abi.encodeCall(ISpokeConfigurator.zeroCollateralFactor, (spokeAddr, hubAddr, underlying))
@@ -241,19 +241,13 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
       abi.encodeCall(ISpokeConfigurator.restoreCollateralFactor, (spokeAddr, hubAddr, underlying))
     );
     reserveManagerCalldata.push(
-      abi.encodeCall(
-        ISpokeConfigurator.holdZeroCollateralFactor,
-        (spokeAddr, reserveId, BulkLeversMap.ASSET_MASK)
-      )
+      abi.encodeCall(ISpokeConfigurator.zeroAssetCollateralFactor, (hubAddr, underlying))
     );
     reserveManagerCalldata.push(
-      abi.encodeCall(
-        ISpokeConfigurator.releaseZeroCollateralFactor,
-        (spokeAddr, reserveId, BulkLeversMap.ASSET_MASK)
-      )
+      abi.encodeCall(ISpokeConfigurator.restoreAssetCollateralFactor, (hubAddr, underlying))
     );
     reserveManagerCalldata.push(
-      abi.encodeCall(ISpokeConfigurator.pauseReserveAndZeroCF, (spokeAddr, hubAddr, underlying))
+      abi.encodeCall(ISpokeConfigurator.restoreSpokeCollateralFactor, (spokeAddr))
     );
   }
 
@@ -483,9 +477,9 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     assertFalse(spoke.getReserveConfig(reserveId).borrowable);
   }
 
-  function test_reserveManager_canCall_holdFrozen() public {
+  function test_reserveManager_canCall_freezeAsset() public {
     vm.prank(RESERVE_MANAGER);
-    spokeConfigurator.holdFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.freezeAsset(hubAddr, underlying);
 
     assertTrue(spoke.getReserveConfig(reserveId).frozen);
     (bool frozenByFreezeAsset, ) = spokeConfigurator.getFrozenByBulkLevers(
@@ -496,18 +490,18 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     assertTrue(frozenByFreezeAsset);
   }
 
-  function test_reserveManager_canCall_releaseFrozen() public {
+  function test_reserveManager_canCall_unfreezeAsset() public {
     vm.startPrank(RESERVE_MANAGER);
-    spokeConfigurator.holdFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
-    spokeConfigurator.releaseFrozen(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.freezeAsset(hubAddr, underlying);
+    spokeConfigurator.unfreezeAsset(hubAddr, underlying);
     vm.stopPrank();
 
     assertFalse(spoke.getReserveConfig(reserveId).frozen);
   }
 
-  function test_reserveManager_canCall_holdZeroCollateralFactor() public {
+  function test_reserveManager_canCall_zeroAssetCollateralFactor() public {
     vm.prank(RESERVE_MANAGER);
-    spokeConfigurator.holdZeroCollateralFactor(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.zeroAssetCollateralFactor(hubAddr, underlying);
 
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, 0);
     (, bool byAsset, , ) = spokeConfigurator.getSavedCollateralFactor(
@@ -518,28 +512,28 @@ contract SpokeConfiguratorGranularAccessControlTest is Base {
     assertTrue(byAsset);
   }
 
-  function test_reserveManager_canCall_releaseZeroCollateralFactor() public {
+  function test_reserveManager_canCall_restoreAssetCollateralFactor() public {
     uint256 collateralFactor = _getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor;
     vm.startPrank(RESERVE_MANAGER);
-    spokeConfigurator.holdZeroCollateralFactor(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
-    spokeConfigurator.releaseZeroCollateralFactor(spokeAddr, reserveId, BulkLeversMap.ASSET_MASK);
+    spokeConfigurator.zeroAssetCollateralFactor(hubAddr, underlying);
+    spokeConfigurator.restoreAssetCollateralFactor(hubAddr, underlying);
     vm.stopPrank();
 
     assertEq(_getLatestDynamicReserveConfig(spoke, reserveId).collateralFactor, collateralFactor);
   }
 
-  function test_reserveManager_canCall_holdPaused() public {
+  function test_reserveManager_canCall_pauseAllReserves() public {
     vm.prank(RESERVE_MANAGER);
-    spokeConfigurator.holdPaused(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
+    spokeConfigurator.pauseAllReserves(spokeAddr);
 
     assertTrue(spoke.getReserveConfig(reserveId).paused);
     assertTrue(spokeConfigurator.getPausedByBulkLevers(spokeAddr, hubAddr, underlying));
   }
 
-  function test_reserveManager_canCall_releasePaused() public {
+  function test_reserveManager_canCall_unpauseAllReserves() public {
     vm.startPrank(RESERVE_MANAGER);
-    spokeConfigurator.holdPaused(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
-    spokeConfigurator.releasePaused(spokeAddr, reserveId, BulkLeversMap.SPOKE_MASK);
+    spokeConfigurator.pauseAllReserves(spokeAddr);
+    spokeConfigurator.unpauseAllReserves(spokeAddr);
     vm.stopPrank();
 
     assertFalse(spoke.getReserveConfig(reserveId).paused);

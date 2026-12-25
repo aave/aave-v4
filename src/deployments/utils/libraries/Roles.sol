@@ -5,7 +5,6 @@ import {IHub} from 'src/hub/interfaces/IHub.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 import {IHubConfigurator} from 'src/hub/interfaces/IHubConfigurator.sol';
 import {ISpokeConfigurator} from 'src/spoke/interfaces/ISpokeConfigurator.sol';
-import {IEmergencySteward} from 'src/emergency/interfaces/IEmergencySteward.sol';
 
 /// @title Roles library
 /// @author Aave Labs
@@ -17,7 +16,6 @@ import {IEmergencySteward} from 'src/emergency/interfaces/IEmergencySteward.sol'
 ///   - HubConfigurator:   200-299
 ///   - Spoke:             300-399
 ///   - SpokeConfigurator: 400-499
-///   - EmergencySteward:  500-599
 ///
 /// ## Role strategy
 ///
@@ -29,16 +27,15 @@ import {IEmergencySteward} from 'src/emergency/interfaces/IEmergencySteward.sol'
 /// HUB_FEE_MINTER_ROLE, HUB_DEFICIT_ELIMINATOR_ROLE each control a distinct set
 /// of selectors).
 ///
-/// HubConfigurator, SpokeConfigurator and EmergencySteward follow a different approach: initially,
+/// HubConfigurator and SpokeConfigurator follow a different approach: initially,
 /// a single Domain Admin role per domain (HUB_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 200,
-/// SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400, EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500)
-/// holds all target selectors.
+/// SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400) holds all target selectors.
 /// As more granular roles are introduced, they are added at the next available ID
-/// (201, 202, ... / 401, 402, ... / 501, 502, ...) and the corresponding selectors are reassigned
+/// (201, 202, ... / 401, 402, ...) and the corresponding selectors are reassigned
 /// from the Domain Admin role to the new granular role:
 ///   - Existing role IDs should never be overwritten or reused for a different purpose.
 ///   - New roles are always appended with an incremented ID.
-///   - The Domain Admin role (200/400/500) only ever has its selector set shrink over
+///   - The Domain Admin role (200/400) only ever has its selector set shrink over
 ///     time as selectors are divided into more granular roles.
 ///   - Addresses holding the Domain Admin role should be granted the new
 ///     granular role to retain their existing access.
@@ -62,10 +59,6 @@ library Roles {
 
   // SpokeConfigurator roles — granularize as needed with new roles appended
   uint64 public constant SPOKE_CONFIGURATOR_DOMAIN_ADMIN_ROLE = 400;
-  uint64 public constant SPOKE_CONFIGURATOR_EMERGENCY_STEWARD_ROLE = 401;
-
-  // EmergencySteward roles — granularize as needed with new roles appended
-  uint64 public constant EMERGENCY_STEWARD_DOMAIN_ADMIN_ROLE = 500;
 
   // ─── Hub selector getters ───
 
@@ -152,7 +145,7 @@ library Roles {
 
   /// @notice Returns the function selectors associated with the SpokeConfigurator Domain Admin role.
   function getSpokeConfiguratorDomainAdminRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](27);
+    bytes4[] memory selectors = new bytes4[](39);
     selectors[0] = ISpokeConfigurator.updateReservePriceSource.selector;
     selectors[1] = ISpokeConfigurator.updateLiquidationTargetHealthFactor.selector;
     selectors[2] = ISpokeConfigurator.updateHealthFactorForMaxBonus.selector;
@@ -172,50 +165,26 @@ library Roles {
     selectors[16] = ISpokeConfigurator.updateLiquidationFee.selector;
     selectors[17] = ISpokeConfigurator.addDynamicReserveConfig.selector;
     selectors[18] = ISpokeConfigurator.updateDynamicReserveConfig.selector;
-    selectors[19] = ISpokeConfigurator.pauseReserve.selector;
-    selectors[20] = ISpokeConfigurator.pauseReserveAndZeroCF.selector;
-    selectors[21] = ISpokeConfigurator.freezeReserve.selector;
-    selectors[22] = ISpokeConfigurator.unfreezeReserve.selector;
-    selectors[23] = ISpokeConfigurator.zeroCollateralFactor.selector;
-    selectors[24] = ISpokeConfigurator.restoreCollateralFactor.selector;
-    selectors[25] = ISpokeConfigurator.updatePositionManager.selector;
-    selectors[26] = ISpokeConfigurator.deactivatePositionManager.selector;
-    return selectors;
-  }
-
-  /// @notice Returns the function selectors associated with the SpokeConfigurator EmergencySteward role.
-  function getSpokeConfiguratorEmergencyStewardRoleSelectors()
-    internal
-    pure
-    returns (bytes4[] memory)
-  {
-    bytes4[] memory selectors = new bytes4[](7);
-    selectors[0] = ISpokeConfigurator.disableBorrowing.selector;
-    selectors[1] = ISpokeConfigurator.holdPaused.selector;
-    selectors[2] = ISpokeConfigurator.releasePaused.selector;
-    selectors[3] = ISpokeConfigurator.holdFrozen.selector;
-    selectors[4] = ISpokeConfigurator.releaseFrozen.selector;
-    selectors[5] = ISpokeConfigurator.holdZeroCollateralFactor.selector;
-    selectors[6] = ISpokeConfigurator.releaseZeroCollateralFactor.selector;
-    return selectors;
-  }
-
-  // ─── EmergencySteward selector getters ───
-
-  /// @notice Returns the function selectors associated with the EmergencySteward Domain Admin role.
-  function getEmergencyStewardDomainAdminRoleSelectors() internal pure returns (bytes4[] memory) {
-    bytes4[] memory selectors = new bytes4[](11);
-    selectors[0] = IEmergencySteward.pauseAllReserves.selector;
-    selectors[1] = IEmergencySteward.pauseAllReservesAndZeroCF.selector;
-    selectors[2] = IEmergencySteward.unpauseAllReserves.selector;
-    selectors[3] = IEmergencySteward.freezeSpoke.selector;
-    selectors[4] = IEmergencySteward.unfreezeSpoke.selector;
-    selectors[5] = IEmergencySteward.restoreSpokeCollateralFactor.selector;
-    selectors[6] = IEmergencySteward.freezeAsset.selector;
-    selectors[7] = IEmergencySteward.unfreezeAsset.selector;
-    selectors[8] = IEmergencySteward.zeroAssetCollateralFactor.selector;
-    selectors[9] = IEmergencySteward.restoreAssetCollateralFactor.selector;
-    selectors[10] = IEmergencySteward.disableAssetBorrowing.selector;
+    selectors[19] = ISpokeConfigurator.pauseAllReserves.selector;
+    selectors[20] = ISpokeConfigurator.pauseAllReservesAndZeroCF.selector;
+    selectors[21] = ISpokeConfigurator.unpauseAllReserves.selector;
+    selectors[22] = ISpokeConfigurator.pauseReserve.selector;
+    selectors[23] = ISpokeConfigurator.pauseReserveAndZeroCF.selector;
+    selectors[24] = ISpokeConfigurator.freezeReserve.selector;
+    selectors[25] = ISpokeConfigurator.unfreezeReserve.selector;
+    selectors[26] = ISpokeConfigurator.freezeSpoke.selector;
+    selectors[27] = ISpokeConfigurator.unfreezeSpoke.selector;
+    selectors[28] = ISpokeConfigurator.freezeAsset.selector;
+    selectors[29] = ISpokeConfigurator.unfreezeAsset.selector;
+    selectors[30] = ISpokeConfigurator.disableBorrowing.selector;
+    selectors[31] = ISpokeConfigurator.disableAssetBorrowing.selector;
+    selectors[32] = ISpokeConfigurator.zeroCollateralFactor.selector;
+    selectors[33] = ISpokeConfigurator.restoreCollateralFactor.selector;
+    selectors[34] = ISpokeConfigurator.zeroAssetCollateralFactor.selector;
+    selectors[35] = ISpokeConfigurator.restoreAssetCollateralFactor.selector;
+    selectors[36] = ISpokeConfigurator.restoreSpokeCollateralFactor.selector;
+    selectors[37] = ISpokeConfigurator.updatePositionManager.selector;
+    selectors[38] = ISpokeConfigurator.deactivatePositionManager.selector;
     return selectors;
   }
 }

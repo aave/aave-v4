@@ -53,7 +53,6 @@ library TestTypes {
   struct TestEnvReport {
     address accessManager;
     address treasurySpoke;
-    address emergencySteward;
     TestHubReport[] hubReports;
     TestSpokeReport[] spokeReports;
     TestGatewaysReport gatewaysReport;

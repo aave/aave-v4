@@ -7,6 +7,18 @@ import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
 /// @author Aave Labs
 /// @notice Interface for the SpokeConfigurator.
 interface ISpokeConfigurator {
+  /// @notice The actions a bulk lever applies to each reserve.
+  enum BulkLever {
+    Pause,
+    PauseAndZeroCF,
+    Unpause,
+    Freeze,
+    Unfreeze,
+    ZeroCF,
+    RestoreCF,
+    DisableBorrowing
+  }
+
   /// @notice Data to restore the collateral factor of a reserve that levers hold at zero.
   /// @dev dynamicConfigKey The dynamic config key saved the last time the collateral factor went to zero.
   /// @dev levers The levers holding the collateral factor at zero, as a `BulkLeversMap` bitmap.
@@ -233,6 +245,12 @@ interface ISpokeConfigurator {
     bool newActive
   );
 
+  /// @notice Emitted when an asset-wide lever skips a Spoke that rejects the change as unauthorized.
+  /// @param spoke The address of the Spoke.
+  /// @param hub The address of the Hub.
+  /// @param underlying The address of the underlying asset.
+  event SpokeSkipped(address indexed spoke, address indexed hub, address indexed underlying);
+
   /// @notice Thrown when an address parameter is the zero address.
   error InvalidAddress();
 
@@ -260,9 +278,6 @@ interface ISpokeConfigurator {
 
   /// @notice Thrown when restoring a collateral factor whose latest config is not the zero config a lever holds.
   error InvalidSavedCollateralFactor();
-
-  /// @notice Thrown when the mask is not a bulk lever mask the function accepts.
-  error InvalidBulkLeverMask();
 
   /// @notice Updates the price source of a reserve.
   /// @dev The price source must implement IPriceFeed.
@@ -494,6 +509,23 @@ interface ISpokeConfigurator {
     ISpoke.DynamicReserveConfig calldata dynamicConfig
   ) external;
 
+  /// @notice Pauses all reserves of a Spoke.
+  /// @dev Records the reserves it pauses so `unpauseAllReserves` unpauses only those.
+  /// @param spoke The address of the Spoke.
+  function pauseAllReserves(address spoke) external;
+
+  /// @notice Pauses all reserves of a Spoke and zeroes their collateral factors.
+  /// @dev Existing positions keep their collateral factor until refreshed. Records the reserves it pauses so
+  /// `unpauseAllReserves` unpauses only those, and the collateral factors it zeroes so
+  /// `restoreSpokeCollateralFactor` restores only those, once the reserves are unpaused.
+  /// @param spoke The address of the Spoke.
+  function pauseAllReservesAndZeroCF(address spoke) external;
+
+  /// @notice Unpauses the reserves that `pauseAllReserves` or `pauseAllReservesAndZeroCF` paused on a Spoke.
+  /// @dev Does not restore collateral factors; see `restoreSpokeCollateralFactor`.
+  /// @param spoke The address of the Spoke.
+  function unpauseAllReserves(address spoke) external;
+
   /// @notice Pauses a reserve of a spoke.
   /// @dev Clears the bulk lever records of the paused flag. Skips the write if the reserve is already paused.
   /// @param spoke The address of the Spoke.
@@ -526,6 +558,35 @@ interface ISpokeConfigurator {
   /// @param underlying The address of the underlying asset.
   function unfreezeReserve(address spoke, address hub, address underlying) external;
 
+  /// @notice Freezes all reserves of a Spoke and zeroes their collateral factors.
+  /// @dev Records the reserves it freezes so `unfreezeSpoke` unfreezes only those, and the collateral factors it
+  /// zeroes so `restoreSpokeCollateralFactor` restores only those.
+  /// @param spoke The address of the Spoke.
+  function freezeSpoke(address spoke) external;
+
+  /// @notice Unfreezes the reserves that `freezeSpoke` froze on a Spoke.
+  /// @dev Reserves also frozen by `freezeAsset` stay frozen. Does not restore collateral factors; see
+  /// `restoreSpokeCollateralFactor`.
+  /// @param spoke The address of the Spoke.
+  function unfreezeSpoke(address spoke) external;
+
+  /// @notice Freezes the reserve of an asset and zeroes its collateral factor on every Spoke registered for that
+  /// asset on a specified Hub.
+  /// @dev Records the reserves it freezes so `unfreezeAsset` unfreezes only those, and the collateral factors it
+  /// zeroes so `restoreAssetCollateralFactor` restores only those. Skips Spokes without a reserve for the asset.
+  /// Skips Spokes that reject the change as unauthorized and emits `SpokeSkipped` for each.
+  /// @param hub The address of the Hub.
+  /// @param underlying The address of the underlying asset.
+  function freezeAsset(address hub, address underlying) external;
+
+  /// @notice Unfreezes the reserves that `freezeAsset` froze for an asset on a specified Hub.
+  /// @dev Reserves also frozen by `freezeSpoke` stay frozen. Does not restore collateral factors; see
+  /// `restoreAssetCollateralFactor`. Skips Spokes that reject the change as unauthorized and emits `SpokeSkipped`
+  /// for each; call again once they authorize it.
+  /// @param hub The address of the Hub.
+  /// @param underlying The address of the underlying asset.
+  function unfreezeAsset(address hub, address underlying) external;
+
   /// @notice Disables borrowing of a reserve.
   /// @dev Does nothing if the reserve is already not borrowable. Re-enabling is done through `updateBorrowable`.
   /// @param spoke The address of the Spoke.
@@ -533,49 +594,12 @@ interface ISpokeConfigurator {
   /// @param underlying The address of the underlying asset.
   function disableBorrowing(address spoke, address hub, address underlying) external;
 
-  /// @notice Pauses a reserve and records `mask` as holding the paused flag, per `BulkLeversMap.brake`.
-  /// @param spoke The address of the Spoke.
-  /// @param reserveId The identifier of the reserve.
-  /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `SPOKE_MASK`.
-  function holdPaused(address spoke, uint256 reserveId, uint8 mask) external;
-
-  /// @notice Releases the hold of `mask` on the paused flag of a reserve, and unpauses the reserve once no bulk
-  /// lever holds it.
-  /// @param spoke The address of the Spoke.
-  /// @param reserveId The identifier of the reserve.
-  /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `SPOKE_MASK`.
-  function releasePaused(address spoke, uint256 reserveId, uint8 mask) external;
-
-  /// @notice Freezes a reserve, zeroes its collateral factor and records `mask` as holding both, per
-  /// `BulkLeversMap.brake`.
-  /// @dev Unlike `freezeReserve`, does not revert if the reserve is already frozen with a zero collateral factor.
-  /// @param spoke The address of the Spoke.
-  /// @param reserveId The identifier of the reserve.
-  /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function holdFrozen(address spoke, uint256 reserveId, uint8 mask) external;
-
-  /// @notice Releases the hold of `mask` on the frozen flag of a reserve, and unfreezes the reserve once no bulk
-  /// lever holds it.
-  /// @dev Does not restore the collateral factor; see `releaseZeroCollateralFactor`.
-  /// @param spoke The address of the Spoke.
-  /// @param reserveId The identifier of the reserve.
-  /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function releaseFrozen(address spoke, uint256 reserveId, uint8 mask) external;
-
-  /// @notice Zeroes the collateral factor of a reserve, saving the previous config, and records `mask` as holding
-  /// it at zero, per `BulkLeversMap.brake`.
-  /// @param spoke The address of the Spoke.
-  /// @param reserveId The identifier of the reserve.
-  /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function holdZeroCollateralFactor(address spoke, uint256 reserveId, uint8 mask) external;
-
-  /// @notice Releases the hold of `mask` on the zero collateral factor of a reserve, and once no lever holds it,
-  /// writes the saved config over the zero config a lever added if that is still the latest config.
-  /// @dev Does nothing while the reserve is paused or a bulk lever holds it frozen, so a later call can restore it.
-  /// @param spoke The address of the Spoke.
-  /// @param reserveId The identifier of the reserve.
-  /// @param mask The `BulkLeversMap` mask of the bulk lever. Must be `ASSET_MASK` or `SPOKE_MASK`.
-  function releaseZeroCollateralFactor(address spoke, uint256 reserveId, uint8 mask) external;
+  /// @notice Disables borrowing of an asset on every Spoke registered for that asset on a specified Hub.
+  /// @dev Skips Spokes without a reserve for the asset. Skips Spokes that reject the change as unauthorized and
+  /// emits `SpokeSkipped` for each. Re-enabling is done through `updateBorrowable`.
+  /// @param hub The address of the Hub.
+  /// @param underlying The address of the underlying asset.
+  function disableAssetBorrowing(address hub, address underlying) external;
 
   /// @notice Zeroes the collateral factor of a reserve without freezing it.
   /// @dev Saves the previous config for `restoreCollateralFactor`. Bulk releases leave it at zero, also when a bulk
@@ -598,6 +622,39 @@ interface ISpokeConfigurator {
     address hub,
     address underlying
   ) external returns (uint32);
+
+  /// @notice Zeroes the collateral factor of an asset on every Spoke registered for that asset on a specified Hub,
+  /// without freezing it.
+  /// @dev Records the collateral factors it zeroes so `restoreAssetCollateralFactor` restores only those. Skips
+  /// Spokes without a reserve for the asset. Skips Spokes that reject the change as unauthorized and emits
+  /// `SpokeSkipped` for each.
+  /// @param hub The address of the Hub.
+  /// @param underlying The address of the underlying asset.
+  function zeroAssetCollateralFactor(address hub, address underlying) external;
+
+  /// @notice Restores the collateral factors that `zeroAssetCollateralFactor` or `freezeAsset` zeroed for an asset
+  /// on a specified Hub.
+  /// @dev Collateral factors also zeroed by another lever stay at zero, and reserves given a new dynamic config since
+  /// are left as they are. Skips reserves that are paused or still frozen by a bulk lever; call again once they are
+  /// released. Skips Spokes that reject the change as unauthorized and emits `SpokeSkipped` for each; call again
+  /// once they authorize it.
+  /// @param hub The address of the Hub.
+  /// @param underlying The address of the underlying asset.
+  function restoreAssetCollateralFactor(address hub, address underlying) external;
+
+  /// @notice Restores the collateral factors that `freezeSpoke` or `pauseAllReservesAndZeroCF` zeroed on a Spoke.
+  /// @dev Collateral factors also zeroed by another lever stay at zero, and reserves given a new dynamic config since
+  /// are left as they are. Skips reserves that are paused or still frozen by a bulk lever; call again once they are
+  /// released.
+  /// @param spoke The address of the Spoke.
+  function restoreSpokeCollateralFactor(address spoke) external;
+
+  /// @notice Applies an asset-wide lever to a reserve.
+  /// @dev Only callable by the SpokeConfigurator itself.
+  /// @param spoke The address of the Spoke.
+  /// @param reserveId The identifier of the reserve.
+  /// @param lever The bulk lever to apply.
+  function applyAssetLever(address spoke, uint256 reserveId, BulkLever lever) external;
 
   /// @notice Updates the active flag of a spoke's position manager.
   /// @param spoke The address of the Spoke.

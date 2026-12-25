@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {SafeCast} from 'src/dependencies/openzeppelin/SafeCast.sol';
 import {AccessManagedUpgradeable} from 'src/dependencies/openzeppelin-upgradeable/AccessManagedUpgradeable.sol';
 import {BulkLeversMap} from 'src/libraries/BulkLeversMap.sol';
+import {IHub} from 'src/hub/interfaces/IHub.sol';
 import {IHubBase} from 'src/hub/interfaces/IHubBase.sol';
 import {IAaveOracle} from 'src/spoke/interfaces/IAaveOracle.sol';
 import {ISpoke} from 'src/spoke/interfaces/ISpoke.sol';
@@ -405,6 +406,21 @@ abstract contract SpokeConfigurator is
   }
 
   /// @inheritdoc ISpokeConfigurator
+  function pauseAllReserves(address spoke) external restricted {
+    _applySpokeLever(spoke, BulkLever.Pause);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function pauseAllReservesAndZeroCF(address spoke) external restricted {
+    _applySpokeLever(spoke, BulkLever.PauseAndZeroCF);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function unpauseAllReserves(address spoke) external restricted {
+    _applySpokeLever(spoke, BulkLever.Unpause);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
   function pauseReserve(address spoke, address hub, address underlying) external restricted {
     ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
     delete _pausedByBulkLevers[spoke][key.reserveId];
@@ -456,117 +472,33 @@ abstract contract SpokeConfigurator is
   }
 
   /// @inheritdoc ISpokeConfigurator
+  function freezeSpoke(address spoke) external restricted {
+    _applySpokeLever(spoke, BulkLever.Freeze);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function unfreezeSpoke(address spoke) external restricted {
+    _applySpokeLever(spoke, BulkLever.Unfreeze);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function freezeAsset(address hub, address underlying) external restricted {
+    _applyAssetLever(hub, underlying, BulkLever.Freeze);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function unfreezeAsset(address hub, address underlying) external restricted {
+    _applyAssetLever(hub, underlying, BulkLever.Unfreeze);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
   function disableBorrowing(address spoke, address hub, address underlying) external restricted {
-    ReserveKey memory key = _resolveReserveKey(spoke, hub, underlying);
-    ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
-    if (reserveConfig.borrowable) {
-      reserveConfig.borrowable = false;
-      key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
-      emit ReserveBorrowableUpdated(spoke, hub, underlying, key.reserveId, true, false);
-    }
+    _disableBorrowing(_resolveReserveKey(spoke, hub, underlying));
   }
 
   /// @inheritdoc ISpokeConfigurator
-  function holdPaused(address spoke, uint256 reserveId, uint8 mask) external restricted {
-    require(mask == BulkLeversMap.SPOKE_MASK, InvalidBulkLeverMask());
-    ReserveKey memory key = _getReserveKey(spoke, reserveId);
-    ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
-    bool pausedUpdated = !reserveConfig.paused;
-    if (pausedUpdated) {
-      reserveConfig.paused = true;
-      key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
-      emit ReservePausedUpdated(spoke, key.hub, key.underlying, key.reserveId, false, true);
-    }
-    _pausedByBulkLevers[spoke][key.reserveId] = BulkLeversMap.brake(
-      _pausedByBulkLevers[spoke][key.reserveId],
-      mask,
-      pausedUpdated
-    );
-  }
-
-  /// @inheritdoc ISpokeConfigurator
-  function releasePaused(address spoke, uint256 reserveId, uint8 mask) external restricted {
-    require(mask == BulkLeversMap.SPOKE_MASK, InvalidBulkLeverMask());
-    ReserveKey memory key = _getReserveKey(spoke, reserveId);
-    (uint8 bulkLevers, bool released) = BulkLeversMap.release(
-      _pausedByBulkLevers[spoke][key.reserveId],
-      mask
-    );
-    _pausedByBulkLevers[spoke][key.reserveId] = bulkLevers;
-    if (!released) {
-      return;
-    }
-    ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
-    if (reserveConfig.paused) {
-      reserveConfig.paused = false;
-      key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
-      emit ReservePausedUpdated(spoke, key.hub, key.underlying, key.reserveId, true, false);
-    }
-  }
-
-  /// @inheritdoc ISpokeConfigurator
-  function holdFrozen(address spoke, uint256 reserveId, uint8 mask) external restricted {
-    _validateAssetOrSpokeMask(mask);
-    ReserveKey memory key = _getReserveKey(spoke, reserveId);
-    (bool frozenUpdated, ) = _freezeReserve(key, mask);
-    _frozenByBulkLevers[spoke][key.reserveId] = BulkLeversMap.brake(
-      _frozenByBulkLevers[spoke][key.reserveId],
-      mask,
-      frozenUpdated
-    );
-  }
-
-  /// @inheritdoc ISpokeConfigurator
-  function releaseFrozen(address spoke, uint256 reserveId, uint8 mask) external restricted {
-    _validateAssetOrSpokeMask(mask);
-    ReserveKey memory key = _getReserveKey(spoke, reserveId);
-    (uint8 bulkLevers, bool released) = BulkLeversMap.release(
-      _frozenByBulkLevers[spoke][key.reserveId],
-      mask
-    );
-    _frozenByBulkLevers[spoke][key.reserveId] = bulkLevers;
-    if (released) {
-      _unfreezeReserve(key);
-    }
-  }
-
-  /// @inheritdoc ISpokeConfigurator
-  function holdZeroCollateralFactor(
-    address spoke,
-    uint256 reserveId,
-    uint8 mask
-  ) external restricted {
-    _validateAssetOrSpokeMask(mask);
-    _zeroCollateralFactor(_getReserveKey(spoke, reserveId), mask);
-  }
-
-  /// @inheritdoc ISpokeConfigurator
-  function releaseZeroCollateralFactor(
-    address spoke,
-    uint256 reserveId,
-    uint8 mask
-  ) external restricted {
-    _validateAssetOrSpokeMask(mask);
-    ReserveKey memory key = _getReserveKey(spoke, reserveId);
-    SavedCollateralFactor memory saved = _savedCollateralFactor[spoke][key.reserveId];
-    if (
-      !BulkLeversMap.isHeld(saved.levers, mask) ||
-      _frozenByBulkLevers[spoke][key.reserveId] != 0 ||
-      key.spoke.getReserveConfig(key.reserveId).paused
-    ) {
-      return;
-    }
-    (uint8 levers, bool released) = BulkLeversMap.release(saved.levers, mask);
-    if (!released) {
-      _savedCollateralFactor[spoke][key.reserveId].levers = levers;
-      return;
-    }
-    _savedCollateralFactor[spoke][key.reserveId].levers = 0;
-    (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
-    // a lever's zero config takes the key right after the saved one
-    if (oldKey == saved.dynamicConfigKey + 1 && oldConfig.collateralFactor == 0) {
-      _restoreSavedConfig(key, oldKey, oldConfig, saved.dynamicConfigKey);
-    }
+  function disableAssetBorrowing(address hub, address underlying) external restricted {
+    _applyAssetLever(hub, underlying, BulkLever.DisableBorrowing);
   }
 
   /// @inheritdoc ISpokeConfigurator
@@ -606,6 +538,27 @@ abstract contract SpokeConfigurator is
     _savedCollateralFactor[spoke][key.reserveId].levers = 0;
     _restoreSavedConfig(key, oldKey, oldConfig, saved.dynamicConfigKey);
     return oldKey;
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function zeroAssetCollateralFactor(address hub, address underlying) external restricted {
+    _applyAssetLever(hub, underlying, BulkLever.ZeroCF);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function restoreAssetCollateralFactor(address hub, address underlying) external restricted {
+    _applyAssetLever(hub, underlying, BulkLever.RestoreCF);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function restoreSpokeCollateralFactor(address spoke) external restricted {
+    _applySpokeLever(spoke, BulkLever.RestoreCF);
+  }
+
+  /// @inheritdoc ISpokeConfigurator
+  function applyAssetLever(address spoke, uint256 reserveId, BulkLever lever) external {
+    require(msg.sender == address(this), AccessManagedUnauthorized(msg.sender));
+    _applyBulkLever(spoke, reserveId, BulkLeversMap.ASSET_MASK, lever);
   }
 
   /// @inheritdoc ISpokeConfigurator
@@ -673,6 +626,204 @@ abstract contract SpokeConfigurator is
   ) external view returns (bool) {
     uint256 reserveId = _resolveReserveKey(spoke, hub, underlying).reserveId;
     return BulkLeversMap.isHeld(_pausedByBulkLevers[spoke][reserveId], BulkLeversMap.SPOKE_MASK);
+  }
+
+  function _applySpokeLever(address spoke, BulkLever lever) internal {
+    uint256 reserveCount = ISpoke(spoke).getReserveCount();
+    for (uint256 reserveId = 0; reserveId < reserveCount; ++reserveId) {
+      _applyBulkLever(spoke, reserveId, BulkLeversMap.SPOKE_MASK, lever);
+    }
+  }
+
+  /// @dev Skips Spokes without a reserve for the asset and Spokes that reject the change as unauthorized. Bubbles up
+  /// any other revert.
+  function _applyAssetLever(address hub, address underlying, BulkLever lever) internal {
+    IHub targetHub = IHub(hub);
+    uint256 assetId = targetHub.getAssetId(underlying);
+    uint256 spokeCount = targetHub.getSpokeCount(assetId);
+    for (uint256 i = 0; i < spokeCount; ++i) {
+      address spoke = targetHub.getSpokeAddress(assetId, i);
+      (bool listed, uint256 reserveId) = _tryGetReserveId(ISpoke(spoke), hub, assetId);
+      if (!listed) {
+        continue;
+      }
+      // self-call to roll back the partial changes of a skipped Spoke
+      (bool success, bytes memory data) = address(this).call(
+        abi.encodeCall(ISpokeConfigurator.applyAssetLever, (spoke, reserveId, lever))
+      );
+      if (success) {
+        continue;
+      }
+      if (
+        keccak256(data) ==
+        keccak256(abi.encodeWithSelector(AccessManagedUnauthorized.selector, address(this)))
+      ) {
+        emit SpokeSkipped(spoke, hub, underlying);
+        continue;
+      }
+      assembly ('memory-safe') {
+        revert(add(data, 32), mload(data))
+      }
+    }
+  }
+
+  function _applyBulkLever(address spoke, uint256 reserveId, uint8 mask, BulkLever lever) internal {
+    ReserveKey memory key = _getReserveKey(spoke, reserveId);
+    if (lever == BulkLever.Pause) {
+      _holdPaused(key, mask);
+    } else if (lever == BulkLever.PauseAndZeroCF) {
+      _holdPaused(key, mask);
+      _zeroCollateralFactor(key, mask);
+    } else if (lever == BulkLever.Unpause) {
+      _releasePaused(key, mask);
+    } else if (lever == BulkLever.Freeze) {
+      _holdFrozen(key, mask);
+    } else if (lever == BulkLever.Unfreeze) {
+      _releaseFrozen(key, mask);
+    } else if (lever == BulkLever.ZeroCF) {
+      _zeroCollateralFactor(key, mask);
+    } else if (lever == BulkLever.RestoreCF) {
+      _releaseZeroCollateralFactor(key, mask);
+    } else {
+      _disableBorrowing(key);
+    }
+  }
+
+  /// @dev Returns false if the Spoke has no reserve for the asset or does not implement `getReserveId`. Bubbles up
+  /// any other revert.
+  function _tryGetReserveId(
+    ISpoke spoke,
+    address hub,
+    uint256 assetId
+  ) internal view returns (bool, uint256) {
+    (bool success, bytes memory data) = address(spoke).staticcall(
+      abi.encodeCall(ISpoke.getReserveId, (hub, assetId))
+    );
+    // no data also comes from an address without code or a fallback that accepts any call
+    if (data.length == 0) {
+      return (false, 0);
+    }
+    if (success) {
+      return (true, abi.decode(data, (uint256)));
+    }
+    if (data.length == 4 && bytes4(data) == ISpoke.ReserveNotListed.selector) {
+      return (false, 0);
+    }
+    assembly ('memory-safe') {
+      revert(add(data, 32), mload(data))
+    }
+  }
+
+  /// @dev Pauses the reserve and records `mask` as holding the paused flag, per `BulkLeversMap.brake`.
+  function _holdPaused(ReserveKey memory key, uint8 mask) internal {
+    ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
+    bool pausedUpdated = !reserveConfig.paused;
+    if (pausedUpdated) {
+      reserveConfig.paused = true;
+      key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
+      emit ReservePausedUpdated(
+        address(key.spoke),
+        key.hub,
+        key.underlying,
+        key.reserveId,
+        false,
+        true
+      );
+    }
+    _pausedByBulkLevers[address(key.spoke)][key.reserveId] = BulkLeversMap.brake(
+      _pausedByBulkLevers[address(key.spoke)][key.reserveId],
+      mask,
+      pausedUpdated
+    );
+  }
+
+  /// @dev Releases the hold of `mask` on the paused flag, and unpauses the reserve once no bulk lever holds it.
+  function _releasePaused(ReserveKey memory key, uint8 mask) internal {
+    (uint8 bulkLevers, bool released) = BulkLeversMap.release(
+      _pausedByBulkLevers[address(key.spoke)][key.reserveId],
+      mask
+    );
+    _pausedByBulkLevers[address(key.spoke)][key.reserveId] = bulkLevers;
+    if (!released) {
+      return;
+    }
+    ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
+    if (reserveConfig.paused) {
+      reserveConfig.paused = false;
+      key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
+      emit ReservePausedUpdated(
+        address(key.spoke),
+        key.hub,
+        key.underlying,
+        key.reserveId,
+        true,
+        false
+      );
+    }
+  }
+
+  /// @dev Freezes the reserve, zeroes its collateral factor and records `mask` as holding both, per
+  /// `BulkLeversMap.brake`.
+  function _holdFrozen(ReserveKey memory key, uint8 mask) internal {
+    (bool frozenUpdated, ) = _freezeReserve(key, mask);
+    _frozenByBulkLevers[address(key.spoke)][key.reserveId] = BulkLeversMap.brake(
+      _frozenByBulkLevers[address(key.spoke)][key.reserveId],
+      mask,
+      frozenUpdated
+    );
+  }
+
+  /// @dev Releases the hold of `mask` on the frozen flag, and unfreezes the reserve once no bulk lever holds it.
+  function _releaseFrozen(ReserveKey memory key, uint8 mask) internal {
+    (uint8 bulkLevers, bool released) = BulkLeversMap.release(
+      _frozenByBulkLevers[address(key.spoke)][key.reserveId],
+      mask
+    );
+    _frozenByBulkLevers[address(key.spoke)][key.reserveId] = bulkLevers;
+    if (released) {
+      _unfreezeReserve(key);
+    }
+  }
+
+  /// @dev Releases the hold of `mask` on the zero collateral factor, and once no lever holds it, writes the saved
+  /// config over the zero config a lever added if that is still the latest config. Does nothing while the reserve is
+  /// paused or a bulk lever holds it frozen, so a later call can restore it.
+  function _releaseZeroCollateralFactor(ReserveKey memory key, uint8 mask) internal {
+    SavedCollateralFactor memory saved = _savedCollateralFactor[address(key.spoke)][key.reserveId];
+    if (
+      !BulkLeversMap.isHeld(saved.levers, mask) ||
+      _frozenByBulkLevers[address(key.spoke)][key.reserveId] != 0 ||
+      key.spoke.getReserveConfig(key.reserveId).paused
+    ) {
+      return;
+    }
+    (uint8 levers, bool released) = BulkLeversMap.release(saved.levers, mask);
+    if (!released) {
+      _savedCollateralFactor[address(key.spoke)][key.reserveId].levers = levers;
+      return;
+    }
+    _savedCollateralFactor[address(key.spoke)][key.reserveId].levers = 0;
+    (uint32 oldKey, ISpoke.DynamicReserveConfig memory oldConfig) = _getLatestDynamicConfig(key);
+    // a lever's zero config takes the key right after the saved one
+    if (oldKey == saved.dynamicConfigKey + 1 && oldConfig.collateralFactor == 0) {
+      _restoreSavedConfig(key, oldKey, oldConfig, saved.dynamicConfigKey);
+    }
+  }
+
+  function _disableBorrowing(ReserveKey memory key) internal {
+    ISpoke.ReserveConfig memory reserveConfig = key.spoke.getReserveConfig(key.reserveId);
+    if (reserveConfig.borrowable) {
+      reserveConfig.borrowable = false;
+      key.spoke.updateReserveConfig(key.reserveId, reserveConfig);
+      emit ReserveBorrowableUpdated(
+        address(key.spoke),
+        key.hub,
+        key.underlying,
+        key.reserveId,
+        true,
+        false
+      );
+    }
   }
 
   /// @dev Returns whether the frozen flag changed and whether the collateral factor was zeroed. Records `mask` as
@@ -917,13 +1068,6 @@ abstract contract SpokeConfigurator is
         underlying: reserve.underlying,
         reserveId: reserveId
       });
-  }
-
-  function _validateAssetOrSpokeMask(uint8 mask) internal pure {
-    require(
-      mask == BulkLeversMap.ASSET_MASK || mask == BulkLeversMap.SPOKE_MASK,
-      InvalidBulkLeverMask()
-    );
   }
 
   function _copy(

@@ -4,7 +4,7 @@ pragma solidity ^0.8.0;
 import 'tests/contracts/spoke/configurator/SpokeConfigurator.t.sol';
 import {ActionSequences} from 'tests/helpers/commons/ActionSequences.sol';
 
-contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSequences {
+contract SpokeConfiguratorInvariantTest is SpokeConfiguratorBaseTest, ActionSequences {
   enum Action {
     FreezeAsset,
     UnfreezeAsset,
@@ -126,11 +126,11 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
 
   function afterInvariant() public {
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
-    emergencySteward.unpauseAllReserves(spokeAddr);
-    emergencySteward.unfreezeAsset(hubAddr, underlying);
-    emergencySteward.unfreezeSpoke(spokeAddr);
-    emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
-    emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+    spokeConfigurator.unpauseAllReserves(spokeAddr);
+    spokeConfigurator.unfreezeAsset(hubAddr, underlying);
+    spokeConfigurator.unfreezeSpoke(spokeAddr);
+    spokeConfigurator.restoreAssetCollateralFactor(hubAddr, underlying);
+    spokeConfigurator.restoreSpokeCollateralFactor(spokeAddr);
     vm.stopPrank();
 
     for (uint256 i; i < reserves.length; ++i) {
@@ -345,20 +345,20 @@ contract EmergencyStewardInvariantTest is SpokeConfiguratorBaseTest, ActionSeque
   }
 
   function _callLever(Action action, uint16 value) internal {
-    if (action == Action.FreezeAsset) emergencySteward.freezeAsset(hubAddr, underlying);
-    else if (action == Action.UnfreezeAsset) emergencySteward.unfreezeAsset(hubAddr, underlying);
+    if (action == Action.FreezeAsset) spokeConfigurator.freezeAsset(hubAddr, underlying);
+    else if (action == Action.UnfreezeAsset) spokeConfigurator.unfreezeAsset(hubAddr, underlying);
     else if (action == Action.ZeroAssetCF)
-      emergencySteward.zeroAssetCollateralFactor(hubAddr, underlying);
+      spokeConfigurator.zeroAssetCollateralFactor(hubAddr, underlying);
     else if (action == Action.RestoreAssetCF)
-      emergencySteward.restoreAssetCollateralFactor(hubAddr, underlying);
-    else if (action == Action.FreezeSpoke) emergencySteward.freezeSpoke(spokeAddr);
-    else if (action == Action.UnfreezeSpoke) emergencySteward.unfreezeSpoke(spokeAddr);
-    else if (action == Action.PauseSpoke) emergencySteward.pauseAllReserves(spokeAddr);
+      spokeConfigurator.restoreAssetCollateralFactor(hubAddr, underlying);
+    else if (action == Action.FreezeSpoke) spokeConfigurator.freezeSpoke(spokeAddr);
+    else if (action == Action.UnfreezeSpoke) spokeConfigurator.unfreezeSpoke(spokeAddr);
+    else if (action == Action.PauseSpoke) spokeConfigurator.pauseAllReserves(spokeAddr);
     else if (action == Action.PauseSpokeAndZeroCF)
-      emergencySteward.pauseAllReservesAndZeroCF(spokeAddr);
-    else if (action == Action.UnpauseSpoke) emergencySteward.unpauseAllReserves(spokeAddr);
+      spokeConfigurator.pauseAllReservesAndZeroCF(spokeAddr);
+    else if (action == Action.UnpauseSpoke) spokeConfigurator.unpauseAllReserves(spokeAddr);
     else if (action == Action.RestoreSpokeCF)
-      emergencySteward.restoreSpokeCollateralFactor(spokeAddr);
+      spokeConfigurator.restoreSpokeCollateralFactor(spokeAddr);
     else if (action == Action.FreezeReserve)
       spokeConfigurator.freezeReserve(spokeAddr, hubAddr, underlying);
     else if (action == Action.UnfreezeReserve)
