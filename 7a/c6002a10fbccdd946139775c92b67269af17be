@@ -1,0 +1,21 @@
+src/spoke/interfaces/ISpokeConfigurator.sol
+  s_b1d06ee91bc661::t_f8afff8b74d0c6 347-348
+tests/contracts/spoke/configurator/SpokeConfigurator.BulkLevers.t.sol
+  s_b1d06ee91bc661::t_f8afff8b74d0c6 1720
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ac6002a10fbccdd946139775c92b67269af17be",
+  "prompts": {},
+  "sessions": {
+    "s_b1d06ee91bc661": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a2ecf6f6-8277-47bd-8a0c-116e6bb2f8d7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AyushKaul <ayushk.kaul3@gmail.com>"
+    }
+  }
+}
