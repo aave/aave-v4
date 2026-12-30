@@ -344,7 +344,8 @@ interface ISpokeConfigurator {
 
   /// @notice Updates the frozen flag of a reserve.
   /// @dev Leaves the collateral factor unchanged; `freezeReserve` also zeroes it. Clears the bulk lever records of
-  /// the frozen flag. Freezing also keeps bulk releases from restoring the collateral factor.
+  /// the frozen flag. If a lever already holds the collateral factor at zero, freezing also keeps bulk releases from
+  /// restoring it.
   /// @param spoke The address of the Spoke.
   /// @param hub The address of the Hub.
   /// @param underlying The address of the underlying asset.

@@ -537,13 +537,10 @@ contract SpokeConfiguratorBulkLeversTest is SpokeConfiguratorBaseTest {
     _assertOnlyReserveFrozen(_daiReserveId(spoke));
   }
 
-  /// @dev `freezeReserve` reverts on a reserve already frozen with a zero collateral factor, so the reserve is
-  /// unfrozen first.
   function test_unfreezeSpoke_keepsReservesFrozenThroughFreezeReserve() public {
     address dai = address(tokenList.dai);
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
     spokeConfigurator.freezeSpoke(spokeAddr);
-    spokeConfigurator.unfreezeReserve(spokeAddr, hubAddr, dai);
     spokeConfigurator.freezeReserve(spokeAddr, hubAddr, dai);
     _assertFrozenByBulkLevers(spoke, _daiReserveId(spoke), false, false);
     spokeConfigurator.unfreezeSpoke(spokeAddr);
@@ -950,7 +947,6 @@ contract SpokeConfiguratorBulkLeversTest is SpokeConfiguratorBaseTest {
     ISpoke[] memory daiSpokes = _grantAssetSpokesRole(daiAssetId);
     vm.startPrank(SPOKE_CONFIGURATOR_ADMIN);
     spokeConfigurator.freezeAsset(hubAddr, dai);
-    spokeConfigurator.unfreezeReserve(spokeAddr, hubAddr, dai);
     spokeConfigurator.freezeReserve(spokeAddr, hubAddr, dai);
     _assertFrozenByBulkLevers(spoke, _daiReserveId(spoke), false, false);
     spokeConfigurator.unfreezeAsset(hubAddr, dai);
@@ -1721,6 +1717,7 @@ contract SpokeConfiguratorBulkLeversTest is SpokeConfiguratorBaseTest {
 
   function test_fuzz_applyAssetLever_revertsWith_AccessManagedUnauthorized(address caller) public {
     vm.assume(caller != address(spokeConfigurator));
+    vm.assume(caller != _getProxyAdminAddress(address(spokeConfigurator)));
     _assertCannotApplyAssetLever(caller);
   }
 
